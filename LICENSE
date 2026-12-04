@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-Note on Third-Party Assets & muOS Theme Catalog Compatibility:
-- Bundled fonts (IBM Plex Sans & JetBrains Mono) are licensed under the SIL Open
-  Font License 1.1 (see fonts/OFL.txt).
-- Released theme packages (.muxthm) submitted to github.com/MustardOS/theme are
-  dual-licensed under MIT and GPL-3.0 for full compatibility with the official
-  MustardOS theme repository.

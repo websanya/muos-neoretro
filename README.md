@@ -45,15 +45,15 @@ Designed around a strict integer architectural grid, unified 3-layer tactile con
 
 ### 1. Core Themes (Recommended — No Companion Required)
 
-**Option A — On-device via Theme Download** *(once published to `theme.muos.dev`)*:
-1. Open **Configuration → Customisation → Theme Picker → Theme Download**.
-2. Download **`NeoRetro Dark`** and/or **`NeoRetro Light`**.
-
-**Option B — Manual install from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases):**
+**Option A — Install from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) (Available Now):**
 1. Download `NeoRetro-Dark.muxthm` and/or `NeoRetro-Light.muxthm`.
 2. Copy to `SD1/ARCHIVE/` (or `SD2/ARCHIVE/`).
 3. On your handheld, open **Applications → Archive Manager** and install.
 4. Select the theme under **Configuration → Customisation → Theme Picker** *(pick accent variants under **Alternative Theme**)*.
+
+**Option B — On-device via Theme Download** *(coming soon — pending `theme.muos.dev` catalog submission)*:
+1. Open **Configuration → Customisation → Theme Picker → Theme Download**.
+2. Download **`NeoRetro Dark`** and/or **`NeoRetro Light`**.
 
 ---
 
