@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""NeoRetro v1.0 Multi-Resolution Catalogue Composer (Folder Cards + Game Cards + Splashes).
+
+Generates crisp, timeless, device-agnostic platform Folder cards (`Folder/box/*.png` &
+`Folder/grid/*.png`) and optional framed Game Vitrine cards across all 5 muOS resolutions.
+
+Key v1.0 improvements:
+  - Timeless real console hardware telemetry (CPU, Video/Res, Audio, Release Year) —
+    ZERO personal overlay or shader names.
+  - Soft editorial NeoRetro Light card chassis (#B3A38B warm stone border + muted
+    journal-print headers) matching NeoRetro Light seamlessly.
+  - Embeds PNG `tEXt` metadata (`NRV_Card=v1;stage=x,y,w,h`) in every card for instant
+    <0.1ms deterministic cropping inside `neoretro_coll_daemon.py`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import colorsys
+import re
+import sys
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin
+
+TOOLS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TOOLS_DIR.parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+from layout_spec import ALL_RESOLUTIONS, SPECS, ResolutionSpec
+
+FONTS_DIR = REPO_ROOT / "fonts"
+CONSOLES_DIR = REPO_ROOT / "assets/consoles"
+ICONS_DIR = REPO_ROOT / "assets/icons"
+
+FONT_SANS_BOLD = FONTS_DIR / "IBMPlexSans-Bold.ttf"
+FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
+
+# Timeless real console hardware specifications (art_id, official, model_code, year, accent, cpu, vid, snd, box_style, canonical_names)
+PLATFORMS = [
+    ("fc", "NINTENDO FAMICOM", "HVC-001", "1983", "B42B3C", "6502 Ricoh 2A03 @ 1.79 MHz", "256x240 PPU • 54 Colors", "5-ch APU Mono + Exp Audio", "cart", ["FC", "NES", "Nintendo NES - Famicom"]),
+    ("sfc", "SUPER FAMICOM", "SHVC-001", "1990", "C8404B", "65C816 Ricoh 5A22 @ 3.58 MHz", "256x224 Mode 7 • 32K Colors", "Sony SPC700 8-ch ADPCM", "cart", ["SFC", "SNES", "Nintendo SNES - SFC"]),
+    ("gb", "GAME BOY", "DMG-01", "1989", "598229", "Sharp SM83 @ 4.19 MHz", "160x144 Reflective 4-Shade", "4-ch Stereo PSG Chiptune", "cart", ["GB", "Nintendo Game Boy"]),
+    ("gbc", "GAME BOY COLOR", "CGB-001", "1998", "824CD6", "Sharp SM83 @ 8.38 MHz", "160x144 TFT • 32K Palette", "4-ch Stereo PSG Chiptune", "cart", ["GBC", "Nintendo Game Boy Color"]),
+    ("gba", "GAME BOY ADVANCE", "AGB-001", "2001", "684ED8", "32-bit ARM7TDMI @ 16.8 MHz", "240x160 3:2 TFT • 32K Colors", "Dual 8-bit DAC + GB Stereo", "cart", ["GBA", "Nintendo Game Boy Advance"]),
+    ("n64", "NINTENDO 64", "NUS-001", "1996", "3276B8", "64-bit VR4300 @ 93.75 MHz", "RCP 62.5 MHz • 320x240 3D", "16-bit ADPCM Stereo DSP", "cart", ["N64", "Nintendo N64"]),
+    ("nds", "NINTENDO DS", "NTR-001", "2004", "4B72B8", "ARM946E-S 67 MHz + ARM7", "Dual 256x192 TFT + Touch", "16-ch PCM / ADPCM Stereo", "cart", ["NDS", "Nintendo DS"]),
+    ("vb", "VIRTUAL BOY", "VUE-001", "1995", "B82834", "32-bit NEC V810 @ 20 MHz", "Dual 384x224 Red LED 3D", "6-ch Stereo Wavetable", "cart", ["VB", "Nintendo Virtual Boy"]),
+    ("md", "SEGA MEGA DRIVE", "HAA-2510", "1988", "2E66CC", "Motorola 68000 @ 7.67 MHz", "320x224 VDP • 512 Palette", "YM2612 6-ch FM + SN76489", "cart", ["MD", "GENESIS", "Sega Mega Drive - Genesis"]),
+    ("sms", "SEGA MASTER SYSTEM", "MK-2000", "1985", "C43A40", "Zilog Z80A @ 3.58 MHz", "256x192 VDP • 64 Colors", "SN76489 PSG + YM2413 FM", "cart", ["SMS", "Sega Master System"]),
+    ("gg", "SEGA GAME GEAR", "HGG-3210", "1990", "3B6DC4", "Zilog Z80 @ 3.58 MHz", "160x144 Backlit 4096 Colors", "Stereo SN76489 PSG", "cart", ["GG", "Sega Game Gear"]),
+    ("mdcd", "SEGA MEGA CD", "HAA-2910", "1991", "3A62B8", "Dual 68000 (12.5 + 7.6 MHz)", "ASIC Scaling + 320x224", "8-ch Ricoh PCM + CD-DA", "jewel", ["MDCD", "SEGACD", "Sega Mega CD - Sega CD"]),
+    ("sega32x", "SEGA 32X", "MK-84000", "1994", "C44E32", "Dual Hitachi SH-2 @ 23 MHz", "320x224 • 32K Colors + 3D", "10-bit Stereo PWM + YM2612", "cart", ["SEGA32X", "32X", "Sega 32X"]),
+    ("saturn", "SEGA SATURN", "HST-3200", "1994", "406EB5", "Dual SH-2 @ 28.6 MHz", "VDP1 + VDP2 • 320x224/704", "Yamaha SCSP 32-ch FM/PCM", "jewel", ["SATURN", "Sega Saturn"]),
+    ("dc", "SEGA DREAMCAST", "HKT-3000", "1998", "CC6224", "Hitachi SH-4 @ 200 MHz", "PowerVR2 CLX2 • 640x480", "Yamaha AICA 64-ch ARM7", "jewel", ["DC", "Sega Dreamcast"]),
+    ("ps", "SONY PLAYSTATION", "SCPH-1000", "1994", "2D7FA3", "MIPS R3000A @ 33.9 MHz", "GTE 3D • 320x240 / 640x480", "24-ch ADPCM SPU + CD-DA", "jewel", ["PS", "PSX", "Sony PlayStation"]),
+    ("psp", "PLAYSTATION PORTABLE", "PSP-1000", "2004", "3A6AA8", "MIPS R4000 @ 333 MHz", "480x272 16:9 TFT • 3D GPU", "Media Engine Stereo + ATRAC", "jewel", ["PSP", "Sony PlayStation Portable"]),
+    ("arcade", "ARCADE CABINETS", "JAMMA", "1980s", "B84B6E", "Multi-Board 68K / Z80 / SH", "240p RGB CRT Raster", "Yamaha FM + ADPCM Stereo", "cart", ["ARCADE", "MAME", "Arcade"]),
+    ("fbneo", "FINALBURN NEO", "CPS / MVS", "1990s", "C25042", "Capcom CPS-1/2/3 & Cave", "384x224 Arcade 60Hz", "QSound / YM2151 Stereo", "cart", ["FBNEO", "FinalBurn Neo"]),
+    ("neogeo", "SNK NEO GEO", "MVS / AES", "1990", "B57D1E", "Motorola 68000 @ 12 MHz", "320x224 • 4096 On-Screen", "YM2610 15-ch FM + ADPCM", "cart", ["NEOGEO", "SNK Neo Geo"]),
+    ("ngp", "NEO GEO POCKET COLOR", "NEOP-A1", "1999", "2E7DA3", "Toshiba TLCS-900H @ 6.14 MHz", "160x152 TFT • 146 Colors", "T6W28 Stereo PSG + DAC", "cart", ["NGP", "NGPC", "SNK Neo Geo Pocket - Color"]),
+    ("pce", "NEC PC ENGINE", "PI-TG001", "1987", "C46528", "Hudson HuC6280 @ 7.16 MHz", "HuC6270 • 256-512px • 482c", "6-ch Stereo Wavetable PSG", "cart", ["PCE", "TG16", "NEC PC Engine"]),
+    ("pcecd", "PC ENGINE CD-ROM2", "IFU-30", "1988", "B35334", "HuC6280 7.16 MHz + SuperCD", "512-Color Arcade Sprites", "6-ch PSG + ADPCM + CD-DA", "jewel", ["PCECD", "NEC PC Engine CD"]),
+    ("wsc", "WONDERSWAN COLOR", "WSC-001", "2000", "2A7D74", "NEC V30MZ 16-bit @ 3.07 MHz", "224x144 • TATE Portrait", "4-ch Stereo Wavetable", "cart", ["WSC", "WS", "Bandai WonderSwan - Color"]),
+    ("atari2600", "ATARI 2600", "CX2600", "1977", "AD5428", "MOS 6507 @ 1.19 MHz", "TIA Racing-the-Beam 128c", "2-ch TIA Synth Audio", "cart", ["ATARI2600", "ATARI", "Atari 2600"]),
+    ("lynx", "ATARI LYNX", "PAG-0201", "1989", "3D709E", "Mikey 65SC02 + Suzy 16 MHz", "160x102 Backlit + Scaling", "4-ch Stereo 8-bit DAC", "cart", ["LYNX", "Atari Lynx"]),
+    ("amiga", "COMMODORE AMIGA", "A500 / A1200", "1985", "4564AD", "Motorola 68000 / 68EC020", "OCS/AGA • 320x256 HAM", "Paula 4-ch 8-bit Stereo DMA", "cart", ["AMIGA", "Commodore Amiga"]),
+    ("c64", "COMMODORE 64", "C64", "1982", "755A44", "MOS 6510 @ 1.02 MHz", "VIC-II 320x200 • 16 Colors", "SID 6581/8580 3-Voice Synth", "cart", ["C64", "Commodore C64"]),
+    ("doom", "ID SOFTWARE DOOM", "ID TECH 1", "1993", "B53028", "Binary Space Partition 3D", "320x200 256-Color VGA", "OPL2 FM / General MIDI", "cart", ["DOOM"]),
+    ("dos", "MS-DOS PC", "x86 / VGA", "1980s", "59687A", "Intel 386 / 486 / Pentium", "320x200 Mode 13h VGA", "Sound Blaster 16 + AdLib", "cart", ["DOS"]),
+    ("scummvm", "SCUMMVM ADVENTURES", "SCUMM", "1990s", "6E50A6", "Point-and-Click Virtual VM", "320x200 / 640x480 Classic", "MT-32 / AdLib / Digital SFX", "cart", ["SCUMMVM", "ScummVM"]),
+    ("pico8", "PICO-8 FANTASY", "LEXALOFFLE", "2015", "B8426A", "Lua Fantasy Console VM", "128x128 • Iconic 16 Colors", "4-ch Chiptune Tracker", "cart", ["PICO8", "PICO-8"]),
+    ("ports", "PORTMASTER PORTS", "NATIVE ARM64", "LINUX", "24756A", "Native ARM64 Linux / GL4ES", "Hardware SDL2 / OpenGLES", "Native Stereo PCM Audio", "cart", ["PORTS", "PortMaster", "External - Ports"]),
+]
+
+CARD_THEMES = {
+    "dark": {
+        "chassis": (24, 20, 40, 250),
+        "border": (10, 8, 20, 255),
+        "hi": (65, 56, 107, 175),
+        "shadow": (0, 0, 0, 128),
+        "hdr_bg": (45, 38, 76, 255),          # Unified Monolithic Plum (#2D264C)
+        "hdr_fg": (246, 241, 230, 255),       # Crisp Warm Cream (#F6F1E6)
+        "accent": (226, 121, 150, 255),       # Primary Rose (#E27996)
+        "stage_bd": (65, 56, 107, 235),       # Quiet Architectural Rim (#41386B)
+        "stage_bg": (18, 14, 32),
+        "stage_dot": (255, 255, 255, 11),
+        "shot_veil": (14, 11, 24, 170),
+        "glow_max": 16,
+        "ground_sh": (0, 0, 0, 130),
+        "ink": (246, 241, 230, 255),
+        "muted": (172, 163, 206, 255),
+        "gold": (226, 121, 150, 255),         # Unified Primary Rose eyebrow (zero 4-color rainbow!)
+        "accent2": (172, 163, 206, 255),      # Unified Muted telemetry
+        "mute_sat": 1.0,
+    },
+    "light": {
+        "chassis": (255, 253, 247, 252),
+        "border": (179, 163, 139, 255),       # Soft warm stone-taupe (#B3A38B)
+        "hi": (255, 253, 249, 230),
+        "shadow": (92, 76, 56, 36),           # Gentle warm sepia shadow
+        "hdr_bg": (229, 218, 198, 255),       # Unified Monolithic Linen (#E5DAC6, matches focused list row!)
+        "hdr_fg": (36, 29, 46, 255),          # Crisp Espresso Ink (#241D2E)
+        "accent": (168, 75, 66, 255),         # Primary Editorial Terracotta (#A84B42)
+        "stage_bd": (201, 186, 159, 255),     # Calm Warm Stone Rim (#C9BA9F)
+        "stage_bg": (250, 244, 232),
+        "stage_dot": (92, 76, 56, 12),
+        "shot_veil": (244, 237, 224, 175),
+        "glow_max": 10,
+        "ground_sh": (92, 76, 56, 42),
+        "ink": (36, 29, 46, 255),
+        "muted": (108, 96, 118, 255),
+        "gold": (168, 75, 66, 255),           # Unified Primary Terracotta eyebrow
+        "accent2": (108, 96, 118, 255),       # Unified Muted telemetry
+        "mute_sat": 0.78,
+    },
+}
+
+
+def h2rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def _srgb_lum(rgb: tuple[int, int, int]) -> float:
+    def ch(c: int) -> float:
+        x = c / 255.0
+        return x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.7152 * 0 + 0.0722 * ch(rgb[2])
+
+
+def header_fill_for_white(acc_hex: str, sat_mult: float = 1.0, min_cr: float = 5.05) -> tuple[int, int, int, int]:
+    r, g, b = h2rgb(acc_hex)
+    h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+    s = min(1.0, s * sat_mult)
+
+    def cr_of(lv: float) -> float:
+        cr_rgb = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, lv, s))
+        return 1.05 / (_srgb_lum(cr_rgb) + 0.05)
+
+    if cr_of(l) >= min_cr:
+        rgb = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, l, s))
+        return (*rgb, 255)
+    lo, hi = 0.05, l
+    for _ in range(18):
+        mid = (lo + hi) / 2.0
+        if cr_of(mid) >= min_cr:
+            lo = mid
+        else:
+            hi = mid
+    rgb = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, lo, s))
+    return (*rgb, 255)
+
+
+def load_font(path: Path, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(path), size=max(8, int(round(size))))
+
+
+def save_with_nrv_tag(img: Image.Image, out_path: Path, stage_rect: tuple[int, int, int, int]) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    meta = PngImagePlugin.PngInfo()
+    x0, y0, x1, y1 = stage_rect
+    meta.add_text("NRV_Card", f"v1;stage={x0},{y0},{x1 - x0},{y1 - y0}")
+    # LIBIMAGEQUANT preserves exact warm ivory (#FAF4E8) & chassis (#FFFDF7) without FASTOCTREE octree tint drift,
+    # while keeping all 330 multi-res cards lean (~10 MB total in NeoRetro-Companion.muxzip)!
+    try:
+        q = img.convert("RGBA").quantize(colors=256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.FLOYDSTEINBERG)
+    except Exception:
+        q = img.convert("RGBA").quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
+    q.save(out_path, optimize=True, pnginfo=meta)
+
+
+def draw_card_shell(canvas: Image.Image, cm: dict, th: dict) -> None:
+    x0, y0, x1, y1 = cm["card"]
+    r = cm["radius"]
+    # NOTE: Do NOT draw a second outer drop shadow here — wall/muxplore.png already renders
+    # the exact 1x shadow matching the left container! Stacking a second shadow made right=2x.
+    body = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    bd = ImageDraw.Draw(body, "RGBA")
+    bd.rounded_rectangle([x0, y0, x1, y1], radius=r, fill=th["chassis"], outline=th["border"], width=2)
+    bd.rounded_rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], radius=max(4, r - 2), outline=th["hi"], width=1)
+    canvas.alpha_composite(body)
+
+
+def render_folder_card(
+    plat: tuple,
+    spec: ResolutionSpec,
+    mode: str = "dark",
+    custom_art_path: Path | None = None,
+    custom_telemetry: tuple[str, str, str, str] | None = None,
+) -> Image.Image:
+    aid, official, code, year, acc_hex, cpu, vid, snd, _style, _aliases = plat
+    if custom_telemetry:
+        code, cpu, vid, snd = custom_telemetry
+    th = CARD_THEMES[mode]
+    cm = spec.card_metrics()
+    sc = spec.scale_min
+
+    # Disciplined monolithic header & architectural stage border — only the console art pops with color!
+    hdr_col = th["hdr_bg"]
+    acc_rgb = th["accent"][:3]
+    outline_col = th["stage_bd"]
+
+    canvas = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+    draw_card_shell(canvas, cm, th)
+    d = ImageDraw.Draw(canvas, "RGBA")
+
+    f_hdr = load_font(FONT_MONO_BOLD, cm["font_hdr"])
+    f_sub = load_font(FONT_MONO_BOLD, cm["font_sub"])
+    f_mono = load_font(FONT_MONO_BOLD, cm["font_mono"])
+
+    hb = cm["folder_hdr_bar"]
+    stripe_w = max(4, round(4 * sc))
+    d.rounded_rectangle(hb, radius=cm["folder_hdr_r"], fill=hdr_col)
+    d.rounded_rectangle([hb[0], hb[1], hb[0] + stripe_w, hb[3]], radius=3, fill=th["accent"])
+    title_txt = official
+    max_tw = (hb[2] - hb[0]) - round(24 * sc)
+    while d.textbbox((0, 0), title_txt, font=f_hdr)[2] > max_tw and len(title_txt) > 10:
+        title_txt = title_txt[:-1]
+    d.text((hb[0] + stripe_w + round(9 * sc), (hb[1] + hb[3]) // 2), title_txt, font=f_hdr, fill=th["hdr_fg"], anchor="lm")
+
+    sx0, sy0, sx1, sy1 = cm["folder_stage"]
+    sw, sh = sx1 - sx0, sy1 - sy0
+    stage_rgb = Image.new("RGB", (sw, sh), th["stage_bg"])
+    sd = ImageDraw.Draw(stage_rgb, "RGBA")
+    step = max(10, round(10 * sc))
+    for dy in range(step // 2, sh, step):
+        off = ((dy // step) % 2) * (step // 2)
+        for dx in range(step // 2 + off, sw, step):
+            sd.rectangle([dx, dy, dx + 1, dy + 1], fill=th["stage_dot"])
+    cx, cy = sw // 2, sh // 2
+    ar, ag, ab = acc_rgb
+    hr = int(min(sw, sh) * 0.48)
+    for rad in range(hr, 12, -max(10, hr // 8)):
+        al = int((1.0 - rad / (hr + 6)) * th["glow_max"])
+        sd.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=(ar, ag, ab, al))
+
+    stage = stage_rgb.convert("RGBA")
+    art_p = custom_art_path if custom_art_path else (CONSOLES_DIR / f"console_{aid}.png")
+    if art_p.is_file():
+        con = Image.open(art_p).convert("RGBA")
+        bb = con.getbbox()
+        if bb:
+            con = con.crop(bb)
+        fsc = min((sw * 0.85) / con.width, (sh * 0.84) / con.height)
+        nw, nh = max(1, round(con.width * fsc)), max(1, round(con.height * fsc))
+        con_r = con.resize((nw, nh), Image.Resampling.LANCZOS)
+        py = cy - nh // 2 - round(3 * sc)
+        # Soft ground shadow
+        sh_im = Image.new("RGBA", stage.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sh_im, "RGBA").ellipse(
+            [cx - int(nw * 0.38), min(sh - 12, py + nh - 2) - 6, cx + int(nw * 0.38), min(sh - 12, py + nh - 2) + 6],
+            fill=th["ground_sh"],
+        )
+        stage.alpha_composite(sh_im.filter(ImageFilter.GaussianBlur(5.0 * sc)))
+        stage.alpha_composite(con_r, (cx - nw // 2, py))
+
+    mask = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=cm["stage_r"], fill=255)
+    stage.putalpha(mask)
+    canvas.alpha_composite(stage, (sx0, sy0))
+    d = ImageDraw.Draw(canvas, "RGBA")
+    d.rounded_rectangle([sx0, sy0, sx1, sy1], radius=cm["stage_r"], outline=outline_col, width=2)
+
+    tx = cm["text_x"]
+    d.text((tx, sy1 + round(11 * spec.scale_y)), f"{code}  •  {year}", font=f_sub, fill=th["gold"])
+    d.text((tx, sy1 + round(32 * spec.scale_y)), f"CPU: {cpu[:32]}", font=f_mono, fill=th["ink"])
+    d.text((tx, sy1 + round(51 * spec.scale_y)), f"VID: {vid[:32]}", font=f_mono, fill=th["muted"])
+    d.text((tx, sy1 + round(70 * spec.scale_y)), f"SND: {snd[:32]}", font=f_mono, fill=th["accent2"])
+    return canvas
+
+
+def build_folder_pack(out_root: Path, resolutions: tuple[str, ...] = ALL_RESOLUTIONS, modes: tuple[str, ...] = ("dark", "light")) -> None:
+    """Build complete multi-resolution Folder card pack keyed by `aid` (mapped to user folders on-device by Smart Folder Matcher!)."""
+    for rname in resolutions:
+        spec = SPECS[rname]
+        cm = spec.card_metrics()
+        st = tuple(cm["folder_stage"])
+        for mode in modes:
+            bdir = out_root / rname / mode
+            bdir.mkdir(parents=True, exist_ok=True)
+            for plat in PLATFORMS:
+                aid = plat[0]
+                card = render_folder_card(plat, spec, mode=mode)
+                save_with_nrv_tag(card, bdir / f"{aid}.png", st)
+    print(f"Composed {len(PLATFORMS)} timeless platform cards x {len(resolutions)} res x {len(modes)} modes -> {out_root}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="NeoRetro Multi-Resolution Folder Catalogue Composer")
+    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "build/folder-cards")
+    ap.add_argument("--res", default="all")
+    ap.add_argument("--mode", choices=["both", "dark", "light"], default="both")
+    args = ap.parse_args()
+    res_list = ALL_RESOLUTIONS if args.res == "all" else tuple(r.strip() for r in args.res.split(",") if r.strip())
+    mode_list = ("dark", "light") if args.mode == "both" else (args.mode,)
+    build_folder_pack(args.out_dir, res_list, mode_list)
+
+
+if __name__ == "__main__":
+    main()

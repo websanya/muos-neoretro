@@ -1,0 +1,9 @@
+# Build outputs & caches
+build/
+dist/
+*.muxthm
+*.muxzip
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

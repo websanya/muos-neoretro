@@ -1,0 +1,776 @@
+#!/usr/bin/env python3
+"""Build & package `NeoRetro-Companion.muxzip` (Archive Manager Ready, Zero-SSH).
+
+Packages safely staged Companion Pack components:
+  - task/NeoRetro - Setup & Personalize.sh      (TASK_PROMPT interactive wizard)
+  - task/NeoRetro - Customize Collection.sh     (v1.0 on-device Collection Editor)
+  - task/NeoRetro - Toggle Dark & Light.sh      (1-click manual theme/catalogue swap)
+  - task/NeoRetro - Frame System Boxart.sh      (optional per-system raw cover framer)
+  - task/NeoRetro - Uninstall & Restore.sh      (full backup restoration & cleanup)
+  - init/neoretro-daynight.sh                   (disabled until enabled via Setup)
+  - init/neoretro-coll-watch.sh                 (disabled until enabled via Setup)
+  - init/neoretro-companion/                    (daemons, personalizer, 12 device renders,
+                                                 5-res templates, 5-res folder cards,
+                                                 Scrappy XML templates & Artie masks, fonts + OFL)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import stat
+import sys
+import zipfile
+from pathlib import Path
+from PIL import Image, ImageDraw
+
+TOOLS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TOOLS_DIR.parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+from layout_spec import ALL_RESOLUTIONS, SPECS
+
+COMP_SRC = REPO_ROOT / "companion"
+DEVICES_SRC = REPO_ROOT / "assets/devices"
+FONTS_SRC = REPO_ROOT / "fonts"
+
+
+# ---------------------------------------------------------------------------
+# Shell Scripts Bundled Inside NeoRetro-Companion.muxzip
+# ---------------------------------------------------------------------------
+DAYNIGHT_SH = r'''#!/bin/sh
+# NeoRetro Circadian Day/Night + Night Stealth RGB + Andromeda Warmth Sync
+# Safe by default: does nothing unless ENABLE_DAYNIGHT=1 in config.env or called with --force-mode.
+
+. /opt/muos/script/var/func.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+[ -f "$COMP_DIR/config.env.default" ] && . "$COMP_DIR/config.env.default"
+CFG="$COMP_DIR/config.env"
+[ -f "$CFG" ] && . "$CFG"
+
+FORCE_MODE="${1:-}"
+[ -z "$FORCE_MODE" ] && [ "${ENABLE_DAYNIGHT:-0}" -ne 1 ] && exit 0
+
+THEME_DIR="/run/muos/storage/theme"
+DARK_NAME="${THEME_DARK:-NeoRetro Dark}"
+LIGHT_NAME="${THEME_LIGHT:-NeoRetro Light}"
+
+[ ! -d "$THEME_DIR/$DARK_NAME" ] || [ ! -d "$THEME_DIR/$LIGHT_NAME" ] && exit 0
+
+HOUR=$(date +%H | sed 's/^0//')
+[ -z "$HOUR" ] && HOUR=12
+DAY_START="${DAY_START:-7}"
+NIGHT_START="${NIGHT_START:-20}"
+STEALTH_START="${STEALTH_START:-23}"
+STEALTH_END="${STEALTH_END:-7}"
+
+if [ "$FORCE_MODE" = "light" ]; then
+    TARGET_MODE="light"
+elif [ "$FORCE_MODE" = "dark" ]; then
+    TARGET_MODE="dark"
+elif [ "$HOUR" -ge "$DAY_START" ] && [ "$HOUR" -lt "$NIGHT_START" ]; then
+    TARGET_MODE="light"
+else
+    TARGET_MODE="dark"
+fi
+
+if [ "$TARGET_MODE" = "light" ]; then
+    TARGET_THEME="$LIGHT_NAME"
+    SRC_BOX="box_light"
+    SRC_LEGACY="box_daylight"
+    ALT_BOX="box_dark"
+    ALT_LEGACY="box_midnight"
+else
+    TARGET_THEME="$DARK_NAME"
+    SRC_BOX="box_dark"
+    SRC_LEGACY="box_midnight"
+    ALT_BOX="box_light"
+    ALT_LEGACY="box_daylight"
+fi
+
+CUR_THEME=$(cat /opt/muos/config/theme/active 2>/dev/null || true)
+CAT_STAMP="$COMP_DIR/.cat_mode"
+LAST_CAT=$(cat "$CAT_STAMP" 2>/dev/null || true)
+
+if [ "$CUR_THEME" != "$TARGET_THEME" ]; then
+    printf "%s" "$TARGET_THEME" > /opt/muos/config/theme/active
+fi
+
+# Sync catalogue boxart whenever theme OR tracked catalogue mode differs
+# (supports standard box_dark/box_light AND legacy box_midnight/box_daylight, non-destructively!)
+if [ "$CUR_THEME" != "$TARGET_THEME" ] || [ "$LAST_CAT" != "$TARGET_MODE" ]; then
+    CAT_ROOT="/run/muos/storage/info/catalogue"
+    for SYS_D in "$CAT_ROOT"/*; do
+        [ -d "$SYS_D" ] || continue
+        SRC_DIR=""
+        if [ -d "$SYS_D/$SRC_BOX" ]; then
+            SRC_DIR="$SYS_D/$SRC_BOX"
+        elif [ -d "$SYS_D/$SRC_LEGACY" ]; then
+            SRC_DIR="$SYS_D/$SRC_LEGACY"
+        else
+            continue
+        fi
+        # Preserve current active box/ into ALT_BOX once if no mirror exists yet
+        if [ -d "$SYS_D/box" ] && [ ! -d "$SYS_D/$ALT_BOX" ] && [ ! -d "$SYS_D/$ALT_LEGACY" ]; then
+            mkdir -p "$SYS_D/$ALT_BOX" 2>/dev/null || true
+            cp -rf "$SYS_D/box/." "$SYS_D/$ALT_BOX/" 2>/dev/null || true
+        fi
+        mkdir -p "$SYS_D/box" 2>/dev/null || true
+        # Non-destructive overlay preserves any freshly scraped raw covers not yet mirrored
+        cp -rf "$SRC_DIR/." "$SYS_D/box/" 2>/dev/null || true
+    done
+    printf "%s" "$TARGET_MODE" > "$CAT_STAMP" 2>/dev/null || true
+fi
+
+# Night Stealth & Day/Night Persistent RGB
+# Only runs on devices with RGB LEDs; respects user Off (mode=0) and External RGB modes!
+LED_CAP=$(GET_VAR "device" "led/rgb" 2>/dev/null || cat /opt/muos/device/config/led/rgb 2>/dev/null || echo 0)
+RGB_MODE=$(GET_VAR "config" "settings/rgb/mode" 2>/dev/null || cat /opt/muos/config/settings/rgb/mode 2>/dev/null || echo 1)
+if [ "${LED_CAP:-0}" -eq 1 ] && [ "${RGB_MODE:-1}" != "0" ] && ! RGB_EXTERNAL 2>/dev/null && [ -x "${MUOS_RGB_BIN:-/opt/muos/frontend/murgb}" ]; then
+    RGB_BIN="${MUOS_RGB_BIN:-/opt/muos/frontend/murgb}"
+    IN_STEALTH=0
+    if [ "$STEALTH_START" -gt "$STEALTH_END" ]; then
+        [ "$HOUR" -ge "$STEALTH_START" ] || [ "$HOUR" -lt "$STEALTH_END" ] && IN_STEALTH=1
+    else
+        [ "$HOUR" -ge "$STEALTH_START" ] && [ "$HOUR" -lt "$STEALTH_END" ] && IN_STEALTH=1
+    fi
+
+    if [ "$TARGET_MODE" = "dark" ] && [ "$IN_STEALTH" -eq 1 ] && [ "${NIGHT_RGB_MODE:-stealth}" != "theme" ]; then
+        if [ "${NIGHT_RGB_MODE:-stealth}" = "off" ]; then
+            TARGET_BRI=0
+        else
+            TARGET_BRI="${STEALTH_BRI:-18}"
+        fi
+    elif [ "$TARGET_MODE" = "dark" ]; then
+        TARGET_BRI="${DARK_BRI:-45}"
+    else
+        TARGET_BRI="${LIGHT_BRI:-95}"
+    fi
+
+    # Back up user's original persistent RGB brightness settings once for clean Uninstall
+    RGB_BK="/run/muos/storage/backup/neoretro-companion/rgb-settings"
+    if [ ! -d "$RGB_BK" ] && [ -d /opt/muos/config/settings/rgb ]; then
+        mkdir -p "$RGB_BK" 2>/dev/null || true
+        for RK in bright bright_theme bright_l bright_r bright_f1 bright_f2 bright_m; do
+            [ -f "/opt/muos/config/settings/rgb/$RK" ] && cp "/opt/muos/config/settings/rgb/$RK" "$RGB_BK/$RK" 2>/dev/null || true
+        done
+    fi
+
+    # Persist brightness into muOS varstore + settings/rgb so `murgb restore` (on game exit / wake / frontend restart)
+    # NEVER resets sticks back to blinding 255 during night hours!
+    for RK in bright bright_theme bright_l bright_r bright_f1 bright_f2 bright_m; do
+        [ -f "/opt/muos/config/settings/rgb/$RK" ] && SET_VAR "config" "settings/rgb/$RK" "$TARGET_BRI" 2>/dev/null || true
+    done
+    [ -d "$THEME_DIR/$TARGET_THEME/rgb" ] && printf "%s" "$TARGET_BRI" > "$THEME_DIR/$TARGET_THEME/rgb/bright" 2>/dev/null || true
+
+    # Apply immediately to hardware LEDs
+    if [ "$TARGET_BRI" -eq 0 ]; then
+        "$RGB_BIN" off 2>/dev/null || "$RGB_BIN" -b AUTO 1 0 0 0 0 0 0 0 2>/dev/null || true
+    elif [ "$TARGET_MODE" = "dark" ]; then
+        "$RGB_BIN" -b AUTO 1 "$TARGET_BRI" 255 92 130 255 92 130 2>/dev/null || true
+    else
+        "$RGB_BIN" -b AUTO 1 "$TARGET_BRI" 255 176 79 255 176 79 2>/dev/null || true
+    fi
+fi
+
+# Optional muOS Andromeda Day/Night Screen Warmth Sync
+if [ "${WARMTH_SYNC:-0}" -eq 1 ]; then
+    DN_CFG="/opt/muos/config/settings/general/colour"
+    if [ -f "$DN_CFG" ]; then
+        if [ "$TARGET_MODE" = "dark" ]; then
+            printf "%s" "${NIGHT_COLOUR_TEMP:--24}" > "$DN_CFG" 2>/dev/null || true
+        else
+            printf "0" > "$DN_CFG" 2>/dev/null || true
+        fi
+    fi
+fi
+'''
+
+COLL_WATCH_SH = r'''#!/bin/sh
+# NeoRetro Live Collection Artwork Watcher (0.0% idle CPU via kernel inotify)
+# Safe by default: does nothing unless ENABLE_COLL_DAEMON=1 in config.env.
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+[ -f "$COMP_DIR/config.env.default" ] && . "$COMP_DIR/config.env.default"
+CFG="$COMP_DIR/config.env"
+PID_FILE="/tmp/neoretro-coll-watch.pid"
+[ -f "$CFG" ] && . "$CFG"
+[ "${ENABLE_COLL_DAEMON:-0}" -ne 1 ] && exit 0
+
+command -v python3 >/dev/null 2>&1 || exit 0
+command -v magick >/dev/null 2>&1 || exit 0
+
+# Avoid boot race with daynight-theme.sh
+sleep 2
+# Stop any previous watcher cleanly (BusyBox-safe, does not rely on pkill -f)
+if [ -f "$PID_FILE" ]; then
+    OLD_PID=$(cat "$PID_FILE" 2>/dev/null || true)
+    [ -n "$OLD_PID" ] && kill "$OLD_PID" 2>/dev/null || true
+fi
+for P in $(ps -o pid,args 2>/dev/null | grep "neoretro_coll_daemon.py" | grep -v grep | awk '{print $1}'); do
+    kill "$P" 2>/dev/null || true
+done
+nohup python3 "$COMP_DIR/neoretro_coll_daemon.py" --watch >/tmp/neoretro-coll-watch.log 2>&1 &
+echo $! > "$PID_FILE"
+'''
+
+TASK_SETUP_SH = r'''#!/bin/sh
+# HELP: NeoRetro Companion Setup, Hardware Personalizer & Options
+# ICON: custom
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 1
+# PROTOCOL_VERSION: 1
+
+. /opt/muos/script/var/config.sh 2>/dev/null || true
+. /opt/muos/script/var/theme.sh 2>/dev/null || true
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+CFG="$COMP_DIR/config.env"
+BK_DIR="/run/muos/storage/backup/neoretro-companion"
+mkdir -p "$BK_DIR"
+
+TASK_BEGIN "neoretro_setup" "NeoRetro Companion Setup"
+
+if ! command -v python3 >/dev/null 2>&1 || ! command -v magick >/dev/null 2>&1; then
+    TASK_ERROR "missing_deps" "python3 or ImageMagick (magick) not found on this muOS build."
+    TASK_COMPLETE "Setup aborted"
+    exit 1
+fi
+
+HW_JSON=$(python3 "$COMP_DIR/device_personalizer.py" --probe 2>/dev/null)
+DEV_NAME=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('display','muOS Handheld'))" 2>/dev/null || echo "muOS Handheld")
+HAS_RGB=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(1 if json.load(sys.stdin).get('has_rgb') else 0)" 2>/dev/null || echo 0)
+RES_STR=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('res','640x480'))" 2>/dev/null || echo "640x480")
+
+TASK_STATUS "Detected: $DEV_NAME ($RES_STR)"
+
+DO_PERSONALIZE=0
+ANS=$(TASK_PROMPT "nrv_pers" "confirm" "Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$ANS" = "Yes" ] && DO_PERSONALIZE=1
+
+DO_FOLDERS=0
+ANS=$(TASK_PROMPT "nrv_fold" "confirm" "Console Folder Art" "Install 33+ NeoRetro console Folder cards auto-matched to your ROM folders (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$ANS" = "Yes" ] && DO_FOLDERS=1
+
+DO_COLL=0
+ANS=$(TASK_PROMPT "nrv_coll" "confirm" "Live Collection Art" "Enable Live Collection Art daemon (auto-generates collage covers in ~1s, 0% idle CPU)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$ANS" = "Yes" ] && DO_COLL=1
+
+DO_DAYNIGHT=0
+NIGHT_RGB_MODE="stealth"
+WARMTH_SYNC=0
+if [ -d "/run/muos/storage/theme/NeoRetro Dark" ] && [ -d "/run/muos/storage/theme/NeoRetro Light" ]; then
+    ANS=$(TASK_PROMPT "nrv_dn" "confirm" "Circadian Day & Night" "Enable automatic Day/Night switching (Light 07:00-19:59, Dark 20:00-06:59)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+    if [ "$ANS" = "Yes" ]; then
+        DO_DAYNIGHT=1
+        if [ "$HAS_RGB" -eq 1 ]; then
+            RGB_PICK=$(TASK_PROMPT "nrv_rgb" "choice" "Night Stealth RGB" "Stick LED mode during quiet night hours (23:00-07:00):" "Stealth 7% Glow|Turn LEDs Off|Keep Evening Glow" "Stealth 7% Glow") || RGB_PICK="Stealth 7% Glow"
+            case "$RGB_PICK" in
+                "Turn LEDs Off") NIGHT_RGB_MODE="off" ;;
+                "Keep Evening Glow") NIGHT_RGB_MODE="theme" ;;
+                *) NIGHT_RGB_MODE="stealth" ;;
+            esac
+        fi
+        ANS=$(TASK_PROMPT "nrv_warm" "confirm" "Night Screen Warmth" "Sync muOS screen warmth filter automatically at night?" "Yes|No" "No") || ANS="No"
+        [ "$ANS" = "Yes" ] && WARMTH_SYNC=1
+    fi
+fi
+
+DO_VISUAL=0
+ANS=$(TASK_PROMPT "nrv_vis" "confirm" "Visual Polish Preset" "Set instant boxart transitions (13) and clean History (savescreenshot=0)? Fully reversible." "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$ANS" = "Yes" ] && DO_VISUAL=1
+
+DO_SCRAPPY=0
+ANS=$(TASK_PROMPT "nrv_scr" "confirm" "Scraper Templates" "Stage NeoRetro Scrappy XML & Artie mask templates for $RES_STR?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$ANS" = "Yes" ] && DO_SCRAPPY=1
+
+cat > "$CFG" <<EOF
+ENABLE_COLL_DAEMON=$DO_COLL
+ENABLE_DAYNIGHT=$DO_DAYNIGHT
+DAY_START=7
+NIGHT_START=20
+STEALTH_START=23
+STEALTH_END=7
+NIGHT_RGB_MODE="$NIGHT_RGB_MODE"
+STEALTH_BRI=18
+DARK_BRI=45
+LIGHT_BRI=95
+WARMTH_SYNC=$WARMTH_SYNC
+THEME_DARK="NeoRetro Dark"
+THEME_LIGHT="NeoRetro Light"
+EOF
+
+if [ "$DO_COLL" -eq 1 ] || [ "$DO_DAYNIGHT" -eq 1 ]; then
+    UI_FILE="/opt/muos/config/settings/advanced/user_init"
+    if [ -f "$UI_FILE" ]; then
+        [ ! -f "$BK_DIR/user_init.orig" ] && cp "$UI_FILE" "$BK_DIR/user_init.orig"
+        printf "1" > "$UI_FILE"
+    fi
+fi
+
+if [ "$DO_FOLDERS" -eq 1 ]; then
+    TASK_STATUS "Matching console Folder art to your ROM folders..."
+    python3 "$COMP_DIR/smart_folder_matcher.py"
+fi
+
+if [ "$DO_PERSONALIZE" -eq 1 ]; then
+    TASK_STATUS "Personalizing splashes, Explore icon & PortMaster for $DEV_NAME..."
+    python3 "$COMP_DIR/device_personalizer.py" --apply
+    command -v UPDATE_BOOTLOGO >/dev/null 2>&1 && UPDATE_BOOTLOGO 2>/dev/null || true
+fi
+
+if [ "$DO_VISUAL" -eq 1 ]; then
+    TASK_STATUS "Applying instant boxart & clean History preset..."
+    for K in boxarttransition savescreenshot; do
+        P="/opt/muos/config/visual/$K"
+        [ -f "$P" ] && [ ! -f "$BK_DIR/$K.orig" ] && cp "$P" "$BK_DIR/$K.orig"
+    done
+    printf "13" > /opt/muos/config/visual/boxarttransition 2>/dev/null || true
+    printf "0" > /opt/muos/config/visual/savescreenshot 2>/dev/null || true
+fi
+
+if [ "$DO_SCRAPPY" -eq 1 ]; then
+    TASK_STATUS "Staging Scrappy XML & Artie masks..."
+    for APP_BASE in /run/muos/storage/application /mnt/sdcard/MUOS/application /mnt/mmc/MUOS/application; do
+        if [ -d "$APP_BASE/Scrappy/templates" ]; then
+            cp "$COMP_DIR/scrappy/$RES_STR"/*.xml "$APP_BASE/Scrappy/templates/" 2>/dev/null || true
+        fi
+        if [ -d "$APP_BASE/Artie" ]; then
+            mkdir -p "$APP_BASE/Artie/masks/neoretro"
+            cp "$COMP_DIR/artie/$RES_STR"/*.png "$APP_BASE/Artie/masks/neoretro/" 2>/dev/null || true
+        fi
+    done
+fi
+
+if [ "$DO_DAYNIGHT" -eq 1 ]; then
+    TASK_STATUS "Applying Circadian Day/Night schedule..."
+    sh /run/muos/storage/init/neoretro-daynight.sh
+fi
+
+if [ "$DO_COLL" -eq 1 ]; then
+    TASK_STATUS "Rendering live Collection artwork & starting watcher..."
+    python3 "$COMP_DIR/neoretro_coll_daemon.py" --force
+    sh /run/muos/storage/init/neoretro-coll-watch.sh
+fi
+
+sync
+TASK_COMPLETE "NeoRetro Companion ready for $DEV_NAME!"
+exit 0
+'''
+
+TASK_CUSTOMIZE_COLL_SH = r'''#!/bin/sh
+# HELP: Customize a Collection Cover (Accent, Layout, Pinned Tile Games & Tag)
+# ICON: collection
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 1
+# PROTOCOL_VERSION: 1
+
+. /opt/muos/script/var/config.sh 2>/dev/null || true
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+COLL_ROOT="/run/muos/storage/info/collection"
+
+TASK_BEGIN "neoretro_customize_coll" "NeoRetro Collection Customizer"
+
+COLL_LIST=$(python3 - <<'PY'
+from pathlib import Path
+root = Path("/run/muos/storage/info/collection")
+names = sorted(d.name for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")) if root.is_dir() else []
+print("|".join(names + ["Cancel"]))
+PY
+)
+FIRST_COLL=$(printf "%s" "$COLL_LIST" | cut -d'|' -f1)
+
+if [ "$COLL_LIST" = "Cancel" ] || [ -z "$COLL_LIST" ]; then
+    TASK_COMPLETE "No collections found in MUOS/info/collection."
+    exit 0
+fi
+
+PICK=$(TASK_PROMPT "nrv_c_pick" "choice" "Select Collection" "Choose a collection to customize:" "$COLL_LIST" "$FIRST_COLL") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$PICK" = "Cancel" ] || [ -z "$PICK" ] && { TASK_COMPLETE "Cancelled"; exit 0; }
+
+ACC=$(TASK_PROMPT "nrv_c_acc" "choice" "Accent Color" "Choose header & border accent for $PICK:" "Auto (Deterministic)|Ruby Rose|Ocean Blue|Studio Teal|Royal Indigo|Warm Amber|Forest Jade" "Auto (Deterministic)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+LAY=$(TASK_PROMPT "nrv_c_lay" "choice" "Tile Layout" "Choose cover mosaic layout for $PICK:" "Auto (Up to 4)|1 Hero Cover|2 Split Covers|3 Asymmetric Triad|4 Full Mosaic" "Auto (Up to 4)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+TAG=$(TASK_PROMPT "nrv_c_tag" "choice" "Footer Tag" "Choose footer subtitle label for $PICK:" "Use Collection Name|Curated Set|All-Time Favorites|Co-op Picks|Hidden Gems|Completed|Short Sessions|Weekend Rotation" "Use Collection Name") || { TASK_COMPLETE "Cancelled"; exit 0; }
+
+PIN_JSON="[]"
+ANS_PIN=$(TASK_PROMPT "nrv_c_pin" "confirm" "Pin Specific Games" "Manually pick specific games from $PICK for the cover tiles?" "Yes|No" "No") || ANS_PIN="No"
+if [ "$ANS_PIN" = "Yes" ]; then
+    MAX_P=4
+    case "$LAY" in
+        "1 Hero Cover") MAX_P=1 ;;
+        "2 Split Covers") MAX_P=2 ;;
+        "3 Asymmetric Triad") MAX_P=3 ;;
+    esac
+    GAMES_PIPE=$(python3 - "$COLL_ROOT/$PICK" <<'PY'
+import sys
+from pathlib import Path
+d = Path(sys.argv[1])
+stems = []
+for f in sorted(d.iterdir()):
+    if f.is_file() and not f.name.startswith(".") and not f.name.endswith(".json"):
+        lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
+        if lines:
+            stems.append(Path(lines[0].strip()).stem)
+print("|".join(stems[:24] + ["Done / Auto Fill"]))
+PY
+    )
+    PINNED=""
+    I=1
+    while [ "$I" -le "$MAX_P" ]; do
+        GP=$(TASK_PROMPT "nrv_c_g$I" "choice" "Tile #$I Game" "Select game for tile #$I:" "$GAMES_PIPE" "Done / Auto Fill") || break
+        [ "$GP" = "Done / Auto Fill" ] || [ -z "$GP" ] && break
+        PINNED="${PINNED}${GP}
+"
+        I=$((I + 1))
+    done
+    PIN_JSON=$(printf "%s" "$PINNED" | python3 -c "import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
+fi
+
+TASK_STATUS "Saving .neoretro.json & regenerating $PICK..."
+python3 - "$COLL_ROOT/$PICK" "$ACC" "$LAY" "$TAG" "$PIN_JSON" <<'PY'
+import json, sys
+from pathlib import Path
+
+cdir, acc, lay, tag, pin_raw = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+acc_map = {
+    "Ruby Rose": "0", "Ocean Blue": "1", "Studio Teal": "2",
+    "Royal Indigo": "3", "Warm Amber": "4", "Forest Jade": "5",
+}
+lay_map = {
+    "1 Hero Cover": "1", "2 Split Covers": "2",
+    "3 Asymmetric Triad": "3", "4 Full Mosaic": "4",
+}
+ov = {}
+ov_file = cdir / ".neoretro.json"
+if ov_file.is_file():
+    try:
+        ov = json.loads(ov_file.read_text(encoding="utf-8"))
+    except Exception:
+        ov = {}
+
+if acc in acc_map:
+    ov["accent"] = acc_map[acc]
+else:
+    ov.pop("accent", None)
+
+if lay in lay_map:
+    ov["layout"] = lay_map[lay]
+else:
+    ov["layout"] = "auto"
+
+if tag == "Use Collection Name":
+    ov.pop("subtitle", None)
+else:
+    ov["subtitle"] = tag
+
+pins = json.loads(pin_raw)
+if pins:
+    ov["pinned_games"] = pins
+else:
+    ov.pop("pinned_games", None)
+
+ov_file.write_text(json.dumps(ov, indent=2) + "\n", encoding="utf-8")
+PY
+
+python3 "$COMP_DIR/neoretro_coll_daemon.py" --collection "$PICK"
+sync
+TASK_COMPLETE "Updated $PICK cover art!"
+exit 0
+'''
+
+TASK_TOGGLE_DN_SH = r'''#!/bin/sh
+# HELP: Instantly Toggle Between NeoRetro Dark and NeoRetro Light
+# ICON: theme
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 0
+# PROTOCOL_VERSION: 1
+
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+TASK_BEGIN "neoretro_toggle_dn" "Toggle NeoRetro Dark / Light"
+CUR=$(cat /opt/muos/config/theme/active 2>/dev/null || echo "")
+case "$CUR" in
+    *Light*|*light*|*Daylight*) NEXT="dark" ;;
+    *) NEXT="light" ;;
+esac
+
+TASK_STATUS "Switching to NeoRetro ($NEXT)..."
+sh /run/muos/storage/init/neoretro-daynight.sh "$NEXT"
+sync
+TASK_COMPLETE "Switched to NeoRetro ($NEXT)! Return to Main Menu to refresh."
+exit 0
+'''
+
+TASK_FRAME_GAMES_SH = r'''#!/bin/sh
+# HELP: Frame Raw Game Covers into NeoRetro Cards (Per System, Reversible)
+# ICON: custom
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 1
+# PROTOCOL_VERSION: 1
+
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+TASK_BEGIN "neoretro_frame_games" "NeoRetro System Boxart Framer"
+
+SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | awk -F'|' '{printf "%s (%s raw)|",$1,$2}')
+SYS_LIST="${SYS_LIST}Cancel"
+
+if [ "$SYS_LIST" = "Cancel" ]; then
+    TASK_COMPLETE "No unframed raw game covers found."
+    exit 0
+fi
+
+PICK=$(TASK_PROMPT "nrv_f_sys" "choice" "Select System" "Choose system to frame (raw covers are backed up first):" "$SYS_LIST" "Cancel") || { TASK_COMPLETE "Cancelled"; exit 0; }
+[ "$PICK" = "Cancel" ] || [ -z "$PICK" ] && { TASK_COMPLETE "Cancelled"; exit 0; }
+
+SYS_NAME=$(printf "%s" "$PICK" | sed 's/ ([0-9]* raw)$//')
+TASK_STATUS "Framing $SYS_NAME (keep device awake)..."
+python3 "$COMP_DIR/bulk_game_framer.py" --system "$SYS_NAME"
+sync
+TASK_COMPLETE "Finished framing $SYS_NAME!"
+exit 0
+'''
+
+TASK_UNINSTALL_SH = r'''#!/bin/sh
+# HELP: Uninstall NeoRetro Companion & Restore All Backups Cleanly
+# ICON: backup
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 1
+# PROTOCOL_VERSION: 1
+
+. /opt/muos/script/var/theme.sh 2>/dev/null || true
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+BK_DIR="/run/muos/storage/backup/neoretro-companion"
+
+TASK_BEGIN "neoretro_uninstall" "NeoRetro Companion Uninstall"
+
+ANS=$(TASK_PROMPT "nrv_uninst" "confirm" "Uninstall Companion" "Stop NeoRetro daemons, restore all backed-up original artwork/settings, and remove Companion?" "Uninstall|Cancel" "Cancel") || ANS="Cancel"
+if [ "$ANS" != "Uninstall" ]; then
+    TASK_COMPLETE "Cancelled."
+    exit 0
+fi
+
+TASK_STATUS "Stopping background daemons..."
+for P in $(ps -o pid,args 2>/dev/null | grep "neoretro_coll_daemon.py" | grep -v grep | awk '{print $1}'); do
+    kill "$P" 2>/dev/null || true
+done
+rm -f /tmp/neoretro-coll-watch.pid /run/muos/storage/init/neoretro-daynight.sh /run/muos/storage/init/neoretro-coll-watch.sh
+
+TASK_STATUS "Restoring backed-up theme splashes, Folder art & settings..."
+if [ -d "$BK_DIR/themes" ]; then
+    for TD in "$BK_DIR/themes"/*; do
+        [ -d "$TD" ] || continue
+        TNAME=$(basename "$TD")
+        for RD in "$TD"/*; do
+            [ -d "$RD" ] || continue
+            RNAME=$(basename "$RD")
+            DST="/run/muos/storage/theme/$TNAME/$RNAME/image"
+            if [ -d "$DST" ]; then
+                for F in "$RD"/*; do
+                    [ -f "$F" ] && cp "$F" "$DST/" 2>/dev/null || true
+                done
+                [ -d "$RD/wall" ] && cp "$RD/wall"/* "$DST/wall/" 2>/dev/null || true
+                [ -d "$RD/static_muxlaunch" ] && cp "$RD/static_muxlaunch"/* "$DST/static/muxlaunch/" 2>/dev/null || true
+                [ -d "$RD/grid_muxlaunch" ] && cp "$RD/grid_muxlaunch"/* "$DST/grid/muxlaunch/" 2>/dev/null || true
+            fi
+        done
+    done
+fi
+
+if [ -d "$BK_DIR/Folder" ]; then
+    for BD in "$BK_DIR/Folder"/*; do
+        [ -d "$BD" ] || continue
+        BNAME=$(basename "$BD")
+        DST="/run/muos/storage/info/catalogue/Folder/$BNAME"
+        mkdir -p "$DST"
+        cp "$BD"/* "$DST/" 2>/dev/null || true
+    done
+fi
+
+if [ -d "$BK_DIR/game-box" ]; then
+    for SD in "$BK_DIR/game-box"/*; do
+        [ -d "$SD" ] || continue
+        SNAME=$(basename "$SD")
+        DST="/run/muos/storage/info/catalogue/$SNAME/box"
+        [ -d "$DST" ] && cp "$SD"/* "$DST/" 2>/dev/null || true
+    done
+fi
+
+for K in boxarttransition savescreenshot; do
+    if [ -f "$BK_DIR/$K.orig" ]; then
+        VAL=$(cat "$BK_DIR/$K.orig")
+        SET_VAR "config" "visual/$K" "$VAL" 2>/dev/null || cp "$BK_DIR/$K.orig" "/opt/muos/config/visual/$K" 2>/dev/null || true
+    fi
+done
+if [ -f "$BK_DIR/user_init.orig" ]; then
+    VAL=$(cat "$BK_DIR/user_init.orig")
+    SET_VAR "config" "settings/advanced/user_init" "$VAL" 2>/dev/null || cp "$BK_DIR/user_init.orig" "/opt/muos/config/settings/advanced/user_init" 2>/dev/null || true
+fi
+if [ -d "$BK_DIR/rgb-settings" ]; then
+    for RF in "$BK_DIR/rgb-settings"/*; do
+        [ -f "$RF" ] || continue
+        RK=$(basename "$RF")
+        VAL=$(cat "$RF")
+        SET_VAR "config" "settings/rgb/$RK" "$VAL" 2>/dev/null || cp "$RF" "/opt/muos/config/settings/rgb/$RK" 2>/dev/null || true
+    done
+    [ -x "${MUOS_RGB_BIN:-/opt/muos/frontend/murgb}" ] && "${MUOS_RGB_BIN:-/opt/muos/frontend/murgb}" restore 2>/dev/null || true
+fi
+
+command -v UPDATE_BOOTLOGO >/dev/null 2>&1 && UPDATE_BOOTLOGO 2>/dev/null || true
+rm -rf "$COMP_DIR"
+sync
+TASK_COMPLETE "NeoRetro Companion uninstalled & backups restored."
+exit 0
+'''
+
+
+def write_scrappy_and_artie_assets(stage_comp: Path) -> None:
+    """Generate Scrappy XML mix templates & Artie PNG frame masks across all 5 resolutions."""
+    for rname in ALL_RESOLUTIONS:
+        spec = SPECS[rname]
+        cm = spec.card_metrics()
+        st = cm["stage"]
+        sw, sh = cm["stage_w"], cm["stage_h"]
+        pad = max(8, round(10 * spec.scale_min))
+        inner_w, inner_h = sw - 2 * pad, sh - 2 * pad
+
+        sdir = stage_comp / "scrappy" / rname
+        adir = stage_comp / "artie" / rname
+        sdir.mkdir(parents=True, exist_ok=True)
+        adir.mkdir(parents=True, exist_ok=True)
+
+        for mode in ("dark", "light"):
+            shell_src = stage_comp / "templates" / rname / f"shell_{mode}.png"
+            # Artie PNG mask (transparent cutout inside right stage so cover peeks through cleanly!)
+            if shell_src.is_file():
+                mask_im = Image.open(shell_src).convert("RGBA")
+                md = ImageDraw.Draw(mask_im, "RGBA")
+                # Punch transparent window inside stage bay for Artie overlay mode
+                md.rounded_rectangle(
+                    [st[0] + pad, st[1] + pad, st[2] - pad, st[3] - pad],
+                    radius=max(4, cm["stage_r"] - 2),
+                    fill=(0, 0, 0, 0),
+                )
+                mask_im.save(adir / f"NeoRetro-{rname}-{mode.title()}.png", optimize=True)
+
+            xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<!-- NeoRetro {mode.title()} ({rname}) Scrappy / Skyscraper Artwork Template -->
+<artwork>
+  <output type="cover" width="{spec.w}" height="{spec.h}">
+    <layer resource="screenshot" x="{st[0]}" y="{st[1]}" width="{sw}" height="{sh}" aspect="keep" align="center" valign="middle" opacity="35">
+      <blur softness="3"/>
+    </layer>
+    <layer resource="cover" x="{st[0] + pad}" y="{st[1] + pad}" width="{inner_w}" height="{inner_h}" aspect="keep" align="center" valign="middle">
+      <rounded radius="6"/>
+      <shadow distance="4" softness="5" opacity="65"/>
+    </layer>
+  </output>
+</artwork>
+"""
+            (sdir / f"NeoRetro-{rname}-{mode.title()}.xml").write_text(xml, encoding="utf-8")
+
+
+def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_dir: Path) -> Path:
+    stage = REPO_ROOT / "build/companion-stage"
+    if stage.exists():
+        shutil.rmtree(stage)
+
+    task_dir = stage / "task/NeoRetro Tasks"
+    init_dir = stage / "init"
+    comp_dir = init_dir / "neoretro-companion"
+    for d in (task_dir, comp_dir / "devices", comp_dir / "fonts"):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # 1. Task Toolkit scripts (executable)
+    tasks = {
+        "NeoRetro - Setup & Personalize.sh": TASK_SETUP_SH,
+        "NeoRetro - Customize Collection.sh": TASK_CUSTOMIZE_COLL_SH,
+        "NeoRetro - Toggle Dark & Light.sh": TASK_TOGGLE_DN_SH,
+        "NeoRetro - Frame System Boxart.sh": TASK_FRAME_GAMES_SH,
+        "NeoRetro - Uninstall & Restore.sh": TASK_UNINSTALL_SH,
+    }
+    for name, body in tasks.items():
+        p = task_dir / name
+        p.write_text(body.lstrip("\n"), encoding="utf-8")
+        p.chmod(0o755)
+
+    # 2. Boot init launchers (no-op until user enables in Setup!)
+    for name, body in (
+        ("neoretro-daynight.sh", DAYNIGHT_SH),
+        ("neoretro-coll-watch.sh", COLL_WATCH_SH),
+    ):
+        p = init_dir / name
+        p.write_text(body.lstrip("\n"), encoding="utf-8")
+        p.chmod(0o755)
+
+    # 3. Companion Python scripts
+    shutil.copy2(TOOLS_DIR / "neoretro_coll_daemon.py", comp_dir / "neoretro_coll_daemon.py")
+    shutil.copy2(COMP_SRC / "device_personalizer.py", comp_dir / "device_personalizer.py")
+    shutil.copy2(COMP_SRC / "smart_folder_matcher.py", comp_dir / "smart_folder_matcher.py")
+    shutil.copy2(COMP_SRC / "bulk_game_framer.py", comp_dir / "bulk_game_framer.py")
+    for pyf in comp_dir.glob("*.py"):
+        pyf.chmod(0o755)
+
+    # 4. Studio handheld renders (quantized cleanly to ~35-55 KB each -> ~550 KB total!)
+    for png in sorted(DEVICES_SRC.glob("*.png")):
+        im = Image.open(png).convert("RGBA")
+        # Resize to crisp 384x384 max (plenty sharp even on 1280x720, saves ~45% zip size!)
+        im.thumbnail((384, 384), Image.Resampling.LANCZOS)
+        im.save(comp_dir / "devices" / png.name, optimize=True)
+
+    # 5. Fonts + OFL.txt
+    for fn in ("IBMPlexSans-Bold.ttf", "JetBrainsMono-Bold.ttf", "OFL.txt"):
+        shutil.copy2(FONTS_SRC / fn, comp_dir / "fonts" / fn)
+
+    # 6. Multi-res Variant B collection templates & folder cards
+    shutil.copytree(templates_dir, comp_dir / "templates")
+    shutil.copytree(folder_cards_dir, comp_dir / "folder-cards")
+
+    # 7. Scrappy XML templates & Artie frame masks
+    write_scrappy_and_artie_assets(comp_dir)
+
+    # 8. Default disabled config.env.default (never overwrites an existing user config.env on upgrades!)
+    (comp_dir / "config.env.default").write_text(
+        "ENABLE_COLL_DAEMON=0\nENABLE_DAYNIGHT=0\nDAY_START=7\nNIGHT_START=20\n"
+        "STEALTH_START=23\nSTEALTH_END=7\nNIGHT_RGB_MODE=\"stealth\"\n"
+        "STEALTH_BRI=18\nDARK_BRI=45\nLIGHT_BRI=95\nWARMTH_SYNC=0\n"
+        "THEME_DARK=\"NeoRetro Dark\"\nTHEME_LIGHT=\"NeoRetro Light\"\n",
+        encoding="utf-8",
+    )
+
+    # 9. Pack as Archive Manager .muxzip (no outer wrapping folder!)
+    out_muxzip.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_muxzip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for p in sorted(stage.rglob("*")):
+            if p.is_file():
+                rel = p.relative_to(stage).as_posix()
+                zi = zipfile.ZipInfo(rel)
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                mode = 0o755 if (p.suffix in (".sh", ".py")) else 0o644
+                zi.external_attr = (stat.S_IFREG | mode) << 16
+                zf.writestr(zi, p.read_bytes())
+
+    sz_mb = out_muxzip.stat().st_size / (1024 * 1024)
+    print(f"Packaged {out_muxzip} ({sz_mb:.2f} MB)")
+    return out_muxzip
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Build NeoRetro-Companion.muxzip")
+    ap.add_argument("--out", type=Path, default=REPO_ROOT / "dist/NeoRetro-Companion.muxzip")
+    ap.add_argument("--templates", type=Path, default=REPO_ROOT / "build/collection-templates")
+    ap.add_argument("--folder-cards", type=Path, default=REPO_ROOT / "build/folder-cards")
+    args = ap.parse_args()
+    build_companion_muxzip(args.out, args.templates, args.folder_cards)
+
+
+if __name__ == "__main__":
+    main()

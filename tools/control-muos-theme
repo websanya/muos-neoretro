@@ -1,0 +1,1703 @@
+#!/usr/bin/env python3
+"""Verification, rendering, packaging, and SSH sync CLI for muOS 2606.0 Andromeda themes (Anbernic RG 40XX H)."""
+
+from __future__ import annotations
+
+import argparse
+import configparser
+import html as html_lib
+import http.server
+import io
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_THEME_DIR = REPO_ROOT / "theme"
+HEX6_RE = re.compile(r"^[0-9A-Fa-f]{6}$")
+RES_RE = re.compile(r"^(\d+)x(\d+)$")
+SVG_HEX_RE = re.compile(r"(?:stroke|fill)\s*=\s*[\"']#([0-9A-Fa-f]{6})[\"']")
+
+KNOWN_SECTIONS = {
+    "background",
+    "animation",
+    "font",
+    "status",
+    "battery",
+    "network",
+    "bluetooth",
+    "date",
+    "footer",
+    "header",
+    "help",
+    "dialogue",
+    "navigation",
+    "grid",
+    "list",
+    "image_list",
+    "charging",
+    "verbose",
+    "keyboard",
+    "notification",
+    "bar",
+    "roll",
+    "counter",
+    "glyph",
+    "terminal",
+    "sdl",
+    "misc",
+}
+
+RECOLOUR_COLOR_KEYS = {
+    "IMAGE_LIST_RECOLOUR",
+    "LIST_DEFAULT_GLYPH_RECOLOUR",
+    "LIST_FOCUS_GLYPH_RECOLOUR",
+    "CELL_DEFAULT_IMAGE_RECOLOUR",
+    "CELL_FOCUS_IMAGE_RECOLOUR",
+}
+
+NAV_BUTTONS = ("A", "B", "C", "X", "Y", "Z", "MENU")
+
+COLOR_KEYS = {
+    "BACKGROUND",
+    "BACKGROUND_GRADIENT_COLOR",
+    "HEADER_BACKGROUND",
+    "HEADER_TEXT",
+    "FOOTER_BACKGROUND",
+    "FOOTER_TEXT",
+    "DATETIME_TEXT",
+    "BATTERY_NORMAL",
+    "BATTERY_ACTIVE",
+    "BATTERY_LOW",
+    "NETWORK_NORMAL",
+    "NETWORK_ACTIVE",
+    "BLUETOOTH_NORMAL",
+    "BLUETOOTH_ACTIVE",
+    "LIST_DEFAULT_BACKGROUND",
+    "LIST_DEFAULT_GRADIENT_COLOR",
+    "LIST_DEFAULT_BACKGROUND_GRADIENT_COLOR",
+    "LIST_DEFAULT_TEXT",
+    "LIST_DEFAULT_INDICATOR",
+    "LIST_FOCUS_BACKGROUND",
+    "LIST_FOCUS_BACKGROUND_GRADIENT_COLOR",
+    "LIST_FOCUS_TEXT",
+    "LIST_FOCUS_INDICATOR",
+    "LIST_DISABLED_TEXT",
+    "CELL_DEFAULT_BACKGROUND",
+    "CELL_DEFAULT_BACKGROUND_GRADIENT_COLOR",
+    "CELL_DEFAULT_BORDER",
+    "CELL_DEFAULT_TEXT",
+    "CELL_FOCUS_BACKGROUND",
+    "CELL_FOCUS_BACKGROUND_GRADIENT_COLOR",
+    "CELL_FOCUS_BORDER",
+    "CELL_FOCUS_TEXT",
+    "CELL_SHADOW",
+    "COUNTER_TEXT",
+    "COUNTER_BACKGROUND",
+    *RECOLOUR_COLOR_KEYS,
+    *(f"NAV_{b}_GLYPH" for b in NAV_BUTTONS),
+    *(f"NAV_{b}_TEXT" for b in NAV_BUTTONS),
+}
+
+DISALLOWED_KEYS = {
+    "LIST_FOCUS_RADIUS": "muOS uses LIST_DEFAULT_RADIUS for both default and focused list items",
+}
+
+INT_KEYS: dict[str, tuple[int, int]] = {
+    "BACKGROUND_GRADIENT_START": (0, 255),
+    "BACKGROUND_GRADIENT_STOP": (0, 255),
+    "BACKGROUND_GRADIENT_DIRECTION": (0, 2),
+    "BACKGROUND_GRADIENT_DITHER": (0, 1),
+    "BACKGROUND_GRADIENT_BLUR": (0, 100),
+    "HEADER_HEIGHT": (0, 200),
+    "HEADER_TEXT_ALIGN": (0, 3),
+    "FOOTER_HEIGHT": (0, 200),
+    "DATETIME_ALIGN": (0, 3),
+    "PADDING_LEFT": (-400, 400),
+    "PADDING_RIGHT": (-400, 400),
+    "ALIGNMENT": (0, 5),
+    "LIST_DEFAULT_RADIUS": (0, 64),
+    "LIST_DEFAULT_GRADIENT_START": (0, 255),
+    "LIST_DEFAULT_GRADIENT_STOP": (0, 255),
+    "LIST_DEFAULT_GRADIENT_DIRECTION": (0, 2),
+    "LIST_DEFAULT_GLYPH_PAD_LEFT": (-100, 200),
+    "LIST_FOCUS_GRADIENT_START": (0, 255),
+    "LIST_FOCUS_GRADIENT_STOP": (0, 255),
+    "LIST_FOCUS_GRADIENT_DIRECTION": (0, 2),
+    "LOCATION_X": (-1920, 1920),
+    "LOCATION_Y": (-1080, 1080),
+    "COLUMN_COUNT": (0, 12),
+    "COLUMN_WIDTH": (0, 1920),
+    "COLUMN_PADDING": (-100, 200),
+    "ROW_COUNT": (0, 12),
+    "ROW_HEIGHT": (0, 1080),
+    "ROW_PADDING": (-100, 200),
+    "CELL_COLUMN_ALIGN": (0, 3),
+    "CELL_ROW_ALIGN": (0, 3),
+    "CELL_WIDTH": (16, 1000),
+    "CELL_HEIGHT": (16, 1000),
+    "CELL_RADIUS": (0, 64),
+    "CELL_BORDER_WIDTH": (0, 24),
+    "CELL_IMAGE_PADDING_TOP": (-100, 200),
+    "CELL_IMAGE_PADDING_BOTTOM": (-100, 200),
+    "CELL_TEXT_PADDING_BOTTOM": (-100, 200),
+    "CELL_TEXT_PADDING_SIDE": (-100, 200),
+    "CELL_TEXT_LINE_SPACING": (-50, 100),
+    "CELL_SHADOW_WIDTH": (0, 64),
+    "CELL_SHADOW_X_OFFSET": (-100, 100),
+    "CELL_SHADOW_Y_OFFSET": (-100, 100),
+    "CELL_DEFAULT_BACKGROUND_GRADIENT_START": (0, 255),
+    "CELL_DEFAULT_BACKGROUND_GRADIENT_STOP": (0, 255),
+    "CELL_DEFAULT_BACKGROUND_GRADIENT_DIRECTION": (0, 2),
+    "CELL_FOCUS_BACKGROUND_GRADIENT_START": (0, 255),
+    "CELL_FOCUS_BACKGROUND_GRADIENT_STOP": (0, 255),
+    "CELL_FOCUS_BACKGROUND_GRADIENT_DIRECTION": (0, 2),
+    "NAVIGATION_TYPE": (0, 4),
+    "COUNTER_TEXT_FADE_TIME": (0, 60000),
+    "COUNTER_PADDING_LEFT": (-400, 400),
+    "COUNTER_PADDING_TOP": (-400, 400),
+    "COUNTER_PADDING_SIDE": (-400, 400),
+    "COUNTER_ALIGNMENT": (0, 3),
+    "IMAGE_LIST_RADIUS": (0, 64),
+    "IMAGE_LIST_PAD_TOP": (-400, 1200),
+    "IMAGE_LIST_PAD_BOTTOM": (-400, 1200),
+    "IMAGE_LIST_PAD_LEFT": (-400, 1600),
+    "IMAGE_LIST_PAD_RIGHT": (-400, 1600),
+    "CONTENT_PADDING_LEFT": (-400, 400),
+    "CONTENT_PADDING_TOP": (-400, 400),
+    "CONTENT_WIDTH": (64, 1920),
+    "CONTENT_HEIGHT": (64, 1080),
+    "CONTENT_ITEM_COUNT": (1, 40),
+    "CONTENT_ITEM_HEIGHT": (12, 200),
+    "CONTENT_ALIGNMENT": (0, 2),
+    "CONTENT_SIZE_TO_CONTENT": (0, 1),
+    "RANDOM_BACKGROUND": (0, 1),
+    "ANIMATED_BACKGROUND": (0, 1),
+    "IMAGE_OVERLAY": (0, 1),
+    "STATIC_ALIGNMENT": (0, 9),
+    "FONT_LIST_SIZE": (0, 72),
+    "FONT_HEADER_SIZE": (0, 72),
+    "FONT_FOOTER_SIZE": (0, 72),
+    "FONT_PANEL_SIZE": (0, 72),
+}
+
+MUXLAUNCH_ITEMS = [
+    ("explore", "Explore"),
+    ("collection", "Collection"),
+    ("history", "History"),
+    ("apps", "Applications"),
+    ("info", "Information"),
+    ("config", "Configuration"),
+    ("reboot", "Reboot"),
+    ("shutdown", "Shutdown"),
+]
+
+RAW_STRING_KEYS = {"COUNTER_TEXT_SEPARATOR"}
+
+REMOTE_THEME_CANDIDATES = (
+    "/run/muos/storage/theme",
+    "/mnt/sdcard/MUOS/theme",
+    "/mnt/mmc/MUOS/theme",
+)
+
+REMOTE_SCREENSHOT_CANDIDATES = (
+    "/run/muos/storage/screenshot",
+    "/mnt/sdcard/MUOS/screenshot",
+    "/mnt/mmc/MUOS/screenshot",
+)
+
+
+def slugify(name: str) -> str:
+    s = re.sub(r"[^A-Za-z0-9._-]+", "-", name.strip()).strip("-")
+    return s or "muos-theme"
+
+
+def hex_to_rgb(h: str) -> tuple[int, int, int]:
+    h = h.strip().lstrip("#")
+    if len(h) != 6:
+        return (16, 20, 28)
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def hex_to_rgba(h: str, alpha: int = 255) -> tuple[int, int, int, int]:
+    r, g, b = hex_to_rgb(h)
+    a = max(0, min(255, int(alpha)))
+    return (r, g, b, a)
+
+
+def relative_luminance(rgb: tuple[int, int, int]) -> float:
+    def channel(c: int) -> float:
+        s = c / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+    r, g, b = rgb
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast_ratio(hex1: str, hex2: str) -> float:
+    l1 = relative_luminance(hex_to_rgb(hex1))
+    l2 = relative_luminance(hex_to_rgb(hex2))
+    hi, lo = max(l1, l2), min(l1, l2)
+    return round((hi + 0.05) / (lo + 0.05), 2)
+
+
+def parse_ini(path: Path) -> configparser.ConfigParser:
+    cp = configparser.ConfigParser(strict=True, interpolation=None)
+    cp.optionxform = str
+    cp.read_string(path.read_text(encoding="utf-8"), source=str(path))
+    return cp
+
+
+def unquote_raw_string(val: str) -> str:
+    val = val.rstrip("\r\n")
+    if len(val) >= 2 and val[0] == '"' and val[-1] == '"':
+        return val[1:-1]
+    return val
+
+
+def merge_ini(target: dict[str, dict[str, str]], path: Path) -> None:
+    if not path.is_file():
+        return
+    cp = parse_ini(path)
+    for sec in cp.sections():
+        bucket = target.setdefault(sec.lower(), {})
+        for k, v in cp.items(sec):
+            ku = k.upper()
+            bucket[ku] = unquote_raw_string(v) if ku in RAW_STRING_KEYS else v.strip()
+
+
+def resolve_scheme(
+    theme_dir: Path, screen: str, res: str = "640x480", alt: str | None = None
+) -> dict[str, dict[str, str]]:
+    merged: dict[str, dict[str, str]] = {}
+    layers = [
+        theme_dir / "scheme" / "global.ini",
+        theme_dir / "scheme" / "default.ini",
+        theme_dir / "scheme" / f"{screen}.ini",
+        theme_dir / res / "scheme" / "default.ini",
+        theme_dir / res / "scheme" / f"{screen}.ini",
+    ]
+    if alt:
+        layers.append(theme_dir / "alternate" / f"{alt}.ini")
+    for layer in layers:
+        merge_ini(merged, layer)
+    return merged
+
+
+def list_alternates(theme_dir: Path) -> list[str]:
+    alt_dir = theme_dir / "alternate"
+    if not alt_dir.is_dir():
+        return []
+    names = {p.stem for p in alt_dir.glob("*.ini")} | {p.stem for p in alt_dir.glob("*.muxalt")}
+    return sorted(names)
+
+
+RGB_MODE_NAMES = {
+    1: "solid",
+    2: "breath-fast",
+    3: "breath-med",
+    4: "breath-slow",
+    5: "mono-rainbow",
+    6: "multi-rainbow",
+}
+
+
+def rgb_tuple_to_hex(r: int, g: int, b: int) -> str:
+    return f"{max(0, min(255, r)):02X}{max(0, min(255, g)):02X}{max(0, min(255, b)):02X}"
+
+
+def parse_rgbconf_file(path: Path, theme_dir: Path) -> dict[str, Any]:
+    rel = str(path.relative_to(theme_dir)) if path.is_relative_to(theme_dir) else str(path)
+    info: dict[str, Any] = {
+        "mode": "unknown",
+        "brightness": "unknown",
+        "left": None,
+        "right": None,
+        "source": rel,
+        "status": "unknown",
+        "has_exec_command": False,
+        "is_placeholder": False,
+        "is_executable": os.access(path, os.X_OK),
+    }
+    if not path.is_file():
+        info["status"] = "missing"
+        return info
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            if "PLACEHOLDER_UNTIL_ANDROMEDA_SSH" in line:
+                info["is_placeholder"] = True
+            continue
+        if line.startswith(". ") or line.startswith("[ ") or line in ("exit 0", "return 0", "true", ":"):
+            continue
+        if "$MUOS_RGB_BIN" in line or "rgb.sh" in line:
+            info["has_exec_command"] = True
+            tokens = shlex.split(line)
+            args = tokens[1:]
+            idx = 0
+            while idx < len(args) and args[idx].startswith("-"):
+                idx += 2 if args[idx] in ("-b", "--dur", "--dur-l", "--dur-r", "--cycles") else 1
+            pos = args[idx:]
+            if len(pos) >= 2 and pos[0].isdigit() and pos[1].isdigit():
+                mode_num = int(pos[0])
+                info["mode"] = RGB_MODE_NAMES.get(mode_num, f"mode-{mode_num}")
+                info["brightness"] = pos[1]
+                nums = [int(x) for x in pos[2:] if x.isdigit()]
+                if mode_num == 1 and len(nums) >= 6:
+                    # SERIAL Mode 1: <right_r> <right_g> <right_b> <left_r> <left_g> <left_b>
+                    info["right"] = rgb_tuple_to_hex(nums[0], nums[1], nums[2])
+                    info["left"] = rgb_tuple_to_hex(nums[3], nums[4], nums[5])
+                elif mode_num in (2, 3, 4) and len(nums) >= 3:
+                    c = rgb_tuple_to_hex(nums[0], nums[1], nums[2])
+                    info["left"] = c
+                    info["right"] = c
+            continue
+        if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", line):
+            info["has_exec_command"] = True
+
+    if info["is_placeholder"]:
+        info["status"] = "placeholder"
+    elif info["has_exec_command"]:
+        info["status"] = "andromeda-rgb"
+    else:
+        info["status"] = "noop_stub"
+    return info
+
+
+def parse_rgbconf(theme_dir: Path, alt: str | None) -> dict[str, Any]:
+    if not alt:
+        return {
+            "mode": "none",
+            "brightness": "none",
+            "left": None,
+            "right": None,
+            "source": "none",
+            "status": "none",
+            "has_exec_command": False,
+            "is_placeholder": False,
+            "is_executable": False,
+        }
+    path = theme_dir / "alternate" / "rgb" / alt / "rgbconf.sh"
+    return parse_rgbconf_file(path, theme_dir)
+
+
+def get_val(scheme: dict[str, dict[str, str]], sec: str, key: str, default: str) -> str:
+    return scheme.get(sec, {}).get(key, default)
+
+
+def get_int(scheme: dict[str, dict[str, str]], sec: str, key: str, default: int) -> int:
+    raw = get_val(scheme, sec, key, str(default))
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+def load_font(theme_dir: Path, res: str, size: int, role: str = "default", screen: str = "") -> tuple[ImageFont.ImageFont, str]:
+    candidates: list[Path] = []
+    for base in (theme_dir / res / "font", theme_dir / "font"):
+        if screen:
+            candidates.append(base / role / f"{screen}.ttf")
+            candidates.append(base / f"{screen}.ttf")
+        candidates.append(base / role / "default.ttf")
+        candidates.append(base / "default.ttf")
+    candidates.extend(
+        [
+            Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf")
+            if role == "header"
+            else Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+            Path("/System/Library/Fonts/Helvetica.ttc"),
+            Path("/Library/Fonts/Arial.ttf"),
+        ]
+    )
+    for path in candidates:
+        if path.is_file():
+            try:
+                return ImageFont.truetype(str(path), size=size), str(path)
+            except OSError:
+                continue
+    return ImageFont.load_default(), "PIL-default"
+
+
+def rasterize_svg(svg_path: Path, width: int, height: int) -> Image.Image:
+    rsvg = shutil.which("rsvg-convert")
+    if not rsvg:
+        raise RuntimeError("rsvg-convert not found on PATH")
+    res = subprocess.run(
+        [rsvg, "-w", str(width), "-h", str(height), str(svg_path)],
+        check=True,
+        capture_output=True,
+    )
+    return Image.open(io.BytesIO(res.stdout)).convert("RGBA")
+
+
+def tint_image(img: Image.Image, hex_color: str, alpha: int = 255) -> Image.Image:
+    r, g, b = hex_to_rgb(hex_color)
+    a_channel = img.getchannel("A")
+    if alpha < 255:
+        a_channel = a_channel.point(lambda p: int(p * alpha / 255))
+    solid = Image.new("RGBA", img.size, (r, g, b, 255))
+    solid.putalpha(a_channel)
+    return solid
+
+
+def extract_primary_svg_hex(svg_path: Path) -> str | None:
+    try:
+        m = SVG_HEX_RE.search(svg_path.read_text(encoding="utf-8"))
+        return m.group(1).upper() if m else None
+    except OSError:
+        return None
+
+
+def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = False) -> dict[str, Any]:
+    errors: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    notes: list[str] = []
+
+    def err(code: str, msg: str, path: str = "") -> None:
+        errors.append({"code": code, "message": msg, "path": path})
+
+    def warn(code: str, msg: str, path: str = "") -> None:
+        warnings.append({"code": code, "message": msg, "path": path})
+
+    if not theme_dir.is_dir():
+        err("MISSING_THEME_DIR", f"Theme directory not found: {theme_dir}", str(theme_dir))
+        return {"ok": False, "errors": errors, "warnings": warnings, "notes": notes}
+
+    for meta_file in ("name.txt", "version.txt", "credits.txt"):
+        p = theme_dir / meta_file
+        if not p.is_file():
+            err("MISSING_META", f"Required metadata file missing: {meta_file}", meta_file)
+        elif not p.read_text(encoding="utf-8").strip():
+            err("EMPTY_META", f"Required metadata file is empty: {meta_file}", meta_file)
+
+    alternates = list_alternates(theme_dir)
+    active_file = theme_dir / "active.txt"
+    if active_file.is_file():
+        active_name = active_file.read_text(encoding="utf-8").strip()
+        if active_name and active_name not in alternates:
+            err(
+                "INVALID_ACTIVE_ALT",
+                f"active.txt references '{active_name}', but alternate/{active_name}.ini or .muxalt does not exist",
+                "active.txt",
+            )
+    else:
+        notes.append("No active.txt set; muOS will load base scheme without an active alternate.")
+
+    ini_files = sorted(theme_dir.rglob("*.ini"))
+    if not ini_files:
+        err("NO_SCHEMES", "No .ini scheme files found in theme", str(theme_dir))
+
+    for ini_path in ini_files:
+        rel = str(ini_path.relative_to(theme_dir))
+        try:
+            cp = parse_ini(ini_path)
+        except Exception as exc:
+            err("INI_PARSE_ERROR", f"Failed to parse INI: {exc}", rel)
+            continue
+
+        for sec in cp.sections():
+            sec_l = sec.lower()
+            if sec_l not in KNOWN_SECTIONS:
+                warn("UNKNOWN_SECTION", f"Unrecognized section [{sec}]", rel)
+            for key, raw_val in cp.items(sec):
+                ku = key.upper()
+                val = unquote_raw_string(raw_val) if ku in RAW_STRING_KEYS else raw_val.strip()
+
+                if ku in DISALLOWED_KEYS:
+                    err("DISALLOWED_KEY", f"{ku}: {DISALLOWED_KEYS[ku]}", rel)
+                    continue
+                if "RECOLOR" in ku:
+                    err("SPELLING_RECOLOR_US", f"{ku} uses US 'RECOLOR'; muOS requires UK 'RECOLOUR'", rel)
+                    continue
+                if "COLOUR" in ku and "RECOLOUR" not in ku and ku not in {
+                    "ROLL_BORDER_COLOUR",
+                    "COUNTER_BORDER_COLOUR",
+                } and not ku.endswith("_SHADOW_COLOUR") and "_SHADOW_COLOUR_" not in ku:
+                    err("SPELLING_COLOUR_UK", f"{ku} uses UK 'COLOUR'; muOS requires US 'COLOR' outside RECOLOUR/ROLL/COUNTER/SHADOW keys", rel)
+                    continue
+
+                if ku == "COUNTER_TEXT_SEPARATOR":
+                    raw_s = val.strip()
+                    if raw_s.startswith(('"', "'")) or raw_s.endswith(('"', "'")):
+                        err("QUOTED_SEPARATOR", f"{ku}={raw_s} must NOT be wrapped in quotes (muOS prints literal quotes)", rel)
+                    continue
+
+                if ku.endswith("_ALPHA"):
+                    try:
+                        iv = int(val)
+                        if not (0 <= iv <= 255):
+                            err("ALPHA_RANGE", f"{ku}={val} out of range 0..255", rel)
+                    except ValueError:
+                        err("ALPHA_TYPE", f"{ku}={val} must be integer 0..255", rel)
+                elif ku in COLOR_KEYS:
+                    if val.startswith("#"):
+                        err("HEX_HASH_PREFIX", f"{ku}={val} must NOT include '#' prefix", rel)
+                    elif not HEX6_RE.match(val):
+                        err("HEX_FORMAT", f"{ku}={val} must be a 6-digit hex color", rel)
+                elif ku in INT_KEYS:
+                    lo, hi = INT_KEYS[ku]
+                    try:
+                        iv = int(val)
+                        if not (lo <= iv <= hi):
+                            err("INT_RANGE", f"{ku}={val} out of range {lo}..{hi}", rel)
+                    except ValueError:
+                        err("INT_TYPE", f"{ku}={val} must be an integer", rel)
+
+    # Contrast checks across base + alternates for both muxplore [list] and muxlaunch [grid]
+    check_alts: list[str | None] = [None] + [a for a in alternates if (theme_dir / "alternate" / f"{a}.ini").is_file()]
+    for alt in check_alts:
+        label = alt or "base"
+        src_hint = f"alternate/{alt}.ini" if alt else "scheme/global.ini"
+
+        plore = resolve_scheme(theme_dir, "muxplore", res=res, alt=alt)
+        focus_bg = get_val(plore, "list", "LIST_FOCUS_BACKGROUND", "F59E0B")
+        focus_fg = get_val(plore, "list", "LIST_FOCUS_TEXT", "0B0F17")
+        ratio_focus = contrast_ratio(focus_fg, focus_bg)
+        if ratio_focus < 3.0:
+            err("LOW_CONTRAST_FOCUS", f"[{label}] List focus {focus_fg} on {focus_bg} contrast {ratio_focus}:1 (< 3.0)", src_hint)
+        elif ratio_focus < 4.5:
+            warn("MED_CONTRAST_FOCUS", f"[{label}] List focus {focus_fg} on {focus_bg} contrast {ratio_focus}:1 (< 4.5 WCAG AA)", src_hint)
+
+        bg = get_val(plore, "background", "BACKGROUND", "10141C")
+        list_fg = get_val(plore, "list", "LIST_DEFAULT_TEXT", "CBD5E1")
+        ratio_list = contrast_ratio(list_fg, bg)
+        if ratio_list < 4.5:
+            warn("LOW_CONTRAST_LIST", f"[{label}] List default {list_fg} on {bg} contrast {ratio_list}:1 (< 4.5)", src_hint)
+
+        launch = resolve_scheme(theme_dir, "muxlaunch", res=res, alt=alt)
+        if "grid" in launch and get_int(launch, "grid", "COLUMN_COUNT", 0) > 0:
+            cell_bg = get_val(launch, "grid", "CELL_FOCUS_BACKGROUND", "")
+            cell_fg = get_val(launch, "grid", "CELL_FOCUS_TEXT", "")
+            if not cell_bg or not cell_fg:
+                warn(
+                    "GRID_MISSING_CELL_COLORS",
+                    f"[{label}] [grid] omits CELL_FOCUS_BACKGROUND or CELL_FOCUS_TEXT; muOS does not inherit [list] colors",
+                    f"{res}/scheme/muxlaunch.ini",
+                )
+            else:
+                r_grid = contrast_ratio(cell_fg, cell_bg)
+                if r_grid < 3.0:
+                    err("LOW_CONTRAST_GRID_FOCUS", f"[{label}] Grid focus text {cell_fg} on {cell_bg} contrast {r_grid}:1 (< 3.0)", src_hint)
+                elif r_grid < 4.5:
+                    warn("MED_CONTRAST_GRID_FOCUS", f"[{label}] Grid focus text {cell_fg} on {cell_bg} contrast {r_grid}:1 (< 4.5)", src_hint)
+
+                recol_a = get_int(launch, "grid", "CELL_FOCUS_IMAGE_RECOLOUR_ALPHA", 0)
+                recol_hex = get_val(launch, "grid", "CELL_FOCUS_IMAGE_RECOLOUR", "")
+                if recol_a > 0 and HEX6_RE.match(recol_hex):
+                    r_icon = contrast_ratio(recol_hex, cell_bg)
+                    if r_icon < 3.0:
+                        err("LOW_CONTRAST_GRID_ICON", f"[{label}] Grid focus icon {recol_hex} on {cell_bg} contrast {r_icon}:1 (< 3.0)", src_hint)
+                else:
+                    raster_grid = find_asset(theme_dir, res, ["image/grid/muxlaunch/explore.png", "glyph/muxlaunch/explore.png"])
+                    if not raster_grid:
+                        sample_svg = find_asset(theme_dir, res, ["glyph/muxlaunch/explore.svg"])
+                        raw_hex = extract_primary_svg_hex(sample_svg) if sample_svg else None
+                        if raw_hex:
+                            r_raw = contrast_ratio(raw_hex, cell_bg)
+                            if r_raw < 3.0:
+                                err(
+                                    "LOW_CONTRAST_GRID_RAW_ICON",
+                                    f"[{label}] Untinted SVG #{raw_hex} on CELL_FOCUS_BACKGROUND {cell_bg} has contrast {r_raw}:1; set CELL_FOCUS_IMAGE_RECOLOUR + ALPHA=255",
+                                    f"{res}/scheme/muxlaunch.ini",
+                                )
+
+    # Check deprecated muxlaunch glyph filename
+    if find_asset(theme_dir, res, ["glyph/muxlaunch/favourite.svg"]):
+        warn("DEPRECATED_GLYPH_NAME", "muxlaunch uses 'collection.svg', not 'favourite.svg'", "glyph/muxlaunch/favourite.svg")
+
+    # SVG validation via rsvg-convert
+    svg_files = sorted(theme_dir.rglob("*.svg"))
+    for svg_path in svg_files:
+        rel = str(svg_path.relative_to(theme_dir))
+        try:
+            rasterize_svg(svg_path, 32, 32)
+        except Exception as exc:
+            err("INVALID_SVG", f"SVG failed to render: {exc}", rel)
+
+    # Font validation (.ttf)
+    ttf_files = sorted(theme_dir.rglob("*.ttf"))
+    for ttf_path in ttf_files:
+        rel = str(ttf_path.relative_to(theme_dir))
+        try:
+            ImageFont.truetype(str(ttf_path), size=16)
+        except Exception as exc:
+            err("INVALID_FONT", f"Failed to load TrueType font: {exc}", rel)
+
+    # Raster image validation
+    raster_exts = {".png", ".bmp", ".webp", ".jpg", ".jpeg", ".gif"}
+    m = RES_RE.match(res)
+    target_w, target_h = (int(m.group(1)), int(m.group(2))) if m else (640, 480)
+    for img_path in sorted(theme_dir.rglob("*")):
+        if not img_path.is_file() or img_path.suffix.lower() not in raster_exts:
+            continue
+        rel = str(img_path.relative_to(theme_dir))
+        try:
+            with Image.open(img_path) as im:
+                w, h = im.size
+                im.verify()
+            if f"{res}/image/wall/" in rel and (w, h) != (target_w, target_h):
+                warn("WALLPAPER_SIZE", f"Wallpaper is {w}x{h}, expected {target_w}x{target_h}", rel)
+        except Exception as exc:
+            err("INVALID_IMAGE", f"Corrupt image: {exc}", rel)
+
+    # Video wallpaper checks
+    ffprobe = shutil.which("ffprobe")
+    for mp4_path in sorted(theme_dir.rglob("*.mp4")):
+        rel = str(mp4_path.relative_to(theme_dir))
+        if ffprobe:
+            proc = subprocess.run([ffprobe, "-v", "error", "-show_streams", str(mp4_path)], capture_output=True, text=True)
+            if proc.returncode != 0:
+                err("INVALID_VIDEO", f"ffprobe failed: {proc.stderr.strip()}", rel)
+        fallback_png = mp4_path.with_suffix(".png")
+        default_wall = theme_dir / "image" / "wall" / "default.png"
+        if not fallback_png.is_file() and not default_wall.is_file():
+            warn("VIDEO_NO_FALLBACK", "Video wallpaper has no matching static .png fallback", rel)
+
+    # Audio checks
+    for aud_path in sorted(theme_dir.rglob("*")):
+        if not aud_path.is_file() or aud_path.suffix.lower() not in {".ogg", ".wav"}:
+            continue
+        rel = str(aud_path.relative_to(theme_dir))
+        if ffprobe:
+            proc = subprocess.run([ffprobe, "-v", "error", "-show_streams", str(aud_path)], capture_output=True, text=True)
+            if proc.returncode != 0:
+                err("INVALID_AUDIO", f"ffprobe failed: {proc.stderr.strip()}", rel)
+
+    # RGB config checks (never silently pass no-op stubs as verified hardware scripts)
+    for rgb_script in sorted(theme_dir.rglob("rgbconf.sh")):
+        rel = str(rgb_script.relative_to(theme_dir))
+        proc = subprocess.run(["sh", "-n", str(rgb_script)], capture_output=True, text=True)
+        if proc.returncode != 0:
+            err("INVALID_RGBCONF_SH", f"POSIX shell syntax error: {proc.stderr.strip()}", rel)
+            continue
+        parsed = parse_rgbconf_file(rgb_script, theme_dir)
+        if not parsed["is_executable"]:
+            warn("RGBCONF_NOT_EXECUTABLE", "rgbconf.sh lacks executable permission (+x)", rel)
+        if not parsed["has_exec_command"]:
+            msg = "rgbconf.sh executes no LED control command (placeholder/stub pending live Andromeda verification)"
+            if strict_rgb:
+                err("RGB_NO_EXEC_COMMAND", msg, rel)
+            else:
+                warn("RGB_NO_EXEC_COMMAND", msg, rel)
+        for side in ("left", "right"):
+            c = parsed[side]
+            if c is not None and not HEX6_RE.match(c):
+                err("INVALID_RGB_COLOR", f"RGB {side} color '{c}' is not 6-digit hex", rel)
+
+    notes.append(f"Scanned {len(ini_files)} INI files, {len(svg_files)} SVGs, {len(ttf_files)} TTFs, {len(alternates)} alternates.")
+    return {
+        "ok": len(errors) == 0,
+        "theme": (theme_dir / "name.txt").read_text(encoding="utf-8").strip() if (theme_dir / "name.txt").is_file() else theme_dir.name,
+        "version": (theme_dir / "version.txt").read_text(encoding="utf-8").strip() if (theme_dir / "version.txt").is_file() else "unknown",
+        "alternates": alternates,
+        "errors": errors,
+        "warnings": warnings,
+        "notes": notes,
+    }
+
+
+def draw_gradient(img: Image.Image, top_hex: str, bot_hex: str, direction: int = 0) -> None:
+    if direction == 0 or top_hex.upper() == bot_hex.upper():
+        return
+    w, h = img.size
+    r1, g1, b1 = hex_to_rgb(top_hex)
+    r2, g2, b2 = hex_to_rgb(bot_hex)
+    draw = ImageDraw.Draw(img)
+    if direction == 2:
+        for x in range(w):
+            t = x / max(1, w - 1)
+            c = (int(r1 + (r2 - r1) * t), int(g1 + (g2 - g1) * t), int(b1 + (b2 - b1) * t), 255)
+            draw.line([(x, 0), (x, h)], fill=c)
+    elif direction == 1:
+        for y in range(h):
+            t = y / max(1, h - 1)
+            c = (int(r1 + (r2 - r1) * t), int(g1 + (g2 - g1) * t), int(b1 + (b2 - b1) * t), 255)
+            draw.line([(0, y), (w, y)], fill=c)
+
+
+def find_asset(theme_dir: Path, res: str, rel_candidates: list[str]) -> Path | None:
+    for rel in rel_candidates:
+        for base in (theme_dir / res, theme_dir):
+            p = base / rel
+            if p.is_file():
+                return p
+    return None
+
+
+def load_image_asset(path: Path, width: int, height: int) -> Image.Image:
+    if path.suffix.lower() == ".svg":
+        return rasterize_svg(path, width, height)
+    return Image.open(path).convert("RGBA").resize((width, height), Image.Resampling.LANCZOS)
+
+
+def render_screen(
+    theme_dir: Path, screen: str, res: str, alt: str | None, out_path: Path
+) -> dict[str, Any]:
+    m = RES_RE.match(res)
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (640, 480)
+    scheme = resolve_scheme(theme_dir, screen, res=res, alt=alt)
+
+    bg_hex = get_val(scheme, "background", "BACKGROUND", "10141C")
+    grad_hex = get_val(scheme, "background", "BACKGROUND_GRADIENT_COLOR", bg_hex)
+    grad_dir = get_int(scheme, "background", "BACKGROUND_GRADIENT_DIRECTION", 0)
+
+    canvas = Image.new("RGBA", (w, h), hex_to_rgba(bg_hex, 255))
+    draw_gradient(canvas, bg_hex, grad_hex, direction=grad_dir)
+
+    wall_candidates = (
+        [f"image/wall/{screen}/explore.png", f"image/wall/{screen}.png", f"image/wall/{screen}.svg", "image/wall/default.png", "image/wall/default.svg"]
+        if screen == "muxlaunch"
+        else [f"image/wall/{screen}.png", f"image/wall/{screen}.svg", "image/wall/default.png", "image/wall/default.svg"]
+    )
+    wall_path = find_asset(theme_dir, res, wall_candidates)
+    if wall_path:
+        canvas = Image.alpha_composite(canvas, load_image_asset(wall_path, w, h))
+
+    static_candidates = (
+        [f"image/static/{screen}/explore.png", f"image/static/{screen}.png", f"image/static/{screen}.svg"]
+        if screen == "muxlaunch"
+        else [f"image/static/{screen}.png", f"image/static/{screen}.svg"]
+    )
+    static_path = find_asset(theme_dir, res, static_candidates)
+    if static_path:
+        canvas = Image.alpha_composite(canvas, load_image_asset(static_path, w, h))
+
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    hdr_size = get_int(scheme, "font", "FONT_HEADER_SIZE", 0) or 18
+    body_size = get_int(scheme, "font", "FONT_LIST_SIZE", 0) or 16
+    ftr_size = get_int(scheme, "font", "FONT_FOOTER_SIZE", 0) or 13
+
+    font_header, font_header_path = load_font(theme_dir, res, hdr_size, "header", screen)
+    font_body, font_body_path = load_font(theme_dir, res, body_size, "panel", screen)
+    font_small, font_footer_path = load_font(theme_dir, res, ftr_size, "footer", screen)
+
+    # Header
+    hdr_h = get_int(scheme, "header", "HEADER_HEIGHT", 44)
+    hdr_bg = get_val(scheme, "header", "HEADER_BACKGROUND", bg_hex)
+    hdr_a = get_int(scheme, "header", "HEADER_BACKGROUND_ALPHA", 220)
+    hdr_fg = get_val(scheme, "header", "HEADER_TEXT", "F2F5FA")
+    hdr_fg_a = get_int(scheme, "header", "HEADER_TEXT_ALPHA", 255)
+    dt_fg = get_val(scheme, "date", "DATETIME_TEXT", hdr_fg)
+    dt_a = get_int(scheme, "date", "DATETIME_ALPHA", 230)
+    bat_fg = get_val(scheme, "battery", "BATTERY_NORMAL", "6EE7B7")
+    bat_a = get_int(scheme, "battery", "BATTERY_NORMAL_ALPHA", 255)
+
+    draw.rectangle([(0, 0), (w, hdr_h)], fill=hex_to_rgba(hdr_bg, hdr_a))
+    titles = {"muxlaunch": "MAIN MENU", "muxplore": "EXPLORE CONTENT", "muxconfig": "CONFIGURATION"}
+    draw.text((20, (hdr_h - hdr_size) // 2), titles.get(screen, screen.upper()), font=font_header, fill=hex_to_rgba(hdr_fg, hdr_fg_a))
+    draw.text((w - 118, (hdr_h - body_size) // 2), "12:45", font=font_body, fill=hex_to_rgba(dt_fg, dt_a))
+    bx, by = w - 54, (hdr_h - 14) // 2
+    draw.rounded_rectangle([(bx, by), (bx + 28, by + 14)], radius=3, outline=hex_to_rgba(bat_fg, bat_a), width=2)
+    draw.rectangle([(bx + 29, by + 4), (bx + 32, by + 10)], fill=hex_to_rgba(bat_fg, bat_a))
+    draw.rectangle([(bx + 3, by + 3), (bx + 22, by + 11)], fill=hex_to_rgba(bat_fg, bat_a))
+
+    # Footer
+    ftr_h = get_int(scheme, "footer", "FOOTER_HEIGHT", 40)
+    ftr_bg = get_val(scheme, "footer", "FOOTER_BACKGROUND", bg_hex)
+    ftr_a = get_int(scheme, "footer", "FOOTER_BACKGROUND_ALPHA", 220)
+    draw.rectangle([(0, h - ftr_h), (w, h)], fill=hex_to_rgba(ftr_bg, ftr_a))
+
+    nav_hints = [
+        ("A", "Select", "NAV_A_GLYPH", "NAV_A_TEXT"),
+        ("B", "Back", "NAV_B_GLYPH", "NAV_B_TEXT"),
+        ("X", "Info", "NAV_X_GLYPH", "NAV_X_TEXT"),
+        ("M", "Menu", "NAV_MENU_GLYPH", "NAV_MENU_TEXT"),
+    ]
+    nx = 20
+    ny = h - ftr_h + (ftr_h - 20) // 2
+    for badge, label, g_key, t_key in nav_hints:
+        gc = get_val(scheme, "navigation", g_key, "F59E0B")
+        tc = get_val(scheme, "navigation", t_key, "E5E9F0")
+        draw.ellipse([(nx, ny), (nx + 20, ny + 20)], fill=hex_to_rgba(gc, 255))
+        draw.text((nx + 6, ny + 2), badge, font=font_small, fill=(10, 12, 16, 255))
+        draw.text((nx + 26, ny + 3), label, font=font_small, fill=hex_to_rgba(tc, 255))
+        nx += 26 + len(label) * 9 + 18
+
+    def_bg = get_val(scheme, "list", "LIST_DEFAULT_BACKGROUND", "181E2B")
+    def_bg_a = get_int(scheme, "list", "LIST_DEFAULT_BACKGROUND_ALPHA", 180)
+    def_fg = get_val(scheme, "list", "LIST_DEFAULT_TEXT", "CBD5E1")
+    def_fg_a = get_int(scheme, "list", "LIST_DEFAULT_TEXT_ALPHA", 255)
+    def_rad = get_int(scheme, "list", "LIST_DEFAULT_RADIUS", 8)
+    foc_bg = get_val(scheme, "list", "LIST_FOCUS_BACKGROUND", "F59E0B")
+    foc_bg_a = get_int(scheme, "list", "LIST_FOCUS_BACKGROUND_ALPHA", 255)
+    foc_fg = get_val(scheme, "list", "LIST_FOCUS_TEXT", "0B0F17")
+    foc_fg_a = get_int(scheme, "list", "LIST_FOCUS_TEXT_ALPHA", 255)
+    foc_ind = get_val(scheme, "list", "LIST_FOCUS_INDICATOR", "FDE68A")
+    foc_ind_a = get_int(scheme, "list", "LIST_FOCUS_INDICATOR_ALPHA", 255)
+
+    focus_contrast_val = contrast_ratio(foc_fg, foc_bg)
+
+    if screen == "muxlaunch" and "grid" in scheme and get_int(scheme, "grid", "COLUMN_COUNT", 0) > 0:
+        gx = get_int(scheme, "grid", "LOCATION_X", 20)
+        gy = get_int(scheme, "grid", "LOCATION_Y", hdr_h + 14)
+        cols = get_int(scheme, "grid", "COLUMN_COUNT", 4)
+        rows = get_int(scheme, "grid", "ROW_COUNT", 2)
+        cw = get_int(scheme, "grid", "CELL_WIDTH", 142)
+        ch = get_int(scheme, "grid", "CELL_HEIGHT", 172)
+        crad = get_int(scheme, "grid", "CELL_RADIUS", 12)
+        cbw = get_int(scheme, "grid", "CELL_BORDER_WIDTH", 2)
+
+        c_def_bg = get_val(scheme, "grid", "CELL_DEFAULT_BACKGROUND", "181E2B")
+        c_def_bg_a = get_int(scheme, "grid", "CELL_DEFAULT_BACKGROUND_ALPHA", 180)
+        c_def_bdr = get_val(scheme, "grid", "CELL_DEFAULT_BORDER", "334155")
+        c_def_bdr_a = get_int(scheme, "grid", "CELL_DEFAULT_BORDER_ALPHA", 120)
+        c_def_fg = get_val(scheme, "grid", "CELL_DEFAULT_TEXT", "CBD5E1")
+        c_def_fg_a = get_int(scheme, "grid", "CELL_DEFAULT_TEXT_ALPHA", 220)
+        c_def_img_a = get_int(scheme, "grid", "CELL_DEFAULT_IMAGE_ALPHA", 255)
+        c_def_rec = get_val(scheme, "grid", "CELL_DEFAULT_IMAGE_RECOLOUR", "")
+        c_def_rec_a = get_int(scheme, "grid", "CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA", 0)
+
+        c_foc_bg = get_val(scheme, "grid", "CELL_FOCUS_BACKGROUND", "F59E0B")
+        c_foc_bg_a = get_int(scheme, "grid", "CELL_FOCUS_BACKGROUND_ALPHA", 255)
+        c_foc_bdr = get_val(scheme, "grid", "CELL_FOCUS_BORDER", "FDE68A")
+        c_foc_bdr_a = get_int(scheme, "grid", "CELL_FOCUS_BORDER_ALPHA", 255)
+        c_foc_fg = get_val(scheme, "grid", "CELL_FOCUS_TEXT", "0B0F17")
+        c_foc_fg_a = get_int(scheme, "grid", "CELL_FOCUS_TEXT_ALPHA", 255)
+        c_foc_img_a = get_int(scheme, "grid", "CELL_FOCUS_IMAGE_ALPHA", 255)
+        c_foc_rec = get_val(scheme, "grid", "CELL_FOCUS_IMAGE_RECOLOUR", "")
+        c_foc_rec_a = get_int(scheme, "grid", "CELL_FOCUS_IMAGE_RECOLOUR_ALPHA", 0)
+
+        focus_contrast_val = contrast_ratio(c_foc_fg, c_foc_bg)
+        gap_x = get_int(scheme, "grid", "COLUMN_PADDING", 10)
+        gap_y = get_int(scheme, "grid", "ROW_PADDING", 12)
+        col_pitch = get_int(scheme, "grid", "COLUMN_WIDTH", cw + gap_x)
+        row_pitch = get_int(scheme, "grid", "ROW_HEIGHT", ch + gap_y)
+        icon_dim = min(54, max(36, ch - 42))
+
+        for idx, (icon_key, label) in enumerate(MUXLAUNCH_ITEMS[: cols * rows]):
+            r_i = idx // cols
+            c_i = idx % cols
+            x0 = gx + c_i * col_pitch
+            y0 = gy + r_i * row_pitch
+            x1 = x0 + cw
+            y1 = y0 + ch
+            focused = idx == 0
+
+            fill = hex_to_rgba(c_foc_bg, c_foc_bg_a) if focused else hex_to_rgba(c_def_bg, c_def_bg_a)
+            outline = hex_to_rgba(c_foc_bdr, c_foc_bdr_a) if focused else hex_to_rgba(c_def_bdr, c_def_bdr_a)
+            draw.rounded_rectangle([(x0, y0), (x1, y1)], radius=crad, fill=fill, outline=outline, width=cbw)
+
+            png_path = find_asset(theme_dir, res, [f"image/grid/muxlaunch/{icon_key}.png", f"glyph/muxlaunch/{icon_key}.png"])
+            svg_path = find_asset(theme_dir, res, [f"glyph/muxlaunch/{icon_key}.svg"])
+            glyph_img = None
+            if png_path:
+                glyph_img = load_image_asset(png_path, icon_dim, icon_dim)
+            elif svg_path:
+                glyph_img = rasterize_svg(svg_path, icon_dim, icon_dim)
+            if glyph_img is not None:
+                if focused:
+                    if c_foc_rec_a > 0 and HEX6_RE.match(c_foc_rec):
+                        glyph_img = tint_image(glyph_img, c_foc_rec, c_foc_img_a)
+                else:
+                    if c_def_rec_a > 0 and HEX6_RE.match(c_def_rec):
+                        glyph_img = tint_image(glyph_img, c_def_rec, c_def_img_a)
+                overlay.alpha_composite(glyph_img, (x0 + (cw - icon_dim) // 2, y0 + 10))
+
+            text_color = hex_to_rgba(c_foc_fg, c_foc_fg_a) if focused else hex_to_rgba(c_def_fg, c_def_fg_a)
+            tb = draw.textbbox((0, 0), label, font=font_body)
+            tw = tb[2] - tb[0]
+            th = tb[3] - tb[1]
+            draw.text((x0 + (cw - tw) // 2, y1 - th - 10), label, font=font_body, fill=text_color)
+    else:
+        pad_l = get_int(scheme, "misc", "CONTENT_PADDING_LEFT", 20)
+        pad_t = get_int(scheme, "misc", "CONTENT_PADDING_TOP", 10)
+        content_w = get_int(scheme, "misc", "CONTENT_WIDTH", w - pad_l * 2)
+        content_h = get_int(scheme, "misc", "CONTENT_HEIGHT", h - hdr_h - ftr_h - pad_t)
+        max_y = min(h - ftr_h - 6, hdr_h + pad_t + content_h)
+
+        rows_data = (
+            [
+                "Chrono Trigger (USA)",
+                "Castlevania - Symphony of the Night",
+                "Metroid Fusion (USA)",
+                "Metal Gear Solid (Disc 1)",
+                "Super Mario World (USA)",
+                "Sonic the Hedgehog 3",
+                "Final Fantasy VI (USA)",
+                "Streets of Rage 2 (USA)",
+            ]
+            if screen == "muxplore"
+            else [
+                "General Settings",
+                "Customisation",
+                "Wi-Fi Network",
+                "Bluetooth",
+                "RGB Lights",
+                "Storage Preferences",
+                "Power Settings",
+                "Web Services",
+            ]
+        )
+        y = hdr_h + pad_t
+        row_h = 38
+        for i, label in enumerate(rows_data):
+            if y + row_h > max_y:
+                break
+            focused = i == 0
+            fill = hex_to_rgba(foc_bg, foc_bg_a) if focused else hex_to_rgba(def_bg, def_bg_a)
+            draw.rounded_rectangle([(pad_l, y), (pad_l + content_w, y + row_h)], radius=def_rad, fill=fill)
+            if focused and foc_ind_a > 0:
+                draw.rounded_rectangle([(pad_l + 4, y + 6), (pad_l + 9, y + row_h - 6)], radius=2, fill=hex_to_rgba(foc_ind, foc_ind_a))
+            tc = hex_to_rgba(foc_fg, foc_fg_a) if focused else hex_to_rgba(def_fg, def_fg_a)
+            shown = label if len(label) <= 32 else label[:31] + "…"
+            draw.text((pad_l + 18, y + 10), shown, font=font_body, fill=tc)
+            y += row_h + 6
+
+        if screen == "muxplore":
+            bx0 = pad_l + content_w + 18
+            bx1 = w - 20
+            by0 = hdr_h + pad_t
+            by1 = min(h - ftr_h - 36, hdr_h + pad_t + content_h - 24)
+            rad = get_int(scheme, "image_list", "IMAGE_LIST_RADIUS", 10)
+            img_a = get_int(scheme, "image_list", "IMAGE_LIST_ALPHA", 255)
+            draw.rounded_rectangle(
+                [(bx0, by0), (bx1, by1)],
+                radius=rad,
+                fill=hex_to_rgba(def_bg, min(220, img_a)),
+                outline=hex_to_rgba(foc_bg, 160),
+                width=2,
+            )
+            draw.text((bx0 + 24, (by0 + by1) // 2 - 22), "BOX ART", font=font_header, fill=hex_to_rgba(foc_bg, img_a))
+            draw.text((bx0 + 24, (by0 + by1) // 2 + 6), "Chrono Trigger\nSNES • 1995", font=font_small, fill=hex_to_rgba(def_fg, min(220, img_a)))
+            cnt_fg = get_val(scheme, "counter", "COUNTER_TEXT", "9AA5B8")
+            cnt_a = get_int(scheme, "counter", "COUNTER_TEXT_ALPHA", 220)
+            sep = get_val(scheme, "counter", "COUNTER_TEXT_SEPARATOR", " / ")
+            draw.text((bx0, by1 + 10), f"1{sep}12", font=font_small, fill=hex_to_rgba(cnt_fg, cnt_a))
+
+    final = Image.alpha_composite(canvas, overlay).convert("RGB")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    final.save(out_path, "PNG")
+
+    return {
+        "screen": screen,
+        "alt": alt or "base",
+        "resolution": res,
+        "path": str(out_path),
+        "fonts": {"header": font_header_path, "body": font_body_path, "footer": font_footer_path},
+        "contrast_focus": focus_contrast_val,
+        "contrast_list": contrast_ratio(def_fg, bg_hex),
+        "rgb": parse_rgbconf(theme_dir, alt),
+    }
+
+
+def render_device_frame(
+    theme_dir: Path, res: str, screen_png: Path, rgb: dict[str, Any], out_path: Path
+) -> str:
+    scr = Image.open(screen_png).convert("RGBA")
+    sw, sh = scr.size
+    fw, fh = sw + 260, sh + 110
+    frame = Image.new("RGBA", (fw, fh), (14, 16, 22, 255))
+    draw = ImageDraw.Draw(frame)
+
+    draw.rounded_rectangle([(14, 14), (fw - 14, fh - 14)], radius=48, fill=(28, 31, 39, 255), outline=(62, 68, 82, 255), width=3)
+    sx, sy = (fw - sw) // 2, (fh - sh) // 2
+    draw.rounded_rectangle([(sx - 10, sy - 10), (sx + sw + 10, sy + sh + 10)], radius=10, fill=(8, 9, 12, 255))
+    frame.alpha_composite(scr, (sx, sy))
+
+    left_hex = rgb.get("left")
+    right_hex = rgb.get("right")
+    lx, ly = 72, fh - 135
+    rx, ry = fw - 72, fh - 135
+
+    if left_hex and right_hex and HEX6_RE.match(left_hex) and HEX6_RE.match(right_hex):
+        glow = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        left_c = hex_to_rgba(left_hex, 230)
+        right_c = hex_to_rgba(right_hex, 230)
+        for cx, cy, col in ((lx, ly, left_c), (rx, ry, right_c)):
+            gdraw.ellipse([(cx - 34, cy - 34), (cx + 34, cy + 34)], outline=col, width=8)
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=6))
+        frame = Image.alpha_composite(frame, glow)
+        draw = ImageDraw.Draw(frame)
+        ring_colors = (left_c, right_c)
+        rgb_caption = f"RG 40XX H  •  RGB {rgb['mode']} ({rgb['status']})  L:#{left_hex}  R:#{right_hex}"
+    else:
+        ring_colors = ((80, 88, 102, 180), (80, 88, 102, 180))
+        rgb_caption = f"RG 40XX H  •  RGB unparsed/none ({rgb['status']})"
+
+    for (cx, cy), col in zip(((lx, ly), (rx, ry)), ring_colors):
+        draw.ellipse([(cx - 32, cy - 32), (cx + 32, cy + 32)], outline=col, width=4)
+        draw.ellipse([(cx - 22, cy - 22), (cx + 22, cy + 22)], fill=(42, 46, 56, 255), outline=(74, 80, 94, 255), width=2)
+
+    dx, dy = 72, 165
+    draw.rounded_rectangle([(dx - 12, dy - 34), (dx + 12, dy + 34)], radius=4, fill=(42, 46, 56, 255))
+    draw.rounded_rectangle([(dx - 34, dy - 12), (dx + 34, dy + 12)], radius=4, fill=(42, 46, 56, 255))
+    ax, ay = fw - 72, 165
+    for ox, oy in ((0, -24), (24, 0), (0, 24), (-24, 0)):
+        draw.ellipse([(ax + ox - 11, ay + oy - 11), (ax + ox + 11, ay + oy + 11)], fill=(42, 46, 56, 255), outline=(74, 80, 94, 255), width=2)
+
+    font_small, _ = load_font(theme_dir, res, 12, "footer")
+    draw.text((sx, fh - 36), rgb_caption, font=font_small, fill=(160, 170, 188, 255))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    frame.convert("RGB").save(out_path, "PNG")
+    return str(out_path)
+
+
+def ssh_probe_dir(target: str, candidates: tuple[str, ...]) -> tuple[str | None, str]:
+    joined = " ".join(shlex.quote(c) for c in candidates)
+    remote = f"for d in {joined}; do [ -d \"$d\" ] && echo \"$d\" && exit 0; done; exit 1"
+    proc = subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, remote],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode == 0 and proc.stdout.strip():
+        return proc.stdout.strip(), ""
+    return None, proc.stderr.strip()
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    theme_dir = Path(args.theme).resolve()
+    tools = {
+        "python3": shutil.which("python3"),
+        "rsvg-convert": shutil.which("rsvg-convert"),
+        "ffmpeg": shutil.which("ffmpeg"),
+        "ffprobe": shutil.which("ffprobe"),
+        "ssh": shutil.which("ssh"),
+        "tar": shutil.which("tar"),
+    }
+    ok = bool(tools["python3"] and tools["rsvg-convert"])
+    checks: dict[str, Any] = {
+        "ok": ok,
+        "theme_dir": str(theme_dir),
+        "theme_exists": theme_dir.is_dir(),
+        "theme_name": (theme_dir / "name.txt").read_text(encoding="utf-8").strip() if (theme_dir / "name.txt").is_file() else None,
+        "theme_version": (theme_dir / "version.txt").read_text(encoding="utf-8").strip() if (theme_dir / "version.txt").is_file() else None,
+        "tools": tools,
+    }
+    if not checks["theme_exists"] or not checks["theme_name"]:
+        checks["ok"] = False
+
+    if args.preview_url:
+        try:
+            with urllib.request.urlopen(f"{args.preview_url.rstrip('/')}/health", timeout=3) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+                matches = payload.get("app") == "control-muos-theme" and Path(payload.get("theme_dir", "")).resolve() == theme_dir
+                checks["preview"] = {"reachable": True, "matches_theme": matches, "health": payload}
+                if not matches:
+                    checks["ok"] = False
+        except Exception as exc:
+            checks["preview"] = {"reachable": False, "error": str(exc)}
+            checks["ok"] = False
+
+    device_host = args.device or os.environ.get("MUOS_DEVICE_HOST")
+    if device_host:
+        target = device_host if "@" in device_host else f"{args.user}@{device_host}"
+        remote_dir, stderr = ssh_probe_dir(target, REMOTE_THEME_CANDIDATES)
+        checks["device"] = {"target": target, "reachable": remote_dir is not None, "theme_dir": remote_dir, "stderr": stderr}
+        if remote_dir is None:
+            checks["ok"] = False
+    else:
+        checks["device"] = {"configured": False, "hint": "Pass --device <ip> or set MUOS_DEVICE_HOST for live RG 40XX H checks"}
+
+    if args.json:
+        print(json.dumps(checks, indent=2))
+    else:
+        print(f"control-muos-theme doctor: {'OK' if checks['ok'] else 'FAIL'}")
+        print(f"  theme: {checks['theme_name']} ({checks['theme_version']}) @ {checks['theme_dir']}")
+        print(f"  tools: {', '.join(k for k, v in tools.items() if v)}")
+        if "preview" in checks:
+            print(f"  preview: {checks['preview']}")
+        print(f"  device: {checks['device']}")
+    return 0 if checks["ok"] else 1
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    report = validate_theme(Path(args.theme).resolve(), res=args.res, strict_rgb=args.strict_rgb)
+    if args.json_out:
+        out_p = Path(args.json_out).resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"validate [{'PASS' if report['ok'] else 'FAIL'}] — {report.get('theme')} v{report.get('version')}")
+        for e in report["errors"]:
+            print(f"  ERROR [{e['code']}] {e['path']}: {e['message']}")
+        for w in report["warnings"]:
+            print(f"  WARN  [{w['code']}] {w['path']}: {w['message']}")
+        for n in report["notes"]:
+            print(f"  NOTE  {n}")
+    return 0 if report["ok"] else 1
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    theme_dir = Path(args.theme).resolve()
+    out_dir = Path(args.out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    screens = ["muxlaunch", "muxplore", "muxconfig"] if args.screen == "all" else [args.screen]
+    if args.alt == "all":
+        alts: list[str | None] = [a for a in list_alternates(theme_dir) if (theme_dir / "alternate" / f"{a}.ini").is_file()] or [None]
+    elif args.alt:
+        alts = [args.alt]
+    else:
+        active = theme_dir / "active.txt"
+        alts = [active.read_text(encoding="utf-8").strip()] if active.is_file() else [None]
+
+    rendered = []
+    for alt in alts:
+        alt_tag = slugify(alt) if alt else "base"
+        for scr in screens:
+            png_path = out_dir / f"{scr}_{alt_tag}_{args.res}.png"
+            meta = render_screen(theme_dir, scr, args.res, alt, png_path)
+            if args.device_frame:
+                dev_path = out_dir / f"{scr}_{alt_tag}_rg40xxh.png"
+                meta["device_frame_path"] = render_device_frame(theme_dir, args.res, png_path, meta["rgb"], dev_path)
+            rendered.append(meta)
+
+    manifest = {"theme_dir": str(theme_dir), "resolution": args.res, "count": len(rendered), "renders": rendered}
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    if args.json:
+        print(json.dumps(manifest, indent=2))
+    else:
+        print(f"Rendered {len(rendered)} view(s) -> {out_dir}")
+        for r in rendered:
+            extra = f" + {Path(r['device_frame_path']).name}" if "device_frame_path" in r else ""
+            print(f"  {Path(r['path']).name}{extra} (focus contrast {r['contrast_focus']}:1)")
+    return 0
+
+
+def cmd_package(args: argparse.Namespace) -> int:
+    theme_dir = Path(args.theme).resolve()
+    out_dir = Path(args.out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    val = validate_theme(theme_dir, res=args.res, strict_rgb=args.strict_rgb)
+    if not val["ok"]:
+        print(json.dumps(val, indent=2))
+        return 1
+
+    name = (theme_dir / "name.txt").read_text(encoding="utf-8").strip()
+    slug = slugify(name)
+    open_dir = out_dir / slug
+    if open_dir.exists():
+        shutil.rmtree(open_dir)
+    shutil.copytree(theme_dir, open_dir)
+
+    # muOS Theme Picker reads {res}/preview.png (~45% of screen size)
+    preview_path = open_dir / args.res / "preview.png"
+    if not preview_path.is_file():
+        active = theme_dir / "active.txt"
+        alt = active.read_text(encoding="utf-8").strip() if active.is_file() else None
+        full_tmp = out_dir / ".tmp-preview-full.png"
+        render_screen(theme_dir, "muxlaunch", args.res, alt, full_tmp)
+        with Image.open(full_tmp) as im:
+            pw, ph = max(1, round(im.width * 0.45)), max(1, round(im.height * 0.45))
+            preview_path.parent.mkdir(parents=True, exist_ok=True)
+            im.resize((pw, ph), Image.Resampling.LANCZOS).save(preview_path, "PNG")
+        full_tmp.unlink(missing_ok=True)
+
+    archive_path = out_dir / f"{slug}.muxthm"
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for fp in sorted(open_dir.rglob("*")):
+            if fp.is_file():
+                zf.write(fp, arcname=str(fp.relative_to(open_dir)))
+
+    with zipfile.ZipFile(archive_path, "r") as zf:
+        bad = zf.testzip()
+        file_count = len(zf.namelist())
+    if bad is not None:
+        print(f"Archive corruption detected at: {bad}", file=sys.stderr)
+        return 1
+
+    with Image.open(preview_path) as pim:
+        preview_dims = f"{pim.width}x{pim.height}"
+
+    report = {
+        "ok": True,
+        "theme": name,
+        "slug": slug,
+        "open_folder": str(open_dir),
+        "preview_rel": str(preview_path.relative_to(open_dir)),
+        "preview_size": preview_dims,
+        "muxthm": str(archive_path),
+        "files": file_count,
+        "bytes": archive_path.stat().st_size,
+    }
+    (out_dir / "package-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"Packaged '{name}':")
+        print(f"  Andromeda open folder: {open_dir} (preview: {report['preview_rel']} {preview_dims})")
+        print(f"  Archive (.muxthm):     {archive_path} ({file_count} files, {report['bytes']} bytes)")
+    return 0
+
+
+def build_preview_html(out_dir: Path, val: dict[str, Any], renders: list[dict[str, Any]]) -> None:
+    cards = []
+    for r in renders:
+        img_name = html_lib.escape(Path(r.get("device_frame_path", r["path"])).name)
+        raw_name = html_lib.escape(Path(r["path"]).name)
+        screen_e = html_lib.escape(str(r["screen"]))
+        alt_e = html_lib.escape(str(r["alt"]))
+        rgb = r["rgb"]
+        left_c = html_lib.escape(str(rgb.get("left") or "none"))
+        right_c = html_lib.escape(str(rgb.get("right") or "none"))
+        mode_e = html_lib.escape(str(rgb.get("mode", "unknown")))
+        status_e = html_lib.escape(str(rgb.get("status", "unknown")))
+        cards.append(
+            f"""<article class="card" data-screen="{screen_e}" data-alt="{alt_e}">
+  <h3>{screen_e} — {alt_e}</h3>
+  <img src="renders/{img_name}" alt="{screen_e} {alt_e} preview" />
+  <p>Contrast focus: <strong>{r['contrast_focus']}:1</strong> · list: <strong>{r['contrast_list']}:1</strong></p>
+  <p>RGB ({mode_e}, {status_e}): <code>#{left_c}</code> / <code>#{right_c}</code> · <a href="renders/{raw_name}">Raw {html_lib.escape(r['resolution'])}</a></p>
+</article>"""
+        )
+    theme_e = html_lib.escape(str(val.get("theme", "Theme")))
+    ver_e = html_lib.escape(str(val.get("version", "")))
+    badge_text = f"{'VALID' if val['ok'] else 'ERRORS'} · {len(val['errors'])} errors / {len(val['warnings'])} warnings"
+    html_text = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>muOS Andromeda Preview — {theme_e}</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; background:#0b0e14; color:#e5e9f0; margin:24px; }}
+  header {{ display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #242b38; padding-bottom:12px; margin-bottom:20px; }}
+  .badge {{ padding:4px 10px; border-radius:999px; font-weight:600; background:{'#14532d' if val['ok'] else '#7f1d1d'}; }}
+  .grid {{ display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:20px; }}
+  .card {{ background:#141923; border:1px solid #242b38; border-radius:12px; padding:14px; }}
+  .card img {{ width:100%; border-radius:8px; display:block; }}
+  a {{ color:#38bdf8; }}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>{theme_e} <small>v{ver_e}</small></h1></div>
+  <span class="badge" data-validation="{'valid' if val['ok'] else 'invalid'}">{html_lib.escape(badge_text)}</span>
+</header>
+<main class="grid">
+{''.join(cards)}
+</main>
+</body>
+</html>
+"""
+    (out_dir / "index.html").write_text(html_text, encoding="utf-8")
+
+
+def build_static_preview(theme_dir: Path, res: str, out_dir: Path, allow_invalid: bool = False) -> tuple[bool, dict[str, Any]]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    val = validate_theme(theme_dir, res=res)
+    (out_dir / "validate.json").write_text(json.dumps(val, indent=2), encoding="utf-8")
+    if not val["ok"] and not allow_invalid:
+        return False, val
+
+    renders_dir = out_dir / "renders"
+    render_ns = argparse.Namespace(
+        theme=str(theme_dir),
+        screen="all",
+        alt="all",
+        res=res,
+        out=str(renders_dir),
+        device_frame=True,
+        json=False,
+    )
+    cmd_render(render_ns)
+    manifest = json.loads((renders_dir / "manifest.json").read_text(encoding="utf-8"))
+    build_preview_html(out_dir, val, manifest["renders"])
+    return True, {"ok": val["ok"], "out_dir": str(out_dir), "index": str(out_dir / "index.html"), "renders": len(manifest["renders"])}
+
+
+def cmd_preview_build(args: argparse.Namespace) -> int:
+    ok, result = build_static_preview(Path(args.theme).resolve(), args.res, Path(args.out).resolve(), allow_invalid=args.allow_invalid)
+    print(json.dumps(result, indent=2))
+    return 0 if ok else 1
+
+
+def cmd_preview_serve(args: argparse.Namespace) -> int:
+    theme_dir = Path(args.theme).resolve()
+    out_dir = Path(args.out).resolve()
+    state_path = out_dir / "server.json"
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a: Any, **kw: Any) -> None:
+            super().__init__(*a, directory=str(out_dir), **kw)
+
+        def _health_bytes(self) -> bytes:
+            return json.dumps(
+                {"app": "control-muos-theme", "pid": os.getpid(), "theme_dir": str(theme_dir), "out_dir": str(out_dir)}
+            ).encode("utf-8")
+
+        def do_HEAD(self) -> None:
+            if self.path == "/health":
+                payload = self._health_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                return
+            super().do_HEAD()
+
+        def do_GET(self) -> None:
+            if self.path == "/health":
+                payload = self._health_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            super().do_GET()
+
+        def log_message(self, format: str, *a: Any) -> None:
+            return
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    bound_port = int(server.server_address[1])
+    state = {
+        "pid": os.getpid(),
+        "port": bound_port,
+        "url": f"http://127.0.0.1:{bound_port}",
+        "theme_dir": str(theme_dir),
+        "out_dir": str(out_dir),
+    }
+    state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+def cmd_preview_start(args: argparse.Namespace) -> int:
+    theme_dir = Path(args.theme).resolve()
+    out_dir = Path(args.out).resolve()
+    ok, result = build_static_preview(theme_dir, args.res, out_dir, allow_invalid=args.allow_invalid)
+    if not ok:
+        print("Refusing to start preview for invalid theme (pass --allow-invalid to override).", file=sys.stderr)
+        print(json.dumps(result, indent=2), file=sys.stderr)
+        return 1
+
+    state_path = out_dir / "server.json"
+    state_path.unlink(missing_ok=True)
+    log_path = out_dir / "server.log"
+    with open(log_path, "wb") as log_f:
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "_preview-serve",
+                "--theme",
+                str(theme_dir),
+                "--out",
+                str(out_dir),
+                "--port",
+                str(args.port),
+            ],
+            stdout=log_f,
+            stderr=log_f,
+            start_new_session=True,
+        )
+
+    state: dict[str, Any] | None = None
+    for _ in range(30):
+        if proc.poll() is not None:
+            break
+        if state_path.is_file():
+            try:
+                candidate = json.loads(state_path.read_text(encoding="utf-8"))
+                with urllib.request.urlopen(f"{candidate['url']}/health", timeout=0.5) as resp:
+                    if resp.status == 200:
+                        state = candidate
+                        break
+            except Exception:
+                pass
+        time.sleep(0.1)
+
+    if state is None:
+        try:
+            os.kill(proc.pid, signal.SIGTERM)
+            proc.wait(timeout=2)
+        except Exception:
+            pass
+        state_path.unlink(missing_ok=True)
+        log_text = log_path.read_text(encoding="utf-8", errors="replace").strip()
+        print("Preview server failed to become ready.", file=sys.stderr)
+        if log_text:
+            print(log_text, file=sys.stderr)
+        return 1
+
+    print(json.dumps(state, indent=2))
+    return 0
+
+
+def cmd_preview_stop(args: argparse.Namespace) -> int:
+    state_path = Path(args.state).resolve()
+    if not state_path.is_file():
+        print(f"State file not found: {state_path}", file=sys.stderr)
+        return 1
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    pid = int(state["pid"])
+    was_alive = True
+    try:
+        os.kill(pid, signal.SIGTERM)
+        for _ in range(20):
+            try:
+                os.kill(pid, 0)
+                time.sleep(0.05)
+            except ProcessLookupError:
+                break
+    except ProcessLookupError:
+        was_alive = False
+    state_path.unlink(missing_ok=True)
+    if was_alive:
+        print(f"Stopped preview server pid={pid}; proof files in {state.get('out_dir')} preserved.")
+    else:
+        print(f"Preview server pid={pid} was already exited; removed stale state file and preserved {state.get('out_dir')}.")
+    return 0
+
+
+def cmd_device(args: argparse.Namespace) -> int:
+    host = args.host or os.environ.get("MUOS_DEVICE_HOST")
+    if not host:
+        print(
+            "UNMET PRECONDITION: MUOS_DEVICE_HOST is not set and --host was not provided. "
+            "Connect Anbernic RG 40XX H to Wi-Fi, enable SSH in muOS Web Services (port 22, root), and pass --host <ip>.",
+            file=sys.stderr,
+        )
+        return 2
+    target = host if "@" in host else f"{args.user}@{host}"
+    theme_dir = Path(args.theme).resolve()
+
+    if args.device_cmd == "check":
+        remote_dir, stderr = ssh_probe_dir(target, REMOTE_THEME_CANDIDATES)
+        if not remote_dir:
+            print(f"Device check failed for {target}: {stderr}", file=sys.stderr)
+            return 1
+        print(f"RG 40XX H ready at {target}; theme dir: {remote_dir}")
+        return 0
+
+    if args.device_cmd == "deploy":
+        val = validate_theme(theme_dir, res="640x480")
+        if not val["ok"]:
+            print("Refusing to deploy invalid theme. Run validate first.", file=sys.stderr)
+            return 1
+        remote_base = args.remote_base
+        if not remote_base:
+            remote_base, stderr = ssh_probe_dir(target, REMOTE_THEME_CANDIDATES)
+            if not remote_base:
+                print(f"Could not locate remote muOS theme dir on {target}: {stderr}", file=sys.stderr)
+                return 1
+        slug = slugify((theme_dir / "name.txt").read_text(encoding="utf-8").strip())
+        remote_slug = f"{remote_base.rstrip('/')}/{slug}"
+        local_files = sorted(str(p.relative_to(theme_dir)) for p in theme_dir.rglob("*") if p.is_file())
+
+        if args.dry_run:
+            probe_cmd = f"if [ -d {shlex.quote(remote_slug)} ]; then cd {shlex.quote(remote_slug)} && find . -type f | sed 's|^\\./||' | sort; fi"
+            proc = subprocess.run(
+                ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, probe_cmd],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                print(f"Dry-run remote listing failed: {proc.stderr.strip()}", file=sys.stderr)
+                return 1
+            remote_files = set(line.strip() for line in proc.stdout.splitlines() if line.strip())
+            local_set = set(local_files)
+            print(
+                json.dumps(
+                    {
+                        "dry_run": True,
+                        "target": f"{target}:{remote_slug}",
+                        "would_add": sorted(local_set - remote_files),
+                        "would_update": sorted(local_set & remote_files),
+                        "would_delete": sorted(remote_files - local_set),
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+
+        # Pure POSIX tar-over-SSH deploy (muOS rootfs does not ship rsync)
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            for rel in local_files:
+                tf.add(theme_dir / rel, arcname=rel)
+        tar_bytes = buf.getvalue()
+
+        remote_cmd = (
+            f"rm -rf {shlex.quote(remote_slug)} && "
+            f"mkdir -p {shlex.quote(remote_slug)} && "
+            f"tar -xzf - -C {shlex.quote(remote_slug)}"
+        )
+        proc = subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", target, remote_cmd],
+            input=tar_bytes,
+            capture_output=True,
+        )
+        if proc.returncode != 0:
+            print(f"Deploy failed: {proc.stderr.decode('utf-8', 'ignore').strip()}", file=sys.stderr)
+            return 1
+        print(f"Deployed {len(local_files)} files via tar-over-SSH -> {target}:{remote_slug}")
+        return 0
+
+    if args.device_cmd == "screenshot":
+        out_dir = Path(args.out).resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_png = out_dir / "rg40xxh-live.png"
+        if not args.from_saved:
+            remote_cmd = (
+                "tmp=/tmp/muos-verify-$$.png; "
+                "/opt/muos/frontend/mufbset -g \"$tmp\" >/dev/null 2>&1 && cat \"$tmp\"; "
+                "rc=$?; rm -f \"$tmp\"; exit $rc"
+            )
+            cap = subprocess.run(
+                ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", target, remote_cmd],
+                capture_output=True,
+            )
+            if cap.returncode == 0 and cap.stdout:
+                out_png.write_bytes(cap.stdout)
+                with Image.open(out_png) as im:
+                    dims = f"{im.width}x{im.height}"
+                    im.verify()
+                print(f"Captured live RG 40XX H screen via mufbset ({dims}) -> {out_png}")
+                return 0
+            print(
+                f"mufbset capture failed ({cap.stderr.decode('utf-8', 'ignore').strip()}); falling back to saved MUOS/screenshot/",
+                file=sys.stderr,
+            )
+        shot_dir, stderr = ssh_probe_dir(target, REMOTE_SCREENSHOT_CANDIDATES)
+        if not shot_dir:
+            print(f"Could not locate MUOS screenshot dir on {target}: {stderr}", file=sys.stderr)
+            return 1
+        list_cmd = f"ls -t {shlex.quote(shot_dir)}/*.png 2>/dev/null | head -n 1"
+        latest = subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, list_cmd],
+            capture_output=True,
+            text=True,
+        )
+        remote_png = latest.stdout.strip()
+        if latest.returncode != 0 or not remote_png:
+            print(
+                f"UNMET PRECONDITION: No PNG screenshots found in {shot_dir} on {target}. "
+                "Capture one on the RG 40XX H using the muOS screenshot hotkey first.",
+                file=sys.stderr,
+            )
+            return 2
+        pull = subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", target, f"cat {shlex.quote(remote_png)}"],
+            capture_output=True,
+        )
+        if pull.returncode != 0 or not pull.stdout:
+            print(f"Failed to pull {remote_png}: {pull.stderr.decode('utf-8', 'ignore').strip()}", file=sys.stderr)
+            return 1
+        out_png.write_bytes(pull.stdout)
+        with Image.open(out_png) as im:
+            dims = f"{im.width}x{im.height}"
+            im.verify()
+        print(f"Pulled live RG 40XX H screenshot ({remote_png}, {dims}) -> {out_png}")
+        return 0
+
+    return 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="control-muos-theme", description="muOS 2606.0 Andromeda theme verification CLI")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    d = sub.add_parser("doctor", help="Read-only health check for toolchain, theme, preview, and optional RG 40XX H")
+    d.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    d.add_argument("--preview-url", default=None)
+    d.add_argument("--device", default=None)
+    d.add_argument("--user", default="root")
+    d.add_argument("--json", action="store_true")
+
+    v = sub.add_parser("validate", help="Validate muOS Andromeda theme structure, 27 INI sections, contrast, assets, and RGB scripts")
+    v.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    v.add_argument("--res", default="640x480")
+    v.add_argument("--strict-rgb", action="store_true", help="Fail if rgbconf.sh executes no hardware LED command")
+    v.add_argument("--json", action="store_true")
+    v.add_argument("--json-out", default=None, help="Write validation JSON directly to path without masking exit code")
+
+    r = sub.add_parser("render", help="Render 640x480 screens (and optional RG 40XX H RGB frame)")
+    r.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    r.add_argument("--screen", default="all", choices=["muxlaunch", "muxplore", "muxconfig", "all"])
+    r.add_argument("--alt", default=None)
+    r.add_argument("--res", default="640x480")
+    r.add_argument("--out", required=True)
+    r.add_argument("--device-frame", action="store_true")
+    r.add_argument("--json", action="store_true")
+
+    pkg = sub.add_parser("package", help="Export Andromeda open folder (with 640x480/preview.png) and verified .muxthm archive")
+    pkg.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    pkg.add_argument("--res", default="640x480")
+    pkg.add_argument("--strict-rgb", action="store_true")
+    pkg.add_argument("--out", required=True)
+    pkg.add_argument("--json", action="store_true")
+
+    pb = sub.add_parser("preview-build", help="Render theme and write static HTML preview gallery without binding a port")
+    pb.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    pb.add_argument("--res", default="640x480")
+    pb.add_argument("--allow-invalid", action="store_true")
+    pb.add_argument("--out", required=True)
+
+    ps = sub.add_parser("preview-start", help="Build preview gallery and start isolated local HTTP server")
+    ps.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    ps.add_argument("--res", default="640x480")
+    ps.add_argument("--port", type=int, default=0)
+    ps.add_argument("--allow-invalid", action="store_true")
+    ps.add_argument("--out", required=True)
+
+    pstop = sub.add_parser("preview-stop", help="Stop only the preview server started by preview-start")
+    pstop.add_argument("--state", required=True)
+
+    pserve = sub.add_parser("_preview-serve", help=argparse.SUPPRESS)
+    pserve.add_argument("--theme", required=True)
+    pserve.add_argument("--out", required=True)
+    pserve.add_argument("--port", type=int, required=True)
+
+    dev = sub.add_parser("device", help="Live Anbernic RG 40XX H SSH operations (check, deploy via tar-over-SSH, pull screenshot)")
+    dev.add_argument("device_cmd", choices=["check", "deploy", "screenshot"])
+    dev.add_argument("--host", default=None)
+    dev.add_argument("--user", default="root")
+    dev.add_argument("--theme", default=str(DEFAULT_THEME_DIR))
+    dev.add_argument("--remote-base", default=None)
+    dev.add_argument("--out", default=str(Path(tempfile.gettempdir()) / "muos-device-proof"))
+    dev.add_argument("--dry-run", action="store_true")
+    dev.add_argument("--from-saved", action="store_true", help="Pull newest saved PNG from MUOS/screenshot instead of live fbgrab")
+
+    return p
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    handlers = {
+        "doctor": cmd_doctor,
+        "validate": cmd_validate,
+        "render": cmd_render,
+        "package": cmd_package,
+        "preview-build": cmd_preview_build,
+        "preview-start": cmd_preview_start,
+        "preview-stop": cmd_preview_stop,
+        "_preview-serve": cmd_preview_serve,
+        "device": cmd_device,
+    }
+    return handlers[args.cmd](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

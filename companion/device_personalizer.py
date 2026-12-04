@@ -1,0 +1,698 @@
+#!/usr/bin/env python3
+"""NeoRetro Hardware-Aware Device Personalizer (On-Device, Pure Stdlib + ImageMagick).
+
+Reads real muOS hardware descriptors from /opt/muos/device/config/ and personalizes:
+  1. Theme bootlogo (.png + .bmp), charge, wall/muxcharge, screensaver.png
+  2. Transition splash footers (reboot, shutdown, load, reset, kiosk)
+  3. Main menu top showcase cards (info / explore / config) hardware specs
+  4. Custom PortMaster folder card (`PORTS.png` / `PortMaster.png` / `External - Ports.png`)
+     featuring the user's exact handheld render & real SoC/screen specs!
+
+Always backs up original generic theme files before modifying so Uninstall restores 100%.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+STORAGE = Path("/run/muos/storage")
+BACKUP_ROOT = STORAGE / "backup/neoretro-companion"
+DEV_CFG = Path("/opt/muos/device/config")
+MUOS_VER_FILE = Path("/opt/muos/config/system/version")
+THEME_ROOT = STORAGE / "theme"
+CAT_ROOT = STORAGE / "info/catalogue"
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEVICES_DIR = SCRIPT_DIR / "devices"
+TPL_ROOT = SCRIPT_DIR / "templates"
+FONTS_DIR = SCRIPT_DIR / "fonts"
+MAGICK = shutil.which("magick") or "/usr/bin/magick"
+
+# Curated catalog of popular muOS handhelds (exact board IDs + substring aliases)
+DEVICE_DB: dict[str, dict] = {
+    "rg40xx-h": {
+        "display": "ANBERNIC RG 40XX H",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '4.0" 640x480 4:3 IPS',
+        "art": "rg40xx-h.png",
+        "ports_art": "rg40xx-h_ports.png",
+        "features": "Dual RGB • HDMI • Wi-Fi/BT",
+    },
+    "rg40xx-v": {
+        "display": "ANBERNIC RG 40XX V",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '4.0" 640x480 4:3 IPS',
+        "art": "rg40xx-v.png",
+        "features": "RGB Stick • HDMI • Wi-Fi/BT",
+    },
+    "rg-sp": {
+        "display": "ANBERNIC RG SP",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.4" 720x480 3:2 IPS',
+        "art": "rg-sp.png",
+        "features": "Hall Lid • HDMI • Wi-Fi/BT",
+    },
+    "rg34xx-sp": {
+        "display": "ANBERNIC RG34XX SP",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.4" 720x480 3:2 IPS',
+        "art": "rg34xx-sp.png",
+        "features": "Hall Lid • Dual Sticks • HDMI",
+    },
+    "rg35xx-sp": {
+        "display": "ANBERNIC RG35XX SP",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-sp.png",
+        "features": "Hall Lid • HDMI • Wi-Fi/BT",
+    },
+    "rg34xx": {
+        "display": "ANBERNIC RG34XX",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.4" 720x480 3:2 IPS',
+        "art": "rg34xx.png",
+        "features": "3:2 GBA • HDMI • Wi-Fi/BT",
+    },
+    "rg-cubexx": {
+        "display": "ANBERNIC RG CUBEXX",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.95" 720x720 1:1 IPS',
+        "art": "rg-cubexx.png",
+        "features": "1:1 Square • Dual RGB • HDMI",
+    },
+    "rg35xx-h": {
+        "display": "ANBERNIC RG35XX H",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-h.png",
+        "features": "Dual Sticks • HDMI • Wi-Fi/BT",
+    },
+    "rg35xx-plus": {
+        "display": "ANBERNIC RG35XX PLUS",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-plus.png",
+        "features": "Classic Vertical • HDMI • Wi-Fi",
+    },
+    "rg28xx": {
+        "display": "ANBERNIC RG28XX",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '2.8" 640x480 4:3 IPS',
+        "art": "rg28xx.png",
+        "features": "Micro Pocket • HDMI • Offline",
+    },
+    "tui-brick": {
+        "display": "TRIMUI BRICK",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.2" 1024x768 4:3 HiDPI',
+        "art": "tui-brick.png",
+        "features": "HiDPI 4:3 • RGB LED • Wi-Fi/BT",
+    },
+    "tui-spoon": {
+        "display": "TRIMUI SMART PRO",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '4.96" 1280x720 16:9 IPS',
+        "art": "tui-spoon.png",
+        "features": "16:9 Wide • Dual RGB • Wi-Fi/BT",
+    },
+}
+
+
+def _read_txt(p: Path, default: str = "") -> str:
+    try:
+        return p.read_text(encoding="utf-8", errors="ignore").strip()
+    except Exception:
+        return default
+
+
+def _read_flag(rel: str) -> int:
+    val = _read_txt(DEV_CFG / rel, "0")
+    try:
+        return int(val)
+    except Exception:
+        return 0
+
+
+def detect_hardware() -> dict:
+    board = _read_txt(DEV_CFG / "board/name", "").lower().strip()
+    w = int(_read_txt(DEV_CFG / "screen/width", "640") or "640")
+    h = int(_read_txt(DEV_CFG / "screen/height", "480") or "480")
+    res = f"{w}x{h}"
+    if res not in ("640x480", "720x480", "720x720", "1024x768", "1280x720"):
+        res = "640x480"
+
+    ver_raw = _read_txt(MUOS_VER_FILE, "2606.0_ANDROMEDA")
+    ver_clean = ver_raw.replace("_", " ").upper()
+    if not ver_clean.startswith("MUOS"):
+        ver_clean = f"MUOS {ver_clean}"
+
+    has_rgb = _read_flag("led/rgb") == 1 or _read_flag("board/rgb") == 1
+    has_net = _read_flag("board/network") == 1
+    has_bt = _read_flag("board/bluetooth") == 1
+    has_hdmi = _read_flag("board/hdmi") == 1
+    has_lid = _read_flag("board/lid") == 1
+    has_sd2 = Path("/mnt/sdcard/MUOS").is_dir() or Path("/mnt/sdcard/ROMS").is_dir()
+
+    # Exact or fuzzy match against DEVICE_DB
+    key = board
+    if key not in DEVICE_DB:
+        norm = re.sub(r"[^a-z0-9]+", "", board)
+        for dk in DEVICE_DB:
+            if re.sub(r"[^a-z0-9]+", "", dk) == norm:
+                key = dk
+                break
+        else:
+            if "rgsp" in norm and "34" not in norm and "35" not in norm:
+                key = "rg-sp"
+            elif "34xxsp" in norm:
+                key = "rg34xx-sp"
+            elif "35xxsp" in norm:
+                key = "rg35xx-sp"
+            elif "cubexx" in norm:
+                key = "rg-cubexx"
+            elif "40xxh" in norm:
+                key = "rg40xx-h"
+            elif "40xxv" in norm:
+                key = "rg40xx-v"
+            elif "34xx" in norm:
+                key = "rg34xx"
+            elif "35xxh" in norm:
+                key = "rg35xx-h"
+            elif "35xx" in norm:
+                key = "rg35xx-plus"
+            elif "28xx" in norm:
+                key = "rg28xx"
+            elif "brick" in norm:
+                key = "tui-brick"
+            elif "spoon" in norm or "smartpro" in norm:
+                key = "tui-spoon"
+
+    entry = DEVICE_DB.get(key)
+    if entry:
+        info = dict(entry)
+    else:
+        pretty = board.upper().replace("-", " ") if board else "MUOS HANDHELD"
+        feats = []
+        if has_lid:
+            feats.append("Hall Lid")
+        if has_rgb:
+            feats.append("RGB LED")
+        if has_hdmi:
+            feats.append("HDMI")
+        if has_net:
+            feats.append("Wi-Fi")
+        info = {
+            "display": pretty,
+            "soc": "ARM64 LINUX",
+            "cpu": "ARM64 Quad-Core Linux",
+            "screen": f"{w}x{h} IPS",
+            "art": "neoretro_emblem.png",
+            "features": " • ".join(feats) if feats else "Portable Linux",
+        }
+
+    info.update(
+        {
+            "board": board or "unknown",
+            "res": res,
+            "w": w,
+            "h": h,
+            "muos_ver": ver_clean,
+            "has_rgb": has_rgb,
+            "has_net": has_net,
+            "has_bt": has_bt,
+            "has_hdmi": has_hdmi,
+            "has_lid": has_lid,
+            "has_sd2": has_sd2,
+            "storage_label": "SD1 + SD2" if has_sd2 else "SD1 Storage",
+        }
+    )
+    return info
+
+
+def backup_once(src: Path, rel_bucket: str) -> None:
+    if not src.exists():
+        return
+    dst = BACKUP_ROOT / rel_bucket / src.name
+    if dst.exists():
+        return  # Never overwrite original clean backup!
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+
+def resolve_font(kind: str) -> str:
+    p = FONTS_DIR / ("IBMPlexSans-Bold.ttf" if kind == "sans" else "JetBrainsMono-Bold.ttf")
+    return str(p) if p.is_file() else "DejaVu-Sans-Bold"
+
+
+def esc(s: str) -> str:
+    return s.replace("\\", "\\\\").replace("'", "\\'").replace("%", "%%")
+
+
+def shadow_sublayer(rx: int, ry: int, col: str, blur_sigma: float) -> tuple[list[str], int, int]:
+    """Build a genuine Gaussian-blurred elliptical ground shadow sub-layer (zero hard edges!)."""
+    bw = max(8, int(rx * 2 + blur_sigma * 6 + 6))
+    bh = max(8, int(ry * 2 + blur_sigma * 6 + 6))
+    args = [
+        "(", "-size", f"{bw}x{bh}", "xc:none",
+        "-fill", col, "-stroke", "none",
+        "-draw", f"ellipse {bw // 2},{bh // 2} {rx},{ry} 0,360",
+        "-blur", f"0x{blur_sigma:.1f}", ")",
+    ]
+    return args, bw, bh
+
+
+def atomic_magick(cmd: list[str], out_path: Path, out_prefix: str = "") -> bool:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".nrvp_", suffix=out_path.suffix, dir=str(out_path.parent))
+    os.close(fd)
+    tmp_p = Path(tmp)
+    try:
+        subprocess.run(cmd + [f"{out_prefix}{tmp_p}"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        os.replace(tmp_p, out_path)
+        return True
+    except subprocess.CalledProcessError as e:
+        print(f"magick error on {out_path.name}: {e.stderr.decode(errors='ignore').strip()}", file=sys.stderr)
+        tmp_p.unlink(missing_ok=True)
+        return False
+
+
+def find_neoretro_themes() -> list[tuple[Path, str]]:
+    out: list[tuple[Path, str]] = []
+    if not THEME_ROOT.is_dir():
+        return out
+    for d in sorted(THEME_ROOT.iterdir()):
+        mk = d / ".neoretro.json"
+        if mk.is_file():
+            try:
+                v = json.loads(mk.read_text(encoding="utf-8")).get("variant", "dark")
+                out.append((d, v))
+            except Exception:
+                pass
+    return out
+
+
+def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
+    res = hw["res"]
+    img_dir = theme_dir / res / "image"
+    if not img_dir.is_dir():
+        return
+
+    w, h = hw["w"], hw["h"]
+    sc = min(w / 640.0, h / 480.0)
+    is_dark = variant == "dark"
+    bg_hex = "#141122" if is_dark else "#F4EDE0"
+    panel_hex = "#201B36" if is_dark else "#FFFDF7"
+    recess_hex = "#17132B" if is_dark else "#FAF4E8"
+    ink_hex = "#F6F1E6" if is_dark else "#241D2E"
+    muted_hex = "#ACA3CE" if is_dark else "#6C6076"
+    acc_hex = "#E27996" if is_dark else "#A84B42"
+    border_hex = "#0A0814" if is_dark else "#B3A38B"
+
+    art_p = DEVICES_DIR / hw["art"]
+    if not art_p.is_file():
+        art_p = DEVICES_DIR / "neoretro_emblem.png"
+
+    sans_f = resolve_font("sans")
+    mono_f = resolve_font("mono")
+    bkt = f"themes/{theme_dir.name}/{res}"
+
+    # 1. Bootlogo (.png + .bmp) — full crisp personalized boot screen with user's exact console!
+    boot_png = img_dir / "bootlogo.png"
+    if boot_png.is_file():
+        backup_once(boot_png, bkt)
+        boot_bmp = img_dir / "bootlogo.bmp"
+        if boot_bmp.is_file():
+            backup_once(boot_bmp, bkt)
+
+        art_w, art_h = round(w * 0.42), round(h * 0.44)
+        cy_art = round(h * 0.38)
+        f_big = max(22, round(28 * sc))
+        f_sub = max(11, round(12 * sc))
+        f_tag = max(9, round(10 * sc))
+        m_off = round(26 * sc)
+        bl = round(20 * sc)
+        rw = round(248 * sc)
+        rh = max(12, round(14 * sc))
+        rx = (w - rw) // 2
+        ry = round(h * 0.805)
+
+        cmd = [
+            MAGICK, "-size", f"{w}x{h}", f"gradient:{bg_hex}-{'#0F0D1B' if is_dark else '#EAE0D0'}",
+            # Corner brackets
+            "-fill", "none", "-stroke", acc_hex, "-strokewidth", "2",
+            "-draw", f"polyline {m_off},{m_off+bl} {m_off},{m_off} {m_off+bl},{m_off}",
+            "-draw", f"polyline {w-m_off-bl},{m_off} {w-m_off},{m_off} {w-m_off},{m_off+bl}",
+            "-draw", f"polyline {m_off},{h-m_off-bl} {m_off},{h-m_off} {m_off+bl},{h-m_off}",
+            "-draw", f"polyline {w-m_off-bl},{h-m_off} {w-m_off},{h-m_off} {w-m_off},{h-m_off-bl}",
+            "-stroke", "none",
+            # Top eyebrow
+            "-font", mono_f, "-pointsize", str(f_tag), "-fill", muted_hex,
+            "-gravity", "North", "-annotate", f"+0+{round(h * 0.065)}",
+            esc(f"NEORETRO STUDIO  •  {hw['soc']}"),
+            # Soft Gaussian-blurred ground contact shadow under handheld
+            *shadow_sublayer(round(art_w * 0.34), max(6, round(8 * sc)), "rgba(0,0,0,0.44)" if is_dark else "rgba(92,76,56,0.20)", 5.5 * sc)[0],
+            "-gravity", "North", "-geometry", f"+0+{min(round(h * 0.56), cy_art + art_h // 2 - round(10 * sc)) - shadow_sublayer(round(art_w * 0.34), max(6, round(8 * sc)), 'black', 5.5 * sc)[2] // 2}", "-composite",
+            # Handheld studio illustration
+            "(", str(art_p), "-filter", "Triangle", "-resize", f"{art_w}x{art_h}", ")",
+            "-gravity", "North", "-geometry", f"+0+{max(round(h*0.14), cy_art - art_h//2)}", "-composite",
+            # Headline & Device Model
+            "-font", sans_f, "-pointsize", str(f_big), "-fill", ink_hex,
+            "-gravity", "North", "-annotate", f"+0+{round(h * 0.64)}", "NEORETRO",
+            "-font", mono_f, "-pointsize", str(f_sub), "-fill", acc_hex,
+            "-gravity", "North", "-annotate", f"+0+{round(h * 0.725)}",
+            esc(f"{hw['display']}  •  {hw['muos_ver']}"),
+            # Progress rail
+            "-fill", recess_hex, "-stroke", border_hex, "-strokewidth", "2",
+            "-draw", f"roundrectangle {rx},{ry} {rx+rw},{ry+rh} 4,4",
+            "-fill", acc_hex, "-stroke", "none",
+            "-draw", f"roundrectangle {rx+5},{ry+4} {rx+int(rw*0.78)},{ry+rh-4} 2,2",
+            # Bottom spec line
+            "-font", mono_f, "-pointsize", str(f_tag), "-fill", muted_hex,
+            "-gravity", "North", "-annotate", f"+0+{round(h * 0.865)}",
+            esc(f"BOOTING FRONTEND  •  {hw['screen']}"),
+        ]
+        if atomic_magick(cmd, boot_png) and res in ("640x480", "720x480", "720x720"):
+            atomic_magick([MAGICK, str(boot_png)], boot_bmp, out_prefix="BMP3:")
+
+    # 2. Stamp real device footer onto transition splashes (reboot / shutdown / load / reset / kiosk / charge)
+    f_tag = max(9, round(10 * sc))
+    footer_txt = f"{hw['display']}  •  {hw['muos_ver']}"
+    card_h = min(h - round(64 * sc), round(396 * sc))
+    y_bot = (h + card_h) // 2 - round(24 * sc)
+    band_h = round(20 * sc)
+    band_w = min(w - round(110 * sc), round(430 * sc))
+    bx0 = (w - band_w) // 2
+
+    for role in ("reboot", "shutdown", "load", "kiosk"):
+        sp = img_dir / f"{role}.png"
+        if not sp.is_file():
+            continue
+        backup_once(sp, bkt)
+        src_clean = BACKUP_ROOT / bkt / sp.name
+        cmd = [
+            MAGICK, str(src_clean if src_clean.is_file() else sp),
+            "-fill", panel_hex, "-stroke", "none",
+            "-draw", f"rectangle {bx0},{y_bot - band_h//2} {bx0 + band_w},{y_bot + band_h//2}",
+            "-font", mono_f, "-pointsize", str(f_tag), "-fill", muted_hex,
+            "-gravity", "North", "-annotate", f"+0+{y_bot - f_tag//2 - 2}", esc(footer_txt),
+        ]
+        atomic_magick(cmd, sp)
+
+    # 3. Screensaver icon -> user's exact console!
+    ss_png = img_dir / "screensaver.png"
+    if ss_png.is_file():
+        backup_once(ss_png, bkt)
+        ss_sz = max(128, round(128 * sc))
+        atomic_magick(
+            [
+                MAGICK, "-size", f"{ss_sz}x{ss_sz}", "xc:none",
+                "(", str(art_p), "-filter", "Triangle", "-resize", f"{int(ss_sz*0.9)}x{int(ss_sz*0.9)}", ")",
+                "-gravity", "Center", "-composite",
+            ],
+            ss_png,
+        )
+
+    # 4. Personalize image/charge.png & wall/muxcharge.png (unified 472x396 card, NO hard circle, soft Gaussian shadow!)
+    sh_col = "rgba(0,0,0,0.44)" if is_dark else "rgba(92,76,56,0.18)"
+    card_w = min(w - round(84 * sc), round(472 * sc))
+    pad_c = round(16 * sc)
+    hdr_h_c = round(32 * sc)
+    y0_c = (h - card_h) // 2
+    x0_c = (w - card_w) // 2
+    recess_line = "#3A3163" if is_dark else "#D9CCBA"
+
+    chg = img_dir / "charge.png"
+    if chg.is_file():
+        backup_once(chg, bkt)
+        src_clean = BACKUP_ROOT / bkt / chg.name
+        st_top = y0_c + pad_c + hdr_h_c + round(12 * sc)
+        st_h = round(card_h * 0.415)
+        st_bot = st_top + st_h
+        scy = st_top + st_h // 2
+        aw_c, ah_c = int((card_w - 2 * pad_c) * 0.56), int(st_h * 0.80)
+        sh_args, _sbw, sbh = shadow_sublayer(int(card_w * 0.15), max(5, round(6 * sc)), sh_col, 5.0 * sc)
+        atomic_magick(
+            [
+                MAGICK, str(src_clean if src_clean.is_file() else chg),
+                # Clean recessed stage refill + Gaussian contact shadow + user's console (ZERO hard circle!)
+                "-fill", recess_hex, "-stroke", recess_line, "-strokewidth", "2",
+                "-draw", f"roundrectangle {x0_c + pad_c},{st_top} {x0_c + card_w - pad_c},{st_bot} 9,9",
+                "-stroke", "none",
+                *sh_args,
+                "-gravity", "North", "-geometry", f"+0+{st_bot - round(16 * sc) - sbh // 2}", "-composite",
+                "(", str(art_p), "-filter", "Triangle", "-resize", f"{aw_c}x{ah_c}", ")",
+                "-gravity", "North", "-geometry", f"+0+{scy - round(4 * sc) - ah_c // 2}", "-composite",
+                # Personalized footer stamp
+                "-fill", panel_hex,
+                "-draw", f"rectangle {bx0},{y_bot - band_h//2} {bx0 + band_w},{y_bot + band_h//2}",
+                "-font", mono_f, "-pointsize", str(f_tag), "-fill", muted_hex,
+                "-gravity", "North", "-annotate", f"+0+{y_bot - f_tag//2 - 2}", esc(footer_txt),
+            ],
+            chg,
+        )
+
+    mc = img_dir / "wall/muxcharge.png"
+    if mc.is_file():
+        backup_once(mc, f"{bkt}/wall")
+        src_clean = BACKUP_ROOT / f"{bkt}/wall" / mc.name
+        bay_top = y0_c + pad_c + hdr_h_c + round(12 * sc)
+        bay_bot = max(round(h * 0.344) + round(44 * sc), bay_top + round(88 * sc))
+        cy_art = (bay_bot + (y0_c + card_h - round(34 * sc))) // 2 - round(4 * sc)
+        fy = y0_c + card_h - round(24 * sc)
+        aw, ah = round(176 * sc), round(120 * sc)
+        sh_args, _sbw, sbh = shadow_sublayer(round(68 * sc), max(5, round(6 * sc)), sh_col, 5.5 * sc)
+        atomic_magick(
+            [
+                MAGICK, str(src_clean if src_clean.is_file() else mc),
+                "-fill", panel_hex, "-stroke", "none",
+                "-draw", f"rectangle {x0_c + pad_c},{bay_bot + 3} {x0_c + card_w - pad_c},{y0_c + card_h - round(10 * sc)}",
+                *sh_args,
+                "-gravity", "North", "-geometry", f"+0+{cy_art + round(54 * sc) - sbh // 2}", "-composite",
+                "(", str(art_p), "-filter", "Triangle", "-resize", f"{aw}x{ah}", ")",
+                "-gravity", "North", "-geometry", f"+0+{cy_art - ah // 2}", "-composite",
+                "-font", mono_f, "-pointsize", str(f_tag), "-fill", muted_hex,
+                "-gravity", "North", "-annotate", f"+0+{fy - f_tag // 2 - 2}", esc(footer_txt),
+            ],
+            mc,
+        )
+
+    # 5. Personalize Main Menu Explore Content hero icon bay & grid tile #1 with user's exact console!
+    metrics_p = TPL_ROOT / res / "metrics.json"
+    if metrics_p.is_file():
+        cm = json.loads(metrics_p.read_text(encoding="utf-8"))
+        bay = cm.get("banner_bay")
+        g_px = int(cm.get("grid_icon_px", 44))
+
+        # 5a. Upper showcase banner Icon Bay (`static/muxlaunch/explore.png`)
+        exp_ov = img_dir / "static/muxlaunch/explore.png"
+        if bay and exp_ov.is_file():
+            backup_once(exp_ov, f"{bkt}/static_muxlaunch")
+            src_clean = BACKUP_ROOT / f"{bkt}/static_muxlaunch" / exp_ov.name
+            bx0, by0, bay_s, bay_r = [int(v) for v in bay]
+            bay_bg = "#120E20" if is_dark else "#FAF4E8"
+            dot_col = "rgba(255,255,255,0.043)" if is_dark else "rgba(92,76,56,0.047)"
+            bk = max(6, round(7 * sc))
+            aw = int(bay_s * 0.78)
+            sh_bay, sbw_b, sbh_b = shadow_sublayer(int(bay_s * 0.28), max(4, round(5 * sc)), sh_col, 4.5 * sc)
+            step = max(10, round(10 * sc))
+            dot_draws = []
+            for dy in range(step // 2, bay_s - 6, step):
+                off = ((dy // step) % 2) * (step // 2)
+                for dx in range(step // 2 + off, bay_s - 6, step):
+                    dot_draws.append(f"rectangle {bx0 + dx},{by0 + dy} {bx0 + dx + 1},{by0 + dy + 1}")
+            atomic_magick(
+                [
+                    MAGICK, str(src_clean if src_clean.is_file() else exp_ov),
+                    # Refill recessed Icon Bay identically to Explore/Collection stage (#120E20 / #FAF4E8 + dot-grid)
+                    "-fill", bay_bg, "-stroke", acc_hex, "-strokewidth", "2",
+                    "-draw", f"roundrectangle {bx0},{by0} {bx0 + bay_s - 1},{by0 + bay_s - 1} {bay_r},{bay_r}",
+                    "-fill", dot_col, "-stroke", "none",
+                    "-draw", " ".join(dot_draws),
+                    "-fill", "none", "-stroke", acc_hex, "-strokewidth", "2",
+                    "-draw", f"polyline {bx0+bk},{by0+bk+bk} {bx0+bk},{by0+bk} {bx0+bk+bk},{by0+bk}",
+                    "-draw", f"polyline {bx0+bay_s-1-bk-bk},{by0+bk} {bx0+bay_s-1-bk},{by0+bk} {bx0+bay_s-1-bk},{by0+bk+bk}",
+                    "-draw", f"polyline {bx0+bk},{by0+bay_s-1-bk-bk} {bx0+bk},{by0+bay_s-1-bk} {bx0+bk+bk},{by0+bay_s-1-bk}",
+                    "-draw", f"polyline {bx0+bay_s-1-bk-bk},{by0+bay_s-1-bk} {bx0+bay_s-1-bk},{by0+bay_s-1-bk} {bx0+bay_s-1-bk},{by0+bay_s-1-bk-bk}",
+                    "-stroke", "none",
+                    *sh_bay,
+                    "-gravity", "NorthWest",
+                    "-geometry", f"+{bx0 + bay_s // 2 - sbw_b // 2}+{by0 + int(bay_s * 0.80) - sbh_b // 2}",
+                    "-composite",
+                    "(", "-size", f"{bay_s}x{bay_s}", "xc:none",
+                    "(", str(art_p), "-trim", "+repage", "-filter", "Triangle", "-resize", f"{aw}x{aw}" , ")",
+                    "-gravity", "Center", "-geometry", f"+0-{round(2 * sc)}", "-composite", ")",
+                    "-gravity", "NorthWest", "-geometry", f"+{bx0}+{by0}", "-composite",
+                ],
+                exp_ov,
+            )
+
+        # 5b. Matching 4x2 grid icon #1 (`grid/muxlaunch/explore.png`)
+        exp_grid = img_dir / "grid/muxlaunch/explore.png"
+        if exp_grid.is_file():
+            backup_once(exp_grid, f"{bkt}/grid_muxlaunch")
+            atomic_magick(
+                [
+                    MAGICK, "-size", f"{g_px}x{g_px}", "xc:none",
+                    "(", str(art_p), "-filter", "Triangle", "-resize", f"{g_px}x{g_px}", ")",
+                    "-gravity", "Center", "-composite",
+                ],
+                exp_grid,
+            )
+
+
+def personalize_portmaster_cards(hw: dict) -> None:
+    """Generate custom PortMaster folder card (`PORTS.png` / `PortMaster.png` / `External - Ports.png`)
+    featuring the user's exact console illustration & real SoC/display hardware specs!"""
+    res = hw["res"]
+    tdir = TPL_ROOT / res
+    metrics_p = tdir / "metrics.json"
+    if not metrics_p.is_file():
+        return
+    cm = json.loads(metrics_p.read_text(encoding="utf-8"))
+    sc = float(cm["scale_min"])
+    art_name = hw.get("ports_art") or hw["art"]
+    art_p = DEVICES_DIR / art_name
+    if not art_p.is_file():
+        art_p = DEVICES_DIR / hw["art"]
+    if not art_p.is_file():
+        art_p = DEVICES_DIR / "portmaster_generic.png"
+
+    mono_f = resolve_font("mono")
+    hb = cm["folder_hdr_bar"]
+    st = cm["folder_stage"]
+    sw, sh = cm["folder_stage_w"], cm["folder_stage_h"]
+    tx = cm["text_x"]
+
+    for mode, box_sub in (("dark", "box_dark"), ("light", "box_light")):
+        shell_p = tdir / f"shell_{mode}.png"
+        if not shell_p.is_file():
+            continue
+        th = cm["themes"][mode]
+        hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
+        hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
+        stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
+        stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
+        stripe_w = max(4, round(4 * sc))
+        hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
+
+        # Compose onto clean folder shell dimensions using unified monolithic palette
+        card_out_tmp = Path(tempfile.gettempdir()) / f"nrv_ports_{mode}.png"
+        aw, ah = int(sw * 0.88), int(sh * 0.86)
+        dot_col = "rgba(255,255,255,0.043)" if mode == "dark" else "rgba(92,76,56,0.047)"
+        sh_col_pm = "rgba(0,0,0,0.44)" if mode == "dark" else "rgba(92,76,56,0.18)"
+        step_pm = max(10, round(10 * sc))
+        pm_dots = []
+        for dy in range(step_pm // 2, sh - 6, step_pm):
+            off = ((dy // step_pm) % 2) * (step_pm // 2)
+            for dx in range(step_pm // 2 + off, sw - 6, step_pm):
+                pm_dots.append(f"rectangle {st[0] + dx},{st[1] + dy} {st[0] + dx + 1},{st[1] + dy + 1}")
+        sh_pm, sbw_pm, sbh_pm = shadow_sublayer(int(sw * 0.30), max(5, round(6 * sc)), sh_col_pm, 5.0 * sc)
+        cmd = [
+            MAGICK, str(shell_p),
+            # Clear Variant B stage rect area & draw Folder stage
+            "-fill", "#181428" if mode == "dark" else "#FFFDF7", "-stroke", "none",
+            "-draw", f"rectangle {cm['card'][0]+6},{cm['card'][1]+6} {cm['card'][2]-6},{cm['card'][3]-6}",
+            # Unified Monolithic Header bar + exact 0.0px vertically centered title via -gravity West
+            "-fill", hdr_bg,
+            "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[2]},{hb[3]} {cm['folder_hdr_r']},{cm['folder_hdr_r']}",
+            "-fill", stripe_acc,
+            "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[0] + stripe_w},{hb[3]} 3,3",
+            "-font", mono_f, "-pointsize", str(cm["font_hdr"]), "-fill", hdr_fg,
+            "-gravity", "West",
+            "-annotate", f"+{hb[0] + stripe_w + max(8, round(9 * sc))}{hdr_mid_dy:+d}",
+            "PORTMASTER PORTS",
+            # Calm architectural Stage bay matching Explore system cards (#120E20 / #FAF4E8 + dot-grid)
+            "-gravity", "NorthWest",
+            "-fill", "#120E20" if mode == "dark" else "#FAF4E8",
+            "-stroke", stage_bd, "-strokewidth", "2",
+            "-draw", f"roundrectangle {st[0]},{st[1]} {st[2]},{st[3]} {cm['stage_r']},{cm['stage_r']}",
+            "-fill", dot_col, "-stroke", "none",
+            "-draw", " ".join(pm_dots),
+            # Soft Gaussian contact shadow + dead-center trimmed handheld render (zero empty right/bottom void!)
+            *sh_pm,
+            "-gravity", "NorthWest",
+            "-geometry", f"+{st[0] + sw // 2 - sbw_pm // 2}+{st[3] - round(22 * sc) - sbh_pm // 2}",
+            "-composite",
+            "(", "-size", f"{sw}x{sh}", "xc:none",
+            "(", str(art_p), "-trim", "+repage", "-filter", "Triangle", "-resize", f"{aw}x{ah}", ")",
+            "-gravity", "Center", "-geometry", f"+0-{round(3 * sc)}", "-composite", ")",
+            "-gravity", "NorthWest", "-geometry", f"+{st[0]}+{st[1]}", "-composite",
+            # Clean 2-tone device telemetry footer (zero 4-color rainbow!)
+            "-font", mono_f, "-pointsize", str(cm["font_sub"]), "-fill", stripe_acc,
+            "-annotate", f"+{tx}+{st[3] + round(10 * sc)}", esc(f"{hw['display'][:28]}"),
+            "-font", mono_f, "-pointsize", str(cm["font_mono"]), "-fill", th["ink"],
+            "-annotate", f"+{tx}+{st[3] + round(30 * sc)}", esc(f"CPU: {hw['cpu'][:30]}"),
+            "-fill", th["muted"],
+            "-annotate", f"+{tx}+{st[3] + round(49 * sc)}", esc(f"VID: {hw['screen'][:30]}"),
+            "-fill", th["muted"],
+            "-annotate", f"+{tx}+{st[3] + round(68 * sc)}", esc(f"API: GL4ES / SDL2 • {hw['storage_label']}"),
+            "-set", "NRV_Card", f"v1;stage={st[0]},{st[1]},{sw},{sh}",
+        ]
+        if not atomic_magick(cmd, card_out_tmp):
+            continue
+
+        # Write to Folder/box* for all standard PortMaster folder names (backing up originals first!)
+        active_is_light = False
+        try:
+            act_name = Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").strip().lower()
+            active_is_light = "light" in act_name
+        except Exception:
+            pass
+
+        targets = [CAT_ROOT / "Folder" / box_sub]
+        if (mode == "light" and active_is_light) or (mode == "dark" and not active_is_light):
+            targets.append(CAT_ROOT / "Folder/box")
+
+        for t_box in targets:
+            t_box.mkdir(parents=True, exist_ok=True)
+            for fname in ("PORTS.png", "PortMaster.png", "External - Ports.png", "Ports.png"):
+                dst = t_box / fname
+                backup_once(dst, f"Folder/{t_box.name}")
+                shutil.copy2(card_out_tmp, dst)
+        card_out_tmp.unlink(missing_ok=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="NeoRetro Hardware-Aware Device Personalizer")
+    ap.add_argument("--probe", action="store_true", help="Print detected hardware JSON and exit")
+    ap.add_argument("--apply", action="store_true", help="Personalize installed NeoRetro themes + PortMaster card")
+    args = ap.parse_args()
+
+    hw = detect_hardware()
+    if args.probe:
+        print(json.dumps(hw, indent=2))
+        return
+    if args.apply:
+        if not Path(MAGICK).exists() and not shutil.which("magick"):
+            print("ImageMagick not found — skipping personalization.", file=sys.stderr)
+            sys.exit(1)
+        themes = find_neoretro_themes()
+        for tdir, var in themes:
+            print(f"Personalizing {tdir.name} ({var}) for {hw['display']} ({hw['res']})...")
+            personalize_theme(tdir, var, hw)
+        personalize_portmaster_cards(hw)
+        print(f"Done! Personalized {len(themes)} theme(s) + PortMaster card for {hw['display']}.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,2655 @@
+#!/usr/bin/env python3
+"""NeoRetro v1.0.0 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
+
+Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
+all 5 official muOS resolutions:
+  - 640x480  (4:3)       Anbernic RG40XX H/V, RG35XX+/H/SP/2024/Pro, RG28XX
+  - 720x480  (3:2)       Anbernic RG SP, RG34XX SP, RG34XX
+  - 720x720  (1:1)       Anbernic RG CubeXX
+  - 1024x768 (4:3 HiDPI) TrimUI Brick
+  - 1280x720 (16:9)      TrimUI Smart Pro & Mini-HDMI
+
+Key v1.0 design upgrades:
+  - Unified 3-layer tactile outer-container style (shadow + outer casing + inner bevel)
+    across upper showcase banner, all 8 bottom grid cells, Explore, and Config.
+  - Refined soft editorial NeoRetro Light palette (warm toasted-linen list focus &
+    warm stone-taupe borders — zero harsh dark-theme contrast bleed).
+  - Exact optical header alignment (clock & battery flush with outer card margin) and
+    trimmed footer button SVGs with clear 1:5 Gestalt spacing.
+  - Built-in right vitrine frame on wall/muxplore.png so standard Scrappy/Skraper raw
+    covers look framed out of the box while full NeoRetro cards overlap 1-to-1.
+  - 100% generic device-agnostic splashes & previews (personalized on-device by
+    NeoRetro Companion).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import shutil
+import stat
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+TOOLS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TOOLS_DIR.parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+import theme_glyphs
+from layout_spec import ALL_RESOLUTIONS, SPECS, ResolutionSpec
+
+FONTS_DIR = REPO_ROOT / "fonts"
+ASSETS_DIR = REPO_ROOT / "assets"
+ICONS_DIR = ASSETS_DIR / "icons"
+CONSOLES_DIR = ASSETS_DIR / "consoles"
+DEVICES_DIR = ASSETS_DIR / "devices"
+
+FONT_SANS_BOLD = FONTS_DIR / "IBMPlexSans-Bold.ttf"
+FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
+FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
+
+THEME_VERSION = "2606.0_ANDROMEDA"
+RELEASE_SEMVER = "1.0.0"
+AUTHOR_HANDLE = "Websanya"
+REPO_URL = "https://github.com/websanya/muos-neoretro"
+
+# ---------------------------------------------------------------------------
+# Color Palettes (WCAG AAA/AA verified, soft editorial Light + tactile Dark)
+# ---------------------------------------------------------------------------
+PALETTES: dict[str, dict] = {
+    "Dark": {
+        "mode": "dark",
+        "bg": "141122",
+        "bg2": "0F0D1B",
+        "panel": "201B36",
+        "panel2": "2A2447",
+        "recess": "17132B",
+        "recess_line": (65, 56, 107, 150),
+        "border": "0A0814",
+        "hi": "41386B",
+        "sh": (0, 0, 0, 130),
+        "ink": "F6F1E6",
+        "muted": "ACA3CE",
+        "accent": "E27996",             # Refined rose-coral
+        "accent2": "56D4CA",
+        "gold": "EBC25E",
+        "list_foc_bg": "362E5C",        # Unified Focus Fill (matches Main Menu grid focus 1-to-1! 10.95:1 w/ F6F1E6)
+        "list_foc_fg": "F6F1E6",
+        "cell_def_bg": "1D1832",
+        "cell_def_bdr": "3A3160",       # Crisp inner bevel inside outer wall casing
+        "cell_def_fg": "E8E2D8",
+        "cell_foc_bg": "362E5C",        # Elevated Cosmic Slate (identical to list_foc_bg)
+        "cell_foc_bdr": "E27996",       # Primary Rose focus rim
+        "cell_foc_fg": "F6F1E6",
+        "hdr_bg": "0C0918",
+        "hdr_ink": "F6F1E6",
+        "hdr_div": "2B2445",
+        "bat_norm": "56D4CA",
+        "bat_act": "DFC07A",
+        "bat_low": "E27996",
+        "net_norm": "7C89A6",
+        "net_act": "56D4CA",
+        "bt_norm": "7C89A6",
+        "bt_act": "56D4CA",
+        "nav_a": "E27996",              # Primary accent ONLY on (A); all other controls calm neutral!
+        "nav_b": "ACA3CE",
+        "nav_x": "ACA3CE",
+        "nav_y": "ACA3CE",
+        "nav_menu": "ACA3CE",
+        "bar_track": "2A2447",
+        "dot": (255, 255, 255, 11),
+        "foc_text": "141122",
+        "rgb_left": (255, 92, 130),     # #FF5C82
+        "rgb_right": (255, 92, 130),
+        "rgb_bri": 45,                  # Cozy ~18% ambient glow (never blinding in dark rooms!)
+        "bay_bg": "120E20",             # Identical to Explore/Collection/PortMaster recessed stage!
+    },
+    "Light": {
+        "mode": "light",
+        "bg": "F4EDE0",                 # Warm archival paper
+        "bg2": "EAE0D0",
+        "panel": "FFFDF7",
+        "panel2": "EDE3D1",
+        "recess": "FAF4E8",
+        "recess_line": (209, 195, 173, 255),
+        "border": "B3A38B",             # Soft warm stone-taupe (NO harsh black/blue outline!)
+        "hi": "FFFDF9",                 # Subtle warm paper inner highlight
+        "sh": (92, 76, 56, 36),         # Gentle warm sepia contact shadow
+        "ink": "241D2E",                # Deep warm espresso ink
+        "muted": "6C6076",
+        "accent": "A84B42",             # Muted editorial terracotta
+        "accent2": "26756A",            # Calm mineral teal
+        "gold": "996116",               # Warm ochre
+        "list_foc_bg": "E5DAC6",        # Warm Toasted Linen (10.7:1 w/ 241D2E — NO dark patch!)
+        "list_foc_fg": "241D2E",
+        "cell_def_bg": "FFFDF7",
+        "cell_def_bdr": "EFE6D7",       # Gentle inner bevel inside warm stone wall casing
+        "cell_def_fg": "3A3147",
+        "cell_foc_bg": "E5DAC6",        # Matching warm linen focus keycap
+        "cell_foc_bdr": "A84B42",       # Crisp muted terracotta focus rim
+        "cell_foc_fg": "241D2E",
+        "hdr_bg": "FAF3E6",
+        "hdr_ink": "241D2E",
+        "hdr_div": "D5C8B3",
+        "bat_norm": "26756A",
+        "bat_act": "996116",
+        "bat_low": "A84B42",
+        "net_norm": "786D84",
+        "net_act": "26756A",
+        "bt_norm": "786D84",
+        "bt_act": "26756A",
+        "nav_a": "A84B42",              # Primary Terracotta ONLY on (A); all other controls calm neutral!
+        "nav_b": "6C6076",
+        "nav_x": "6C6076",
+        "nav_y": "6C6076",
+        "nav_menu": "6C6076",
+        "bar_track": "DFD4C1",
+        "dot": (92, 76, 56, 12),
+        "foc_text": "241D2E",
+        "rgb_left": (255, 176, 79),     # #FFB04F warm amber
+        "rgb_right": (255, 176, 79),
+        "rgb_bri": 95,                  # Crisp ~37% warm daytime glow
+        "bay_bg": "FAF4E8",             # Identical to Explore/Collection/PortMaster recessed stage!
+    },
+}
+
+# Accent alternates (3 Dark + 3 Light) — unified list/grid focus + disciplined 1-accent footer!
+PALETTES["Dark_Cyan"] = {
+    **PALETTES["Dark"],
+    "accent": "56D4CA",
+    "accent2": "E27996",
+    "gold": "DFC07A",
+    "list_foc_bg": "26444E",
+    "list_foc_fg": "F6F1E6",
+    "cell_foc_bg": "26444E",
+    "cell_foc_bdr": "56D4CA",
+    "cell_foc_fg": "F6F1E6",
+    "nav_a": "56D4CA",
+    "nav_menu": "ACA3CE",
+    "rgb_left": (86, 212, 202),
+    "rgb_right": (86, 212, 202),
+}
+PALETTES["Dark_Amber"] = {
+    **PALETTES["Dark"],
+    "accent": "DFC07A",
+    "accent2": "56D4CA",
+    "gold": "DFC07A",
+    "list_foc_bg": "463925",
+    "list_foc_fg": "F6F1E6",
+    "cell_foc_bg": "463925",
+    "cell_foc_bdr": "DFC07A",
+    "cell_foc_fg": "F6F1E6",
+    "nav_a": "DFC07A",
+    "nav_menu": "ACA3CE",
+    "rgb_left": (235, 194, 94),
+    "rgb_right": (235, 194, 94),
+}
+PALETTES["Light_Jade"] = {
+    **PALETTES["Light"],
+    "accent": "26756A",
+    "accent2": "A84B42",
+    "gold": "996116",
+    "list_foc_bg": "D6E5DE",
+    "list_foc_fg": "1D2B27",
+    "cell_foc_bg": "D6E5DE",
+    "cell_foc_bdr": "26756A",
+    "cell_foc_fg": "1D2B27",
+    "nav_a": "26756A",
+    "nav_menu": "6C6076",
+    "rgb_left": (72, 200, 160),
+    "rgb_right": (72, 200, 160),
+}
+PALETTES["Light_Cobalt"] = {
+    **PALETTES["Light"],
+    "accent": "3C628F",
+    "accent2": "26756A",
+    "gold": "996116",
+    "list_foc_bg": "D9E2EC",
+    "list_foc_fg": "1E2734",
+    "cell_foc_bg": "D9E2EC",
+    "cell_foc_bdr": "3C628F",
+    "cell_foc_fg": "1E2734",
+    "nav_a": "3C628F",
+    "nav_menu": "6C6076",
+    "rgb_left": (100, 155, 225),
+    "rgb_right": (100, 155, 225),
+}
+
+# 100% Generic, device-agnostic Main Menu Showcase metadata (personalized on-device by Companion!)
+LAUNCH_ITEMS = [
+    {
+        "id": "explore",
+        "code": "01 // CONTENT  •  EXPLORE",
+        "title": "Explore Content",
+        "path": "ROM Library  •  All Assigned Systems",
+        "specs": [
+            ("STORAGE", "Unified ROM Library"),
+            ("CATALOGUE", "MUOS/info/catalogue"),
+            ("RUNNERS", "RetroArch • Standalone"),
+            ("VIEW MODES", "List • Grid • Boxart"),
+        ],
+        "keys": "[A] OPEN   [X] CORE   [Y] COLLECT",
+        "accentN": "E27996",
+        "accentD": "A84B42",
+    },
+    {
+        "id": "collection",
+        "code": "02 // MUXCOLLECT",
+        "title": "Collection",
+        "path": "MUOS/info/collection  •  Curated Sets",
+        "specs": [
+            ("ADD TITLE", "[Y] in Explore / History"),
+            ("STORAGE", "Plaintext Set Lists"),
+            ("ARTWORK", "Auto-Collage Ready"),
+            ("SCOPE", "Cross-System Playlists"),
+        ],
+        "keys": "[A] OPEN   [X] SORT   [Y] REMOVE",
+        "accentN": "EBC25E",
+        "accentD": "996116",
+    },
+    {
+        "id": "history",
+        "code": "03 // MUXHISTORY",
+        "title": "History",
+        "path": "Recent Play Sessions  •  Quick Resume",
+        "specs": [
+            ("ORDERING", "Most Recently Played"),
+            ("RESUME", "Auto Save / Load State"),
+            ("TRACKING", "Activity & Playtime Log"),
+            ("QUICK ADD", "[Y] Save to Collection"),
+        ],
+        "keys": "[A] RESUME   [X] CLEAR   [Y] COLLECT",
+        "accentN": "56D4CA",
+        "accentD": "26756A",
+    },
+    {
+        "id": "apps",
+        "code": "04 // MUXAPP",
+        "title": "Applications",
+        "path": "Utilities  •  Task Toolkit  •  Tools",
+        "specs": [
+            ("PACKAGES", "Archive Manager (.muxzip)"),
+            ("SCRIPTS", "Task Toolkit & Companions"),
+            ("RUNTIME", "SDL2 / GLES / Native"),
+            ("EXTRAS", "PortMaster • Scrapers"),
+        ],
+        "keys": "[A] LAUNCH   [X] INFO",
+        "accentN": "8B7BFF",
+        "accentD": "554A96",
+    },
+    {
+        "id": "info",
+        "code": "05 // MUXINFO",
+        "title": "Information",
+        "path": "System Telemetry  •  muOS Andromeda",
+        "specs": [
+            ("FIRMWARE", "muOS 2606.0 Andromeda"),
+            ("THEME", "NeoRetro v1.0.0"),
+            ("TELEMETRY", "Battery • Storage • Temp"),
+            ("NETWORK", "Wi-Fi • Diagnostics"),
+        ],
+        "keys": "[A] INSPECT   [B] BACK",
+        "accentN": "58C77B",
+        "accentD": "267A45",
+    },
+    {
+        "id": "config",
+        "code": "06 // MUXCONFIG",
+        "title": "Configuration",
+        "path": "Display  •  Connectivity  •  Power",
+        "specs": [
+            ("THEME", "Dark & Light + 6 Accents"),
+            ("STORAGE", "SD Migration & Backup"),
+            ("POWER", "Sleep • Idle • Governor"),
+            ("CUSTOM", "Interface • Audio • LED"),
+        ],
+        "keys": "[A] CONFIGURE   [X] ADVANCED",
+        "accentN": "E09B5A",
+        "accentD": "9E5A1E",
+    },
+    {
+        "id": "reboot",
+        "code": "07 // SYSTEM  •  REBOOT",
+        "title": "Reboot System",
+        "path": "Warm Restart  •  Sync Storage & Reload",
+        "specs": [
+            ("FILESYSTEM", "Sync & Clean Remount"),
+            ("STATE", "Flush Frontend Cache"),
+            ("BOOT", "Reload muOS Frontend"),
+            ("ACTION", "Safe Instant Restart"),
+        ],
+        "keys": "[A] CONFIRM REBOOT",
+        "accentN": "56D4CA",
+        "accentD": "26756A",
+    },
+    {
+        "id": "shutdown",
+        "code": "08 // SYSTEM  •  POWER",
+        "title": "Shutdown",
+        "path": "Safe Power Off  •  Flush Saves & Halt",
+        "specs": [
+            ("SAVES", "Commit SRAM & States"),
+            ("STORAGE", "Clean Unmount Storage"),
+            ("POWER", "Full Low-Drain Halt"),
+            ("ACTION", "Safe Power Down"),
+        ],
+        "keys": "[A] CONFIRM SHUTDOWN",
+        "accentN": "E27996",
+        "accentD": "A84B42",
+    },
+]
+
+SCREENSAVER_REEL = [
+    ("gba", "NINTENDO GAME BOY ADVANCE", "AGB-001  •  2001", "6F52E8"),
+    ("gb", "NINTENDO GAME BOY", "DMG-01  •  1989", "598229"),
+    ("sfc", "NINTENDO SUPER FAMICOM", "SHVC-001  •  1990", "C84A52"),
+    ("md", "SEGA MEGA DRIVE", "HAA-2510  •  1988", "3B6CC4"),
+    ("ps", "SONY PLAYSTATION", "SCPH-1000  •  1994", "347F9F"),
+    ("fc", "NINTENDO FAMICOM", "HVC-001  •  1983", "AE3B48"),
+    ("dc", "SEGA DREAMCAST", "HKT-3000  •  1998", "CC6224"),
+]
+
+
+# ---------------------------------------------------------------------------
+# Color & Image Helpers
+# ---------------------------------------------------------------------------
+def h2rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def h2rgba(h: str, a: int = 255) -> tuple[int, int, int, int]:
+    r, g, b = h2rgb(h)
+    return (r, g, b, a)
+
+
+def _srgb_lum(rgb: tuple[int, int, int]) -> float:
+    def ch(c: int) -> float:
+        x = c / 255.0
+        return x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
+
+
+def contrast_ratio(c1: tuple[int, int, int], c2: tuple[int, int, int]) -> float:
+    l1, l2 = _srgb_lum(c1), _srgb_lum(c2)
+    if l1 < l2:
+        l1, l2 = l2, l1
+    return (l1 + 0.05) / (l2 + 0.05)
+
+
+def ensure_contrast_against(hex_col: str, bg_rgb: tuple[int, int, int], min_cr: float = 5.05) -> tuple[int, int, int]:
+    rgb = h2rgb(hex_col)
+    if contrast_ratio(rgb, bg_rgb) >= min_cr:
+        return rgb
+    target = (24, 18, 32) if _srgb_lum(bg_rgb) > 0.35 else (255, 250, 242)
+    r, g, b = rgb
+    for step in range(1, 56):
+        t = step / 55.0
+        cand = (
+            int(round(r + (target[0] - r) * t)),
+            int(round(g + (target[1] - g) * t)),
+            int(round(b + (target[2] - b) * t)),
+        )
+        if contrast_ratio(cand, bg_rgb) >= min_cr:
+            return cand
+    return target
+
+
+def load_font(path: Path, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(path), size=max(8, int(round(size))))
+
+
+def save_png_opt(img: Image.Image, path: Path, quantize_opaque: bool = True) -> None:
+    """Save crisp PNG; use Floyd-Steinberg dithered 256-color quantization on opaque walls to prevent gradient banding."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if quantize_opaque and img.mode in ("RGB", "RGBA"):
+        has_alpha = img.mode == "RGBA" and img.getextrema()[3][0] < 255
+        if not has_alpha:
+            rgb = img.convert("RGB")
+            q = rgb.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
+            q.save(path, optimize=True)
+            return
+    img.save(path, optimize=True)
+
+
+def draw_soft_contact_shadow(
+    canvas_rgb: Image.Image,
+    cx: int,
+    cy: int,
+    rx: int,
+    ry: int,
+    color_rgba: tuple[int, int, int, int],
+    blur_radius: float = 6.0,
+) -> Image.Image:
+    sh = Image.new("RGBA", canvas_rgb.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sh)
+    sd.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=color_rgba)
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=blur_radius))
+    if canvas_rgb.mode == "RGB":
+        return Image.alpha_composite(canvas_rgb.convert("RGBA"), sh).convert("RGB")
+    return Image.alpha_composite(canvas_rgb, sh)
+
+
+def draw_wall_chrome_dividers(img: Image.Image, pal_name: str, spec: ResolutionSpec) -> Image.Image:
+    p = PALETTES[pal_name]
+    div_col = h2rgba(p["hdr_div"], 255)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.line([(0, spec.y_hdr_div), (spec.w - 1, spec.y_hdr_div)], fill=div_col, width=1)
+    d.line([(0, spec.y_ftr_div), (spec.w - 1, spec.y_ftr_div)], fill=div_col, width=1)
+    return img
+
+
+def draw_dither_bg(w: int, h: int, c1_hex: str, c2_hex: str, dot_rgba: tuple[int, int, int, int]) -> Image.Image:
+    c1 = h2rgb(c1_hex)
+    c2 = h2rgb(c2_hex)
+    # Fast column-strip gradient (10x faster than nested pixel loop for 1280x720!)
+    strip = Image.new("RGBA", (1, h))
+    spx = strip.load()
+    for y in range(h):
+        t = y / max(1, h - 1)
+        spx[0, y] = (
+            int(c1[0] + (c2[0] - c1[0]) * t),
+            int(c1[1] + (c2[1] - c1[1]) * t),
+            int(c1[2] + (c2[2] - c1[2]) * t),
+            255,
+        )
+    img = strip.resize((w, h), Image.Resampling.NEAREST)
+    step = max(8, round(8 * min(w / 640.0, h / 480.0)))
+    dots = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dots)
+    dot_sz = 1 if w <= 720 else 2
+    for y in range(step // 2, h, step):
+        off = ((y // step) % 2) * (step // 2)
+        for x in range(step // 2 + off, w, step):
+            dd.rectangle([x, y, x + dot_sz - 1, y + dot_sz - 1], fill=dot_rgba)
+    return Image.alpha_composite(img, dots)
+
+
+def paste_fitted(
+    canvas: Image.Image,
+    icon: Image.Image,
+    cx: int,
+    cy: int,
+    max_w: int,
+    max_h: int,
+    bob_y: float = 0.0,
+) -> tuple[int, int, int, int]:
+    iw, ih = icon.size
+    sc = min(max_w / iw, max_h / ih)
+    nw, nh = max(1, int(round(iw * sc))), max(1, int(round(ih * sc)))
+    rs = icon.resize((nw, nh), Image.Resampling.LANCZOS)
+    x0 = int(round(cx - nw / 2))
+    y0 = int(round(cy - nh / 2 + bob_y))
+    canvas.alpha_composite(rs, (x0, y0))
+    return (x0, y0, x0 + nw, y0 + nh)
+
+
+def paste_fitted_bbox(
+    canvas: Image.Image,
+    icon: Image.Image,
+    cx: int,
+    cy: int,
+    max_w: int,
+    max_h: int,
+    bob_y: float = 0.0,
+) -> tuple[int, int, int, int]:
+    bbox = icon.getbbox()
+    cropped = icon.crop(bbox) if bbox else icon
+    return paste_fitted(canvas, cropped, cx, cy, max_w, max_h, bob_y=bob_y)
+
+
+def draw_retro_box(
+    canvas: Image.Image,
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    fill: tuple[int, int, int, int],
+    border: tuple[int, int, int, int],
+    hi: tuple[int, int, int, int],
+    sh: tuple[int, int, int, int],
+    r: int = 10,
+    shadow_off: int = 2,
+    border_w: int = 2,
+) -> None:
+    """Signature 3-layer NeoRetro tactile container: drop shadow + outer casing + 1px inner bevel."""
+    if shadow_off > 0:
+        sh_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sh_layer).rounded_rectangle(
+            [x + shadow_off, y + shadow_off, x + w + shadow_off, y + h + shadow_off],
+            radius=r,
+            fill=sh,
+        )
+        canvas.alpha_composite(sh_layer)
+    body = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(body).rounded_rectangle([x, y, x + w, y + h], radius=r, fill=fill)
+    canvas.alpha_composite(body)
+    if hi[3] > 0:
+        hi_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        ImageDraw.Draw(hi_layer).rounded_rectangle(
+            [x + border_w, y + border_w, x + w - border_w, y + h - border_w],
+            radius=max(2, r - border_w),
+            outline=hi,
+            width=1,
+        )
+        canvas.alpha_composite(hi_layer)
+    bd_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(bd_layer).rounded_rectangle([x, y, x + w, y + h], radius=r, outline=border, width=border_w)
+    canvas.alpha_composite(bd_layer)
+
+
+def draw_muxlaunch_grid_casings(canvas: Image.Image, pal_name: str, spec: ResolutionSpec) -> None:
+    """Draw matching 3-layer outer casing + drop shadow behind all 8 muxlaunch grid cells!
+
+    Cells rendered by LVGL sit inset 2px inside each casing (CELL_WIDTH = spec.cell_w - 4)
+    so the bottom 4x2 grid matches the upper showcase banner, Explore, and Config identically.
+    """
+    p = PALETTES[pal_name]
+    for row in range(2):
+        for col in range(4):
+            x0, y0, x1, y1 = spec.grid_cell_rect(col, row)
+            draw_retro_box(
+                canvas,
+                x=x0,
+                y=y0,
+                w=x1 - x0,
+                h=y1 - y0,
+                fill=h2rgba(p["cell_def_bg"], 240),
+                border=h2rgba(p["border"]),
+                hi=h2rgba(p["hi"], 180 if p["mode"] == "dark" else 220),
+                sh=p["sh"],
+                r=spec.grid_radius,
+                shadow_off=spec.shadow_off,
+                border_w=2,
+            )
+
+
+# ---------------------------------------------------------------------------
+# Architectural Motifs & Main Menu Showcase Banner (Parametric across 5 Res!)
+# ---------------------------------------------------------------------------
+def draw_motif(
+    rgb_canvas: Image.Image,
+    item_id: str,
+    acc_hex: str,
+    is_dark: bool,
+    box: tuple[int, int, int, int],
+) -> None:
+    rx0, ry0, rx1, ry1 = box
+    rw, rh = rx1 - rx0, ry1 - ry0
+    d = ImageDraw.Draw(rgb_canvas, "RGBA")
+    col = h2rgba(acc_hex, 22 if is_dark else 18)
+    mx0 = rx0 + int(rw * 0.46)
+    step = max(18, round(24 * min(rw / 434.0, rh / 153.0)))
+
+    if item_id == "explore":
+        for gx in range(mx0, rx1 - 6, step):
+            d.line([(gx, ry0 + 6), (gx, ry1 - 6)], fill=col, width=1)
+        for gy in range(ry0 + 6, ry1 - 6, step):
+            d.line([(mx0, gy), (rx1 - 6, gy)], fill=col, width=1)
+    elif item_id == "collection":
+        cx = rx1 - int(rw * 0.13)
+        cy = ry0 + int(rh * 0.60)
+        ro = max(24, int(min(rw, rh) * 0.27))
+        ri = int(ro * 0.42)
+        pts = []
+        for i in range(10):
+            ang = -math.pi / 2 + i * math.pi / 5
+            rad = ro if i % 2 == 0 else ri
+            pts.append((cx + math.cos(ang) * rad, cy + math.sin(ang) * rad))
+        d.polygon(pts, outline=col, width=2)
+    elif item_id == "history":
+        cx = rx1 - int(rw * 0.08)
+        cy = ry1 - int(rh * 0.18)
+        for frac in (0.28, 0.46, 0.64):
+            r = int(rh * frac)
+            d.arc([cx - r, cy - r, cx + r, cy + r], start=180, end=295, fill=col, width=2)
+    elif item_id == "apps":
+        y_mid = ry0 + int(rh * 0.45)
+        for dy in (-18, 0, 18):
+            y = y_mid + int(dy * rh / 153.0)
+            d.line([(rx1 - int(rw * 0.35), y), (rx1 - 12, y)], fill=col, width=2)
+            d.ellipse([rx1 - int(rw * 0.35) - 3, y - 3, rx1 - int(rw * 0.35) + 3, y + 3], fill=col)
+    elif item_id == "info":
+        pts = []
+        base_y = ry0 + int(rh * 0.62)
+        for px in range(mx0, rx1 - 8, 4):
+            u = (px - mx0) / max(1, (rx1 - 8 - mx0))
+            py = base_y - int(math.sin(u * math.pi * 6) * rh * 0.14)
+            pts.append((px, py))
+        if len(pts) > 1:
+            d.line(pts, fill=col, width=2)
+    elif item_id == "config":
+        for i, frac in enumerate((0.28, 0.52, 0.76)):
+            sy = ry0 + int(rh * frac)
+            sx0 = rx1 - int(rw * 0.34)
+            sx1 = rx1 - 14
+            d.line([(sx0, sy), (sx1, sy)], fill=col, width=2)
+            kx = sx0 + int((sx1 - sx0) * (0.3 + i * 0.25))
+            d.ellipse([kx - 5, sy - 5, kx + 5, sy + 5], outline=col, width=2)
+    elif item_id == "reboot":
+        cx = rx1 - int(rw * 0.14)
+        cy = ry0 + int(rh * 0.55)
+        for frac in (0.24, 0.42):
+            r = int(rh * frac)
+            d.arc([cx - r, cy - r, cx + r, cy + r], start=35, end=310, fill=col, width=2)
+    elif item_id == "shutdown":
+        cx = rx1 - int(rw * 0.14)
+        cy = ry0 + int(rh * 0.55)
+        r = int(rh * 0.34)
+        d.arc([cx - r, cy - r, cx + r, cy + r], start=-55, end=235, fill=col, width=3)
+        d.line([(cx, cy - r - 6), (cx, cy)], fill=col, width=3)
+
+
+def render_showcase_banner(
+    pal_name: str,
+    item_idx: int,
+    spec: ResolutionSpec,
+    icons_cache: dict[str, Image.Image],
+    transparent_bg: bool = True,
+) -> Image.Image:
+    """Render parametric upper muxlaunch Vitrine showcase card for any of the 5 resolutions."""
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    item = LAUNCH_ITEMS[item_idx]
+    # Disciplined single theme accent across all 8 Main Menu showcase banners (zero rainbow jump!)
+    acc_hex = p["accent"]
+    sc = spec.scale_min
+
+    canvas = (
+        Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+        if transparent_bg
+        else draw_dither_bg(spec.w, spec.h, p["bg"], p["bg2"], p["dot"])
+    )
+
+    bx0, by0 = spec.stage_x0, spec.stage_y0
+    bw, bh = spec.stage_w - 1, spec.banner_h - 1
+    draw_retro_box(
+        canvas,
+        bx0,
+        by0,
+        bw,
+        bh,
+        h2rgba(p["panel"]),
+        h2rgba(p["border"]),
+        h2rgba(p["hi"], 180 if is_dark else 230),
+        p["sh"],
+        r=spec.card_radius,
+        shadow_off=spec.shadow_off,
+    )
+
+    inset = max(10, round(12 * sc))
+    bay_s = bh - 2 * inset + 1
+    bay_x0 = bx0 + inset
+    bay_y0 = by0 + inset
+
+    # Zone A: Left Icon Bay (identical stage tone + subtle dot-grid as Explore/Collection cards!)
+    bay_rgb = Image.new("RGB", (bay_s, bay_s), h2rgb(p["bay_bg"]))
+    bd = ImageDraw.Draw(bay_rgb, "RGBA")
+    dot_step = max(10, round(10 * sc))
+    for dy in range(dot_step // 2, bay_s, dot_step):
+        off = ((dy // dot_step) % 2) * (dot_step // 2)
+        for dx in range(dot_step // 2 + off, bay_s, dot_step):
+            bd.rectangle([dx, dy, dx + 1, dy + 1], fill=p["dot"])
+    acc_r, acc_g, acc_b = h2rgb(acc_hex)
+    bcx, bcy = bay_s // 2, bay_s // 2
+    max_r = int(bay_s * 0.44)
+    for r_step in range(max_r, 6, max(4, max_r // 9)):
+        alpha = int((1.0 - r_step / (max_r + 4)) * (16 if is_dark else 10))
+        bd.ellipse([bcx - r_step, bcy - r_step, bcx + r_step, bcy + r_step], fill=(acc_r, acc_g, acc_b, alpha))
+    bay_rgb = draw_soft_contact_shadow(
+        bay_rgb,
+        bcx,
+        int(bay_s * 0.87),
+        int(bay_s * 0.24),
+        max(4, round(5 * sc)),
+        (0, 0, 0, 120) if is_dark else (92, 76, 56, 40),
+        blur_radius=4.5 * sc,
+    )
+    bd = ImageDraw.Draw(bay_rgb, "RGBA")
+    bcol = (acc_r, acc_g, acc_b, 130 if is_dark else 140)
+    bk = max(6, round(7 * sc))
+    for rx, ry, dx, dy in (
+        (bk, bk, 1, 1),
+        (bay_s - 1 - bk, bk, -1, 1),
+        (bk, bay_s - 1 - bk, 1, -1),
+        (bay_s - 1 - bk, bay_s - 1 - bk, -1, -1),
+    ):
+        bd.line([(rx, ry + dy * bk), (rx, ry), (rx + dx * bk, ry)], fill=bcol, width=2)
+    bd.rounded_rectangle([0, 0, bay_s - 1, bay_s - 1], radius=max(8, round(10 * sc)), outline=h2rgba(acc_hex), width=2)
+
+    bay_rgba = bay_rgb.convert("RGBA")
+    bay_mask = Image.new("L", (bay_s, bay_s), 0)
+    ImageDraw.Draw(bay_mask).rounded_rectangle([0, 0, bay_s - 1, bay_s - 1], radius=max(8, round(10 * sc)), fill=255)
+    bay_rgba.putalpha(bay_mask)
+    canvas.alpha_composite(bay_rgba, (bay_x0, bay_y0))
+
+    icon_img = icons_cache[item["id"]]
+    icon_box = int(bay_s * 0.74)
+    paste_fitted(canvas, icon_img, bay_x0 + bcx, bay_y0 + bcy - round(2 * sc), icon_box, icon_box)
+
+    # Zone B: Right Telemetry Panel
+    rx0 = bay_x0 + bay_s + inset
+    ry0 = bay_y0
+    rx1 = bx0 + bw - inset
+    ry1 = bay_y0 + bay_s - 1
+    rw = rx1 - rx0
+    rh = ry1 - ry0
+
+    # Typography scaled proportionally to panel height & width
+    ts = min(rw / 434.0, rh / 153.0)
+    # Prevent cramped text on 720x720 where banner is tall but narrower
+    f_eyebrow = load_font(FONT_MONO_BOLD, max(9, round(10 * ts)))
+    f_title = load_font(FONT_SANS_BOLD, max(18, round(23 * ts)))
+    f_path = load_font(FONT_MONO_BOLD, max(9, round(10 * ts)))
+    f_key = load_font(FONT_MONO_BOLD, max(8, round(9 * ts)))
+    f_val = load_font(FONT_MONO_BOLD, max(10, round(11 * ts)))
+
+    right_rgb = Image.new("RGB", (spec.w, spec.h), h2rgb(p["recess"]))
+    draw_motif(right_rgb, item["id"], acc_hex, is_dark, (rx0, ry0, rx1, ry1))
+    rd = ImageDraw.Draw(right_rgb, "RGBA")
+
+    ink = h2rgba(p["ink"])
+    muted = h2rgba(p["muted"])
+    acc = h2rgba(acc_hex)
+
+    tx0 = rx0 + max(12, round(15 * sc))
+    tx1 = rx1 - max(12, round(14 * sc))
+
+    # Row 1: eyebrow + keybind hint (right-aligned)
+    y_eye = ry0 + round(rh * 0.065)
+    rd.text((tx0, y_eye), item["code"], font=f_eyebrow, fill=acc)
+    keys_txt = item["keys"]
+    kb = rd.textbbox((0, 0), keys_txt, font=f_key)
+    if (tx1 - (kb[2] - kb[0])) > tx0 + rd.textbbox((0, 0), item["code"], font=f_eyebrow)[2] + 12:
+        rd.text((tx1 - (kb[2] - kb[0]), y_eye + 1), keys_txt, font=f_key, fill=muted)
+
+    # Row 2: Title + 8-pill progress indicator
+    y_title = ry0 + round(rh * 0.175)
+    rd.text((tx0, y_title), item["title"], font=f_title, fill=ink)
+    px = tx1
+    pill_h = max(4, round(5 * ts))
+    pill_y = y_title + round(13 * ts)
+    for d_idx in range(7, -1, -1):
+        pw = max(10, round(14 * ts)) if d_idx == item_idx else max(5, round(6 * ts))
+        px -= pw
+        rd.rounded_rectangle(
+            [px, pill_y, px + pw, pill_y + pill_h],
+            radius=2,
+            fill=acc if d_idx == item_idx else h2rgba(p["panel2"]),
+        )
+        px -= max(3, round(4 * ts))
+
+    # Divider rule
+    y_rule = ry0 + round(rh * 0.38)
+    acc_bar_w = max(42, round(52 * ts))
+    rd.rectangle([tx0, y_rule, tx0 + acc_bar_w, y_rule + 2], fill=acc)
+    rd.rectangle([tx0 + acc_bar_w, y_rule + 1, tx1, y_rule + 2], fill=h2rgba(p["ink"], 34))
+
+    # Subtitle / path line
+    y_path = ry0 + round(rh * 0.445)
+    rd.text((tx0, y_path), item["path"], font=f_path, fill=acc)
+
+    # 2x2 Spec Grid
+    y_spec_top = ry0 + round(rh * 0.595)
+    y_spec_mid = ry0 + round(rh * 0.77)
+    y_spec_bot = ry1 - max(8, round(9 * ts))
+    mid_x = tx0 + (tx1 - tx0) // 2 - round(4 * ts)
+    rd.rectangle([tx0, y_spec_mid, tx1, y_spec_mid + 1], fill=h2rgba(p["ink"], 22))
+    rd.rectangle([mid_x, y_spec_top, mid_x + 1, y_spec_bot], fill=h2rgba(p["ink"], 24))
+
+    col_w = (tx1 - tx0) // 2 - round(12 * ts)
+    for s_idx, (sk, sv) in enumerate(item["specs"]):
+        col_i, row_i = s_idx % 2, s_idx // 2
+        sx = tx0 if col_i == 0 else mid_x + max(10, round(12 * ts))
+        ky = y_spec_top if row_i == 0 else y_spec_mid + max(3, round(4 * ts))
+        vy = ky + max(11, round(12 * ts))
+        val_txt = sv
+        while rd.textbbox((0, 0), val_txt, font=f_val)[2] > col_w and len(val_txt) > 8:
+            val_txt = val_txt[:-2] + "…"
+        rd.text((sx, ky), sk, font=f_key, fill=muted)
+        rd.text((sx, vy), val_txt, font=f_val, fill=ink)
+
+    r_rad = max(7, round(8 * sc))
+    rd.rounded_rectangle([rx0, ry0, rx1, ry1], radius=r_rad, outline=p["recess_line"], width=1)
+    right_rgba = right_rgb.convert("RGBA")
+    rmask = Image.new("L", (spec.w, spec.h), 0)
+    ImageDraw.Draw(rmask).rounded_rectangle([rx0, ry0, rx1, ry1], radius=r_rad, fill=255)
+    right_rgba.putalpha(rmask)
+    canvas.alpha_composite(right_rgba)
+    return canvas
+
+
+# ---------------------------------------------------------------------------
+# Ambient Video Wallpaper & Console Gallery Screensaver (All 5 Resolutions!)
+# ---------------------------------------------------------------------------
+def encode_mp4_loop(frames_dir: Path, out_mp4: Path, fps: int = 24, crf: int = 23) -> None:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        ffmpeg, "-y", "-loglevel", "error",
+        "-framerate", str(fps),
+        "-i", str(frames_dir / "f_%04d.png"),
+        "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        str(out_mp4),
+    ]
+    subprocess.run(cmd, check=True)
+
+
+def render_ambient_wall_frame(
+    pal_name: str,
+    t_norm: float,
+    base_bg: Image.Image,
+    spec: ResolutionSpec,
+    grid_overlay: Image.Image,
+) -> Image.Image:
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    img = base_bg.convert("RGB")
+    d = ImageDraw.Draw(img, "RGBA")
+
+    breath = 0.5 + 0.5 * math.sin(t_norm * 2.0 * math.pi)
+    if is_dark:
+        lr, lg, lb = p["rgb_left"]
+        rr, rg, rb = p["rgb_right"]
+    else:
+        # Warm golden-ochre sunlit glow clearly visible on archival cream paper
+        lr, lg, lb = (196, 132, 68)
+        rr, rg, rb = (168, 92, 74)
+    max_r = int(min(spec.w, spec.h) * 0.40)
+    step = max(6, max_r // 22)
+    ly = int(spec.h * 0.68)
+    lx1, lx2 = int(spec.w * 0.14), int(spec.w * 0.86)
+    for rad in range(max_r, 14, -step):
+        al = int((1.0 - rad / (max_r + 10)) * ((8 + 5 * breath) if is_dark else (7 + 6 * breath)))
+        d.ellipse([lx1 - rad, ly - rad, lx1 + rad, ly + rad], fill=(lr, lg, lb, al))
+        d.ellipse([lx2 - rad, ly - rad, lx2 + rad, ly + rad], fill=(rr, rg, rb, al))
+
+    drift_x = int(-spec.w * 0.25 + t_norm * spec.w * 1.5)
+    bw = int(spec.w * 0.15)
+    skew = int(spec.w * 0.11)
+    # Identical single gliding sheen geometry on both Dark & Light (true day/night twin!)
+    bar_col = (255, 255, 255, 9) if is_dark else (176, 146, 110, 22)
+    d.polygon([(drift_x, 0), (drift_x + bw, 0), (drift_x + bw - skew, spec.h), (drift_x - skew, spec.h)], fill=bar_col)
+
+    # Identical twinkling pixel stars nestled inside the architectural gutters on both Dark & Light!
+    sc = spec.scale_min
+    g_y1 = spec.stage_y0 + spec.banner_h + spec.gutter // 2
+    g_y2 = spec.stage_y0 + spec.banner_h + spec.gutter + spec.cell_h + spec.gutter // 2
+    col_gx = [
+        spec.margin + c * spec.cell_w + (c - 1) * spec.gutter + spec.gutter // 2
+        for c in (1, 2, 3)
+    ]
+    stars = [
+        (int(spec.w * 0.13), g_y1, 0.0),
+        (int(spec.w * 0.87), g_y1, 0.35),
+        (col_gx[0], g_y1, 0.18),
+        (col_gx[1], g_y1, 0.85),
+        (col_gx[2], g_y1, 0.52),
+        (int(spec.w * 0.25), g_y2, 0.20),
+        (col_gx[0], g_y2, 0.66),
+        (col_gx[1], g_y2, 0.70),
+        (col_gx[2], g_y2, 0.31),
+        (int(spec.w * 0.75), g_y2, 0.55),
+    ]
+    sr, sg, sb = h2rgb(p["gold"])
+    for sx, sy, ph in stars:
+        tw = 0.5 + 0.5 * math.sin((t_norm + ph) * 2.0 * math.pi)
+        al = int((35 + 155 * (tw ** 2)) if is_dark else (50 + 165 * (tw ** 2)))
+        arm = max(2, round((3 if tw > 0.55 else 2) * sc))
+        d.line([(sx - arm, sy), (sx + arm, sy)], fill=(sr, sg, sb, al), width=1)
+        d.line([(sx, sy - arm), (sx, sy + arm)], fill=(sr, sg, sb, al), width=1)
+
+    comp = Image.alpha_composite(img.convert("RGBA"), grid_overlay)
+    return draw_wall_chrome_dividers(comp, pal_name, spec).convert("RGB")
+
+
+def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -> None:
+    """Render native full-quality 16s 24fps Console Gallery Reel MP4 for `spec`."""
+    if not shutil.which("ffmpeg"):
+        return
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    fps = 24
+    per_slide = 48
+    fade_f = 10
+    total = len(SCREENSAVER_REEL) * per_slide
+    sc = spec.scale_min
+
+    f_title = load_font(FONT_SANS_BOLD, max(16, round(17 * sc)))
+    f_sub = load_font(FONT_MONO_BOLD, max(10, round(11 * sc)))
+    if is_dark:
+        base_bg = draw_dither_bg(spec.w, spec.h, "0B0916", "06050D", (255, 255, 255, 8)).convert("RGB")
+        bg_ref = (8, 7, 16)
+        title_col = (246, 241, 230, 255)
+        spark_rgb = (255, 210, 77)
+        sh_rgba = (0, 0, 0, 145)
+    else:
+        base_bg = draw_dither_bg(spec.w, spec.h, "F4EDE0", "EAE0D0", (92, 76, 56, 12)).convert("RGB")
+        bg_ref = (238, 229, 215)
+        title_col = (36, 29, 46, 255)
+        spark_rgb = (176, 108, 24)
+        sh_rgba = (92, 76, 56, 42)
+
+    cx = spec.w // 2
+    cy_art = int(spec.h * 0.43)
+    max_art_w = int(spec.w * 0.46)
+    max_art_h = int(spec.h * 0.46)
+
+    slides: list[tuple[Image.Image, Image.Image, int, int]] = []
+    for cid, title, sub, acc_hex in SCREENSAVER_REEL:
+        bg_im = base_bg.copy()
+        d = ImageDraw.Draw(bg_im, "RGBA")
+        ar, ag, ab = h2rgb(acc_hex)
+        if is_dark:
+            lr = int(round(ar + (246 - ar) * 0.42))
+            lg = int(round(ag + (241 - ag) * 0.42))
+            lb = int(round(ab + (230 - ab) * 0.42))
+            sub_rgb = ensure_contrast_against(f"{lr:02X}{lg:02X}{lb:02X}", bg_ref, min_cr=7.8)
+        else:
+            sub_rgb = ensure_contrast_against(acc_hex, bg_ref, min_cr=5.4)
+
+        halo_r = int(min(spec.w, spec.h) * 0.34)
+        for rad in range(halo_r, 16, -max(12, halo_r // 10)):
+            al = int((1.0 - rad / (halo_r + 8)) * (36 if is_dark else 20))
+            d.ellipse([cx - rad, cy_art - rad, cx + rad, cy_art + rad], fill=(ar, ag, ab, al))
+
+        m_off = round(28 * sc)
+        b_len = round(18 * sc)
+        for x, y, dx, dy in (
+            (m_off, m_off, b_len, b_len),
+            (spec.w - m_off, m_off, -b_len, b_len),
+            (m_off, spec.h - m_off, b_len, -b_len),
+            (spec.w - m_off, spec.h - m_off, -b_len, -b_len),
+        ):
+            d.line([(x, y), (x + dx, y)], fill=(ar, ag, ab, 145 if is_dark else 135), width=2)
+            d.line([(x, y), (x, y + dy)], fill=(ar, ag, ab, 145 if is_dark else 135), width=2)
+
+        art_path = (DEVICES_DIR / "neoretro_emblem.png") if cid == "emblem" else (CONSOLES_DIR / f"console_{cid}.png")
+        art = Image.open(art_path).convert("RGBA")
+        bbox = art.getbbox()
+        if bbox:
+            art = art.crop(bbox)
+        iw, ih = art.size
+        fsc = min(max_art_w / iw, max_art_h / ih)
+        nw, nh = max(1, int(round(iw * fsc))), max(1, int(round(ih * fsc)))
+        art_r = art.resize((nw, nh), Image.Resampling.LANCZOS)
+        ax0, ay0 = (spec.w - nw) // 2, cy_art - nh // 2
+
+        bg_im = draw_soft_contact_shadow(
+            bg_im, cx, ay0 + nh + round(4 * sc), int(nw * 0.42), max(6, round(8 * sc)), sh_rgba, blur_radius=7.0 * sc
+        )
+        d = ImageDraw.Draw(bg_im, "RGBA")
+        y_title = int(spec.h * 0.775)
+        y_rule = int(spec.h * 0.818)
+        y_sub = int(spec.h * 0.855)
+        d.text((cx, y_title), title, font=f_title, fill=title_col, anchor="mm")
+        d.rectangle([cx - round(54 * sc), y_rule, cx + round(54 * sc), y_rule + 2], fill=(*sub_rgb, 235))
+        d.text((cx, y_sub), sub, font=f_sub, fill=(*sub_rgb, 255), anchor="mm")
+        slides.append((bg_im, art_r, ax0, ay0))
+
+    def compose_slide(s_idx: int, local_f: int) -> Image.Image:
+        bg_im, art_r, ax0, ay0 = slides[s_idx]
+        bob = int(round(math.sin((local_f / per_slide) * 2.0 * math.pi) * 4.0 * sc))
+        fr = bg_im.convert("RGBA")
+        fr.alpha_composite(art_r, (ax0, ay0 + bob))
+        d = ImageDraw.Draw(fr, "RGBA")
+        sp_pts = [
+            (int(spec.w * 0.24), int(spec.h * 0.26), 0.0),
+            (int(spec.w * 0.76), int(spec.h * 0.29), 1.8),
+            (int(spec.w * 0.27), int(spec.h * 0.59), 3.4),
+            (int(spec.w * 0.74), int(spec.h * 0.56), 4.9),
+        ]
+        for sx, sy, ph in sp_pts:
+            tw = 0.5 + 0.5 * math.sin((local_f / per_slide) * 2.0 * math.pi + ph)
+            al = int(20 + 145 * (tw ** 2))
+            arm = max(2, round((4 if tw > 0.6 else 2) * sc))
+            d.line([(sx - arm, sy), (sx + arm, sy)], fill=(*spark_rgb, al), width=1)
+            d.line([(sx, sy - arm), (sx, sy + arm)], fill=(*spark_rgb, al), width=1)
+        return fr.convert("RGB")
+
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        for fi in range(total):
+            s_idx = fi // per_slide
+            local_f = fi % per_slide
+            cur = compose_slide(s_idx, local_f)
+            if local_f >= per_slide - fade_f:
+                alpha = (local_f - (per_slide - fade_f) + 1) / (fade_f + 1)
+                nxt = compose_slide((s_idx + 1) % len(slides), 0)
+                cur = Image.blend(cur, nxt, alpha)
+            cur.save(td_p / f"f_{fi:04d}.png")
+        encode_mp4_loop(td_p, out_mp4, fps=fps, crf=23)
+
+
+# ---------------------------------------------------------------------------
+# Generic Transition & Splash Screens (All 5 Resolutions, ZERO RG40XXH text!)
+# ---------------------------------------------------------------------------
+def _render_splash_card(
+    pal_name: str,
+    spec: ResolutionSpec,
+    header_bg_hex: str,
+    header_label: str,
+    hero_path: Path,
+    headline: str,
+    subline: str,
+    sub_accent_hex: str,
+    bar_fill_hex: str,
+    halo_hex: str,
+    bar_segments: int = 12,
+    draw_battery_bar: bool = False,
+    draw_bios_rings: bool = False,
+    draw_crt_horizon: bool = False,
+) -> Image.Image:
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    sc = spec.scale_min
+    f_big = load_font(FONT_SANS_BOLD, max(20, round(24 * sc)))
+    f_sub = load_font(FONT_MONO_BOLD, max(10, round(11 * sc)))
+    f_tag = load_font(FONT_MONO_BOLD, max(9, round(10 * sc)))
+
+    img = draw_dither_bg(spec.w, spec.h, p["bg"], p["bg2"], p["dot"]).convert("RGBA")
+    ar, ag, ab = h2rgb(halo_hex)
+    cd = ImageDraw.Draw(img, "RGBA")
+    m_off = round(24 * sc)
+    b_len = round(18 * sc)
+    for x, y, dx, dy in (
+        (m_off, m_off, b_len, b_len),
+        (spec.w - m_off, m_off, -b_len, b_len),
+        (m_off, spec.h - m_off, b_len, -b_len),
+        (spec.w - m_off, spec.h - m_off, -b_len, -b_len),
+    ):
+        cd.line([(x, y), (x + dx, y)], fill=(ar, ag, ab, 155), width=2)
+        cd.line([(x, y), (x, y + dy)], fill=(ar, ag, ab, 155), width=2)
+
+    card_w = min(spec.w - round(84 * sc), round(472 * sc))
+    card_h = min(spec.h - round(64 * sc), round(396 * sc))
+    cx = spec.w // 2
+    x0 = cx - card_w // 2
+    y0 = (spec.h - card_h) // 2
+
+    draw_retro_box(
+        img,
+        x0,
+        y0,
+        card_w,
+        card_h,
+        h2rgba(p["panel"]),
+        h2rgba(p["border"]),
+        h2rgba(p["hi"], 180 if is_dark else 230),
+        p["sh"],
+        r=max(12, round(14 * sc)),
+        shadow_off=max(3, round(4 * sc)),
+    )
+
+    pad = round(16 * sc)
+    hdr_h = round(32 * sc)
+    stage_top = y0 + pad + hdr_h + round(12 * sc)
+    stage_h = round(card_h * 0.415)
+    stage_bot = stage_top + stage_h
+
+    rgb = img.convert("RGB")
+    d = ImageDraw.Draw(rgb, "RGBA")
+    # Unified monolithic header bar (matches Explore / Collection cards 1-to-1!)
+    hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+    hdr_fg = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
+    stripe_col = h2rgba(bar_fill_hex)
+    stripe_w = max(4, round(5 * sc))
+    d.rounded_rectangle([x0 + pad, y0 + pad, x0 + card_w - pad, y0 + pad + hdr_h], radius=6, fill=hdr_bg)
+    d.rounded_rectangle([x0 + pad, y0 + pad, x0 + pad + stripe_w, y0 + pad + hdr_h], radius=3, fill=stripe_col)
+    d.text((cx, y0 + pad + hdr_h // 2), header_label, font=f_sub, fill=hdr_fg, anchor="mm")
+
+    d.rounded_rectangle(
+        [x0 + pad, stage_top, x0 + card_w - pad, stage_bot],
+        radius=9,
+        fill=h2rgba(p["recess"]),
+        outline=p["recess_line"],
+        width=2,
+    )
+    scy = stage_top + stage_h // 2
+    halo_r = int(stage_h * 0.42)
+    for rad in range(halo_r, 10, -max(8, halo_r // 8)):
+        al = int((1.0 - rad / (halo_r + 6)) * (22 if is_dark else 10))
+        d.ellipse([cx - rad, scy - rad, cx + rad, scy + rad], fill=(ar, ag, ab, al))
+
+    if draw_bios_rings:
+        # Cleanly contained inside the recessed bay (max radius 0.42 * stage_h < 0.50 * stage_h!)
+        for rr in (int(stage_h * 0.34), int(stage_h * 0.42)):
+            d.arc([cx - rr, scy - rr, cx + rr, scy + rr], start=20, end=155, fill=(ar, ag, ab, 95), width=2)
+            d.arc([cx - rr, scy - rr, cx + rr, scy + rr], start=200, end=335, fill=(ar, ag, ab, 95), width=2)
+
+    rgb = draw_soft_contact_shadow(
+        rgb,
+        cx,
+        stage_bot - round(16 * sc),
+        int(card_w * 0.14),
+        max(5, round(6 * sc)),
+        (0, 0, 0, 120) if is_dark else (92, 76, 56, 40),
+        blur_radius=5.5 * sc,
+    )
+    comp = rgb.convert("RGBA")
+    hero = Image.open(hero_path).convert("RGBA")
+    paste_fitted_bbox(comp, hero, cx, scy - round(4 * sc), int((card_w - 2 * pad) * 0.56), int(stage_h * 0.80))
+
+    out = comp.convert("RGB")
+    d = ImageDraw.Draw(out, "RGBA")
+    ink = h2rgba(p["ink"])
+    muted = h2rgba(p["muted"])
+    sub_col = h2rgba(sub_accent_hex)
+    bar_rgb = h2rgb(bar_fill_hex)
+
+    d.text((cx, stage_bot + round(36 * sc)), headline, font=f_big, fill=ink, anchor="mm")
+    d.text((cx, stage_bot + round(66 * sc)), subline, font=f_sub, fill=sub_col, anchor="mm")
+
+    rail_y = stage_bot + round(90 * sc)
+    if draw_battery_bar:
+        bw_tot = round(140 * sc)
+        bh_tot = round(32 * sc)
+        bx = cx - bw_tot // 2
+        d.rounded_rectangle([bx, rail_y, bx + bw_tot, rail_y + bh_tot], radius=7, fill=h2rgba(p["recess"]), outline=h2rgba(p["border"]), width=2)
+        d.rounded_rectangle([bx + bw_tot + 2, rail_y + bh_tot // 4, bx + bw_tot + 9, rail_y + 3 * bh_tot // 4], radius=3, fill=h2rgba(p["border"]))
+        seg_w = max(10, round(18 * sc))
+        gap = max(4, round(6 * sc))
+        for si in range(5):
+            sx = bx + 10 + si * (seg_w + gap)
+            if sx + seg_w <= bx + bw_tot - 8:
+                d.rounded_rectangle([sx, rail_y + 6, sx + seg_w, rail_y + bh_tot - 6], radius=3, fill=(*bar_rgb, 240))
+    else:
+        rw_tot = round(card_w * 0.59)
+        rh_tot = max(12, round(14 * sc))
+        rx = cx - rw_tot // 2
+        d.rounded_rectangle([rx, rail_y, rx + rw_tot, rail_y + rh_tot], radius=4, fill=h2rgba(p["recess"]), outline=h2rgba(p["border"]), width=2)
+        step = max(14, round(18 * sc))
+        sw = max(8, round(12 * sc))
+        for si in range(bar_segments):
+            sx = rx + 6 + si * step
+            if sx + sw <= rx + rw_tot - 6:
+                d.rounded_rectangle([sx, rail_y + 4, sx + sw, rail_y + rh_tot - 4], radius=2, fill=(*bar_rgb, 255))
+
+    d.text((cx, y0 + card_h - round(24 * sc)), f"NEORETRO  •  MUOS  •  {spec.w}x{spec.h}", font=f_tag, fill=muted, anchor="mm")
+    return out
+
+
+def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> Image.Image:
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    sc = spec.scale_min
+    f_big = load_font(FONT_SANS_BOLD, max(22, round(28 * sc)))
+    f_sub = load_font(FONT_MONO_BOLD, max(11, round(12 * sc)))
+    f_tag = load_font(FONT_MONO_BOLD, max(9, round(10 * sc)))
+    cx = spec.w // 2
+
+    if kind == "bootlogo":
+        img = draw_dither_bg(spec.w, spec.h, p["bg"], p["bg2"], p["dot"]).convert("RGB")
+        d = ImageDraw.Draw(img, "RGBA")
+        acc = h2rgba(p["accent"])
+        ar, ag, ab = h2rgb(p["accent"])
+        ink = h2rgba(p["ink"])
+        muted = h2rgba(p["muted"])
+        cy_em = int(spec.h * 0.39)
+        halo_r = int(min(spec.w, spec.h) * 0.34)
+        for rad in range(halo_r, 15, -max(12, halo_r // 10)):
+            al = int((1.0 - rad / (halo_r + 6)) * (34 if is_dark else 18))
+            d.ellipse([cx - rad, cy_em - rad, cx + rad, cy_em + rad], fill=(ar, ag, ab, al))
+        m_off = round(26 * sc)
+        b_len = round(20 * sc)
+        for x, y, dx, dy in (
+            (m_off, m_off, b_len, b_len),
+            (spec.w - m_off, m_off, -b_len, b_len),
+            (m_off, spec.h - m_off, b_len, -b_len),
+            (spec.w - m_off, spec.h - m_off, -b_len, -b_len),
+        ):
+            d.line([(x, y), (x + dx, y)], fill=(ar, ag, ab, 170), width=2)
+            d.line([(x, y), (x, y + dy)], fill=(ar, ag, ab, 170), width=2)
+
+        d.text((cx, round(spec.h * 0.085)), "NEORETRO STUDIO  •  MUOS", font=f_tag, fill=muted, anchor="mm")
+        hero = Image.open(DEVICES_DIR / "neoretro_emblem.png").convert("RGBA")
+        hb = hero.getbbox()
+        if hb:
+            hero = hero.crop(hb)
+        iw, ih = hero.size
+        fsc = min(spec.w * 0.38 / iw, spec.h * 0.42 / ih)
+        nw, nh = max(1, int(round(iw * fsc))), max(1, int(round(ih * fsc)))
+        hx0, hy0 = cx - nw // 2, cy_em - nh // 2
+        img = draw_soft_contact_shadow(
+            img, cx, hy0 + nh + round(3 * sc), int(nw * 0.40), max(6, round(8 * sc)),
+            (0, 0, 0, 125) if is_dark else (92, 76, 56, 42),
+            blur_radius=7.0 * sc,
+        )
+        img_rgba = img.convert("RGBA")
+        img_rgba.alpha_composite(hero.resize((nw, nh), Image.Resampling.LANCZOS), (hx0, hy0))
+        img = img_rgba.convert("RGB")
+        d = ImageDraw.Draw(img, "RGBA")
+        d.text((cx, int(spec.h * 0.675)), "NEORETRO", font=f_big, fill=ink, anchor="mm")
+        d.text((cx, int(spec.h * 0.742)), "MUOS 2606.0 ANDROMEDA", font=f_sub, fill=acc, anchor="mm")
+
+        rw = round(248 * sc)
+        rh = max(12, round(14 * sc))
+        rx = cx - rw // 2
+        ry = int(spec.h * 0.805)
+        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=4, fill=h2rgba(p["recess"]), outline=h2rgba(p["border"]), width=2)
+        step = max(11, round(14 * sc))
+        sw = max(7, round(9 * sc))
+        for si in range(13):
+            sx = rx + 6 + si * step
+            if sx + sw <= rx + rw - 6:
+                d.rounded_rectangle([sx, ry + 4, sx + sw, ry + rh - 4], radius=2, fill=acc)
+        d.text((cx, int(spec.h * 0.88)), f"BOOTING FRONTEND  •  {spec.w}x{spec.h} {spec.aspect_label}", font=f_tag, fill=muted, anchor="mm")
+        return img
+
+    if kind == "charge":
+        return _render_splash_card(
+            pal_name, spec,
+            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_label="BATTERY CHARGING  •  5V USB",
+            hero_path=DEVICES_DIR / "neoretro_emblem.png",
+            headline="CHARGING BATTERY",
+            subline="INITIALIZING CHARGE MONITOR...",
+            sub_accent_hex=p["accent2"],
+            bar_fill_hex=p["accent2"],
+            halo_hex=p["accent2"],
+            draw_battery_bar=True,
+        )
+
+    if kind == "reboot":
+        return _render_splash_card(
+            pal_name, spec,
+            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_label="SYSTEM CONTROL  •  WARM RESTART",
+            hero_path=ICONS_DIR / "icon_reboot.png",
+            headline="SYSTEM REBOOT",
+            subline="SYNCING FILESYSTEMS  •  RELOADING MUOS",
+            sub_accent_hex=p["accent2"],
+            bar_fill_hex=p["accent2"],
+            bar_segments=11,
+            halo_hex=p["accent2"],
+            draw_bios_rings=False,
+        )
+
+    if kind == "shutdown":
+        return _render_splash_card(
+            pal_name, spec,
+            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_label="POWER MANAGEMENT  •  SAFE SHUTDOWN",
+            hero_path=ICONS_DIR / "icon_shutdown.png",
+            headline="SAFE SHUTDOWN",
+            subline="UNMOUNTING STORAGE  •  FLUSHING CACHE",
+            sub_accent_hex=p["accent"],
+            bar_fill_hex=p["accent"],
+            bar_segments=15,
+            halo_hex=p["accent"],
+            draw_crt_horizon=False,
+        )
+
+    if kind == "load":
+        return _render_splash_card(
+            pal_name, spec,
+            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_label="NEORETRO  •  CARTRIDGE LOADER",
+            hero_path=ICONS_DIR / "icon_explore.png",
+            headline="NOW LOADING...",
+            subline="MOUNTING CORE  •  PREPARING DISPLAY",
+            sub_accent_hex=p["accent"],
+            bar_fill_hex=p["accent"],
+            bar_segments=13,
+            halo_hex=p["accent"],
+        )
+
+    if kind in ("reset", "warn"):
+        is_warn = kind == "warn"
+        img = Image.new("RGB", (spec.w, spec.h), (16, 9, 18))
+        d = ImageDraw.Draw(img, "RGBA")
+        hb = max(20, round(24 * sc))
+        for y_bar in (0, spec.h - hb):
+            d.rectangle([0, y_bar, spec.w, y_bar + hb], fill=(24, 12, 18, 255))
+            for hx in range(-40, spec.w + 40, round(36 * sc)):
+                w1 = round(18 * sc)
+                sk = round(14 * sc)
+                d.polygon([(hx, y_bar), (hx + w1, y_bar), (hx + w1 - sk, y_bar + hb), (hx - sk, y_bar + hb)], fill=(245, 158, 11, 225))
+        cy_i = int(spec.h * 0.355)
+        hr = round(130 * sc)
+        for rad in range(hr, 15, -max(12, hr // 8)):
+            al = int((1.0 - rad / (hr + 6)) * 46)
+            d.ellipse([cx - rad, cy_i - rad, cx + rad, cy_i + rad], fill=(220, 38, 38, al))
+        tri_w = round(62 * sc)
+        tri_h = round(54 * sc)
+        d.polygon([(cx, cy_i - tri_h), (cx + tri_w, cy_i + tri_h), (cx - tri_w, cy_i + tri_h)], fill=(220, 38, 38, 230), outline=(251, 191, 36, 255), width=4)
+        d.rounded_rectangle([cx - round(6 * sc), cy_i - round(24 * sc), cx + round(6 * sc), cy_i + round(14 * sc)], radius=4, fill=(255, 250, 235, 255))
+        d.ellipse([cx - round(7 * sc), cy_i + round(22 * sc), cx + round(7 * sc), cy_i + round(36 * sc)], fill=(255, 250, 235, 255))
+        title = "SYSTEM RECOVERY" if is_warn else "EMERGENCY RESET"
+        sub1 = "INITIALIZING ENVIRONMENT  •  PLEASE WAIT" if is_warn else "RECOVERY MODE  •  RESTORING SAFE STATE"
+        sub2 = "DO NOT POWER OFF OR REMOVE STORAGE"
+        d.text((cx, int(spec.h * 0.56)), title, font=f_big, fill=(255, 245, 235, 255), anchor="mm")
+        d.text((cx, int(spec.h * 0.64)), sub1, font=f_sub, fill=(251, 191, 36, 255), anchor="mm")
+        bw_box = min(spec.w - 40, round(400 * sc))
+        by_box = int(spec.h * 0.72)
+        d.rounded_rectangle([cx - bw_box // 2, by_box, cx + bw_box // 2, by_box + round(40 * sc)], radius=8, fill=(38, 14, 24, 240), outline=(239, 68, 68, 220), width=2)
+        d.text((cx, by_box + round(20 * sc)), sub2, font=f_sub, fill=(254, 202, 202, 255), anchor="mm")
+        d.text((cx, int(spec.h * 0.87)), f"NEORETRO  •  MUOS  •  {spec.w}x{spec.h}", font=f_tag, fill=(148, 163, 184, 210), anchor="mm")
+        return img
+
+    # Kiosk Mode Locked Splash
+    return _render_splash_card(
+        pal_name, spec,
+        header_bg_hex="1F786E",
+        header_label="KIOSK PROTECTION  •  SAFE PLAY MODE",
+        hero_path=ICONS_DIR / "icon_config.png",
+        headline="KIOSK MODE",
+        subline="CONFIGURATION & SYSTEM TOOLS LOCKED",
+        sub_accent_hex="56D4CA" if is_dark else "26756A",
+        bar_fill_hex="56D4CA" if is_dark else "26756A",
+        bar_segments=10,
+        halo_hex=p["accent2"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Audio (Warm FM-Marimba UI SFX + Calm NeoRetro Studio BGM)
+# ---------------------------------------------------------------------------
+def write_wav_tone(path: Path, notes: list[tuple[float, float, float]], sr: int = 22050) -> None:
+    samples: list[int] = []
+    for freq, dur, amp in notes:
+        n = int(sr * dur)
+        for i in range(n):
+            t = i / sr
+            att = min(1.0, t / 0.0025)
+            dec = math.exp(-t * (10.5 / max(0.02, dur)))
+            env = att * dec
+            v = (
+                0.72 * math.sin(2.0 * math.pi * freq * t)
+                + 0.22 * math.sin(2.0 * math.pi * freq * 2.0 * t)
+                + 0.06 * math.sin(2.0 * math.pi * freq * 3.0 * t)
+            )
+            samples.append(int(max(-32767, min(32767, v * env * amp * 32767))))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+
+
+def write_bgm_ogg(out_ogg: Path) -> None:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return
+    sr = 22050
+    chords = [
+        [261.63, 329.63, 392.00, 493.88],
+        [220.00, 261.63, 329.63, 392.00],
+        [174.61, 220.00, 261.63, 329.63],
+        [196.00, 246.94, 293.66, 392.00],
+    ]
+    dur_chord = 3.5
+    total_s = dur_chord * len(chords)
+    n_tot = int(sr * total_s)
+    buf = bytearray(n_tot * 2)
+    for i in range(n_tot):
+        t = i / sr
+        c_idx = int(t // dur_chord) % len(chords)
+        lt = t % dur_chord
+        ch = chords[c_idx]
+        env = math.sin(min(1.0, lt / 0.65) * math.pi / 2.0) * math.sin(min(1.0, (dur_chord - lt) / 0.65) * math.pi / 2.0)
+        pad = sum(math.sin(2.0 * math.pi * f * t) for f in ch) * 0.055 * env
+        arp_i = int(lt / 0.4375) % len(ch)
+        arp_t = lt % 0.4375
+        arp_env = min(1.0, arp_t / 0.008) * math.exp(-arp_t * 7.5)
+        arp = math.sin(2.0 * math.pi * (ch[arp_i] * 2.0) * t) * 0.036 * arp_env
+        s = int(max(-32767, min(32767, (pad + arp) * 32767)))
+        struct.pack_into("<h", buf, i * 2, s)
+    out_ogg.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        wav_p = Path(td) / "bgm.wav"
+        with wave.open(str(wav_p), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(bytes(buf))
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(wav_p), "-c:a", "libvorbis", "-q:a", "3", str(out_ogg)], check=True)
+
+
+# ---------------------------------------------------------------------------
+# Module Wallpapers (Dual-Vitrine with Built-In Right Frame + Fullwidth + Charge)
+# ---------------------------------------------------------------------------
+def render_dual_vitrine_wall(pal_name: str, base_bg: Image.Image, spec: ResolutionSpec) -> Image.Image:
+    """Dual-vitrine wallpaper with EXACT mirror symmetry AND built-in right card frame!
+
+    Standard Scrappy/Skraper raw boxart lands cleanly inside the right framed stage,
+    while full NeoRetro Vitrine/Collection cards overlap right_box 1-to-1 seamlessly.
+    """
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    img = base_bg.copy()
+    lx0, ly0, lx1, ly1 = spec.left_box
+    rx0, ry0, rx1, ry1 = spec.right_box
+
+    # Left list container (3-layer NeoRetro chassis)
+    draw_retro_box(
+        img,
+        x=lx0, y=ly0, w=lx1 - lx0, h=ly1 - ly0,
+        fill=h2rgba(p["recess"], 242),
+        border=h2rgba(p["border"]),
+        hi=h2rgba(p["hi"], 175 if is_dark else 230),
+        sh=p["sh"],
+        r=spec.card_radius,
+        shadow_off=spec.shadow_off,
+    )
+
+    # Right universal vitrine container (EXACT same 3-layer chassis + subtle recessed stage!)
+    draw_retro_box(
+        img,
+        x=rx0, y=ry0, w=rx1 - rx0, h=ry1 - ry0,
+        fill=h2rgba(p["panel"], 244),
+        border=h2rgba(p["border"]),
+        hi=h2rgba(p["hi"], 175 if is_dark else 230),
+        sh=p["sh"],
+        r=spec.card_radius,
+        shadow_off=spec.shadow_off,
+    )
+    cm = spec.card_metrics()
+    ov = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov, "RGBA")
+    pad = cm["pad"]
+    d.rounded_rectangle(
+        [rx0 + pad, ry0 + pad, rx1 - pad, ry1 - pad],
+        radius=cm["stage_r"],
+        fill=h2rgba(p["recess"], 175 if is_dark else 195),
+        outline=p["recess_line"],
+        width=1,
+    )
+    # Subtle corner ticks inside the universal right showcase bay
+    tc = h2rgba(p["accent"], 90 if is_dark else 100)
+    tk = max(8, round(10 * spec.scale_min))
+    for cx_k, cy_k, dx, dy in (
+        (rx0 + pad + 8, ry0 + pad + 8, tk, tk),
+        (rx1 - pad - 8, ry0 + pad + 8, -tk, tk),
+        (rx0 + pad + 8, ry1 - pad - 8, tk, -tk),
+        (rx1 - pad - 8, ry1 - pad - 8, -tk, -tk),
+    ):
+        d.line([(cx_k, cy_k), (cx_k + dx, cy_k)], fill=tc, width=2)
+        d.line([(cx_k, cy_k), (cx_k, cy_k + dy)], fill=tc, width=2)
+
+    out = Image.alpha_composite(img, ov)
+    return draw_wall_chrome_dividers(out, pal_name, spec)
+
+
+def render_fullwidth_vitrine_wall(pal_name: str, base_bg: Image.Image, spec: ResolutionSpec, kind: str = "default") -> Image.Image:
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    img = base_bg.copy()
+    draw_retro_box(
+        img,
+        x=spec.stage_x0,
+        y=spec.stage_y0,
+        w=spec.stage_w - 1,
+        h=spec.stage_h - 1,
+        fill=h2rgba(p["recess"], 244),
+        border=h2rgba(p["border"]),
+        hi=h2rgba(p["hi"], 175 if is_dark else 230),
+        sh=p["sh"],
+        r=spec.card_radius,
+        shadow_off=spec.shadow_off,
+    )
+    if kind in ("muxconfig", "muxapp", "muxinfo"):
+        ov = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(ov, "RGBA")
+        col = h2rgba(p["accent"] if kind == "muxconfig" else (p["accent2"] if kind == "muxinfo" else p["gold"]), 18 if is_dark else 15)
+        sc = spec.scale_min
+        if kind == "muxconfig":
+            cx, cy = spec.stage_x1 - round(54 * sc), spec.stage_y1 - round(42 * sc)
+            for r in (round(42 * sc), round(70 * sc), round(98 * sc)):
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=col, width=2)
+        elif kind == "muxapp":
+            st = round(28 * sc)
+            for gx in range(spec.stage_x1 - round(154 * sc), spec.stage_x1 - 12, st):
+                for gy in range(spec.stage_y1 - round(128 * sc), spec.stage_y1 - 12, st):
+                    d.rounded_rectangle([gx, gy, gx + round(16 * sc), gy + round(16 * sc)], radius=3, outline=col, width=1)
+        elif kind == "muxinfo":
+            pts = []
+            bx0 = spec.stage_x1 - round(190 * sc)
+            by = spec.stage_y1 - round(48 * sc)
+            for dx in range(0, round(176 * sc), 5):
+                dy = int(math.sin(dx * 0.08) * 14 * sc)
+                pts.append((bx0 + dx, by + dy))
+            if len(pts) > 1:
+                d.line(pts, fill=col, width=2)
+        img = Image.alpha_composite(img, ov)
+    return draw_wall_chrome_dividers(img, pal_name, spec)
+
+
+def render_module_wall(pal_name: str, kind: str, base_bg: Image.Image, spec: ResolutionSpec) -> Image.Image:
+    if kind in ("muxconfig", "muxapp", "muxinfo"):
+        return render_fullwidth_vitrine_wall(pal_name, base_bg, spec, kind=kind)
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    sc = spec.scale_min
+    img = base_bg.copy()
+    cx = spec.w // 2
+
+    if kind == "muxcharge":
+        # Unified 472x396 card geometry + corner brackets matching charge / reboot / shutdown 1-to-1!
+        f_sub = load_font(FONT_MONO_BOLD, max(10, round(11 * sc)))
+        f_tag = load_font(FONT_MONO_BOLD, max(9, round(10 * sc)))
+        ar, ag, ab = h2rgb(p["accent2"])
+        m_off = round(24 * sc)
+        b_len = round(18 * sc)
+        cd = ImageDraw.Draw(img, "RGBA")
+        for x, y, dx, dy in (
+            (m_off, m_off, b_len, b_len),
+            (spec.w - m_off, m_off, -b_len, b_len),
+            (m_off, spec.h - m_off, b_len, -b_len),
+            (spec.w - m_off, spec.h - m_off, -b_len, -b_len),
+        ):
+            cd.line([(x, y), (x + dx, y)], fill=(ar, ag, ab, 155), width=2)
+            cd.line([(x, y), (x, y + dy)], fill=(ar, ag, ab, 155), width=2)
+
+        cw = min(spec.w - round(84 * sc), round(472 * sc))
+        ch = min(spec.h - round(64 * sc), round(396 * sc))
+        x0 = cx - cw // 2
+        y0 = (spec.h - ch) // 2
+        draw_retro_box(
+            img, x=x0, y=y0, w=cw, h=ch,
+            fill=h2rgba(p["panel"], 255), border=h2rgba(p["border"]),
+            hi=h2rgba(p["hi"], 180 if is_dark else 230), sh=p["sh"],
+            r=max(12, round(14 * sc)), shadow_off=max(3, round(4 * sc)),
+        )
+        rgb = img.convert("RGB")
+        rd = ImageDraw.Draw(rgb, "RGBA")
+        pad = round(16 * sc)
+        hdr_h = round(32 * sc)
+        hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+        hdr_fg = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
+        stripe_w = max(4, round(5 * sc))
+        rd.rounded_rectangle([x0 + pad, y0 + pad, x0 + cw - pad, y0 + pad + hdr_h], radius=6, fill=hdr_bg)
+        rd.rounded_rectangle([x0 + pad, y0 + pad, x0 + pad + stripe_w, y0 + pad + hdr_h], radius=3, fill=(ar, ag, ab, 255))
+        rd.text((cx, y0 + pad + hdr_h // 2), "BATTERY MONITOR  •  CHARGING", font=f_sub, fill=hdr_fg, anchor="mm")
+
+        # Recessed bay framing muOS CHARGER_Y_POS text cleanly on every resolution
+        bay_top = y0 + pad + hdr_h + round(12 * sc)
+        bay_bot = max(spec.charger_y_pos + round(44 * sc), bay_top + round(88 * sc))
+        rd.rounded_rectangle([x0 + pad, bay_top, x0 + cw - pad, bay_bot], radius=9, fill=h2rgba(p["recess"], 255), outline=p["recess_line"], width=2)
+
+        # Clean lower hero showcase — NO hard circle, only soft Gaussian contact shadow beneath device!
+        cy_art = (bay_bot + (y0 + ch - round(34 * sc))) // 2 - round(4 * sc)
+        rgb = draw_soft_contact_shadow(
+            rgb, cx, cy_art + round(56 * sc), round(68 * sc), max(5, round(6 * sc)),
+            (0, 0, 0, 115) if is_dark else (92, 76, 56, 38),
+            blur_radius=6.0 * sc,
+        )
+        comp = rgb.convert("RGBA")
+        hero = Image.open(DEVICES_DIR / "neoretro_emblem.png").convert("RGBA")
+        paste_fitted_bbox(comp, hero, cx, cy_art, round(176 * sc), round(120 * sc))
+        out = comp.convert("RGB")
+        ImageDraw.Draw(out, "RGBA").text(
+            (cx, y0 + ch - round(24 * sc)), f"NEORETRO  •  MUOS  •  {spec.w}x{spec.h}", font=f_tag, fill=h2rgba(p["muted"]), anchor="mm"
+        )
+        return out
+
+    # muxmessage
+    mw = min(spec.w - round(64 * sc), round(528 * sc))
+    mh = min(spec.h - round(120 * sc), round(220 * sc))
+    draw_retro_box(
+        img, x=cx - mw // 2, y=(spec.h - mh) // 2, w=mw, h=mh,
+        fill=h2rgba(p["panel"], 248), border=h2rgba(p["accent"]),
+        hi=h2rgba(p["hi"], 170), sh=p["sh"], r=max(10, round(12 * sc)), shadow_off=max(3, round(4 * sc)),
+    )
+    return draw_wall_chrome_dividers(img, pal_name, spec).convert("RGB")
+
+
+def render_none_box(pal_name: str, spec: ResolutionSpec, explore_icon: Image.Image) -> Image.Image:
+    """Right-vitrine fallback card matching `spec.right_box` seamlessly for unscraped ROMs."""
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    cm = spec.card_metrics()
+    rx0, ry0, rx1, ry1 = spec.right_box
+    cw, ch = rx1 - rx0 + 1, ry1 - ry0 + 1
+    sc = spec.scale_min
+
+    nb = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+    # Do NOT draw a second outer drop shadow — dual-vitrine wallpaper already renders 1x right shadow!
+
+    card_bg = h2rgb(p["panel"])
+    card_bd = h2rgb(p["border"])
+    hdr_bg = (45, 38, 76) if is_dark else (229, 218, 198)
+    hdr_fg = (246, 241, 230) if is_dark else (36, 29, 46)
+    stage_bg = h2rgb(p["recess"])
+    stage_bd = (65, 56, 107) if is_dark else (201, 186, 159)
+    pill_bg = h2rgb(p["panel2"])
+    pill_fg = h2rgb(p["muted"])
+    title_fg = h2rgb(p["ink"])
+    sub_fg = h2rgb(p["muted"])
+    ar, ag, ab = h2rgb(p["accent"])
+
+    pad = cm["pad"]
+    hdr_h = cm["hdr_bar"][3] - cm["hdr_bar"][1]
+    st_top = cm["stage"][1] - ry0
+    st_bot = cm["stage"][3] - ry0
+    sw = cw - 2 * pad
+    sh = st_bot - st_top
+
+    card_rgb = Image.new("RGB", (cw, ch), card_bg)
+    cd = ImageDraw.Draw(card_rgb, "RGBA")
+    cd.rounded_rectangle([pad, pad, cw - 1 - pad, pad + hdr_h], radius=cm["hdr_bar_r"], fill=(*hdr_bg, 255))
+    cd.rounded_rectangle([pad, pad, pad + max(4, round(4 * sc)), pad + hdr_h], radius=3, fill=(ar, ag, ab, 255))
+    cd.text((cw // 2, pad + hdr_h // 2), "ARCHIVE CARTRIDGE", font=load_font(FONT_MONO_BOLD, cm["font_hdr"]), fill=(*hdr_fg, 255), anchor="mm")
+
+    stage_rgb = Image.new("RGB", (sw, sh), stage_bg)
+    sd = ImageDraw.Draw(stage_rgb, "RGBA")
+    hr = int(min(sw, sh) * 0.38)
+    scy = int(sh * 0.44)
+    for rad in range(hr, 10, -max(10, hr // 7)):
+        al = int((1.0 - rad / (hr + 6)) * (22 if is_dark else 13))
+        sd.ellipse([sw // 2 - rad, scy - rad, sw // 2 + rad, scy + rad], fill=(ar, ag, ab, al))
+    stage_rgb = draw_soft_contact_shadow(
+        stage_rgb, sw // 2, int(sh * 0.67), round(40 * sc), max(5, round(6 * sc)),
+        (0, 0, 0, 120) if is_dark else (92, 76, 56, 38),
+        blur_radius=5.0 * sc,
+    )
+    stage_rgba = stage_rgb.convert("RGBA")
+    icon_sz = int(min(sw, sh) * 0.42)
+    paste_fitted_bbox(stage_rgba, explore_icon, sw // 2, scy, icon_sz, icon_sz)
+    sd2 = ImageDraw.Draw(stage_rgba, "RGBA")
+    pw = round(140 * sc)
+    ph = round(24 * sc)
+    py = int(sh * 0.78)
+    sd2.rounded_rectangle([sw // 2 - pw // 2, py, sw // 2 + pw // 2, py + ph], radius=ph // 2, fill=(*pill_bg, 255), outline=(*stage_bd, 210), width=1)
+    sd2.text((sw // 2, py + ph // 2), "STANDARD EDITION", font=load_font(FONT_MONO_BOLD, cm["font_badge"]), fill=(*pill_fg, 255), anchor="mm")
+    sd2.rounded_rectangle([0, 0, sw - 1, sh - 1], radius=cm["stage_r"], outline=(*stage_bd, 255), width=2)
+    smask = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(smask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=cm["stage_r"], fill=255)
+    stage_rgba.putalpha(smask)
+
+    card_rgba = card_rgb.convert("RGBA")
+    card_rgba.alpha_composite(stage_rgba, (pad, st_top))
+    card_rgb = card_rgba.convert("RGB")
+    cd = ImageDraw.Draw(card_rgb, "RGBA")
+    cd.text((cw // 2, st_bot + round(24 * spec.scale_y)), "Press [A] to Launch", font=load_font(FONT_SANS_BOLD, cm["font_title"]), fill=(*title_fg, 255), anchor="mm")
+    cd.text((cw // 2, st_bot + round(48 * spec.scale_y)), "Cover Art Pending", font=load_font(FONT_MONO_BOLD, cm["font_mono"]), fill=(*sub_fg, 255), anchor="mm")
+    cd.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=spec.card_radius, outline=(*card_bd, 255), width=2)
+
+    card_out = card_rgb.convert("RGBA")
+    cmask = Image.new("L", (cw, ch), 0)
+    ImageDraw.Draw(cmask).rounded_rectangle([0, 0, cw - 1, ch - 1], radius=spec.card_radius, fill=255)
+    card_out.putalpha(cmask)
+    nb.alpha_composite(card_out, (rx0, ry0))
+    return nb
+
+
+# ---------------------------------------------------------------------------
+# Realistic Preview Renders (preview.0 / preview.1 per Resolution)
+# ---------------------------------------------------------------------------
+def render_full_preview(
+    pal_name: str,
+    kind: str,
+    spec: ResolutionSpec,
+    muxlaunch_wall: Image.Image,
+    explore_overlay: Image.Image,
+    dual_wall: Image.Image,
+    icons_cache: dict[str, Image.Image],
+) -> Image.Image:
+    p = PALETTES[pal_name]
+    is_dark = p["mode"] == "dark"
+    sc = spec.scale_min
+    f_hdr = load_font(FONT_SANS_BOLD, spec.font_header)
+    f_lbl = load_font(FONT_SANS_BOLD, max(12, spec.font_grid))
+    f_list = load_font(FONT_SANS_BOLD, max(12, round(spec.font_list * 0.85)))
+    f_sub = load_font(FONT_MONO_BOLD, max(10, round(11 * sc)))
+    f_foot = load_font(FONT_SANS_SEMI, spec.font_footer)
+
+    if kind == "main":
+        img = Image.alpha_composite(muxlaunch_wall.convert("RGBA"), explore_overlay)
+        d = ImageDraw.Draw(img, "RGBA")
+        short_names = {
+            "explore": "Content", "collection": "Collection", "history": "History", "apps": "Apps",
+            "info": "Info", "config": "Config", "reboot": "Reboot", "shutdown": "Shutdown",
+        }
+        for idx, it in enumerate(LAUNCH_ITEMS):
+            col_i, row_i = idx % 4, idx // 4
+            cx0, cy0, cx1, cy1 = spec.grid_cell_rect(col_i, row_i)
+            # Inset 2px inside outer casing to mirror exact LVGL rendering
+            ix0, iy0, ix1, iy1 = cx0 + 2, cy0 + 2, cx1 - 2, cy1 - 2
+            foc = idx == 0
+            bg = h2rgba(p["cell_foc_bg"]) if foc else h2rgba(p["cell_def_bg"], 242)
+            bd = h2rgba(p["cell_foc_bdr"]) if foc else h2rgba(p["cell_def_bdr"], 220)
+            tx = h2rgba(p["cell_foc_fg"]) if foc else h2rgba(p["cell_def_fg"], 240)
+            d.rounded_rectangle([ix0, iy0, ix1, iy1], radius=max(6, spec.grid_radius - 2), fill=bg, outline=bd, width=2)
+            ic_cy = iy0 + int((iy1 - iy0) * 0.38)
+            paste_fitted(img, icons_cache[it["id"]], (ix0 + ix1) // 2, ic_cy, spec.grid_icon_px, spec.grid_icon_px)
+            d = ImageDraw.Draw(img, "RGBA")
+            d.text(((ix0 + ix1) // 2, iy1 - max(13, round(15 * sc))), short_names[it["id"]], font=f_lbl, fill=tx, anchor="mm")
+        title_txt = "Main Menu"
+    else:
+        img = dual_wall.convert("RGBA")
+        d = ImageDraw.Draw(img, "RGBA")
+        sample_rows = [
+            "Game Boy Advance", "Game Boy", "Super Famicom", "Mega Drive",
+            "Famicom", "PlayStation", "Game Boy Color", "PortMaster",
+            "Dreamcast", "Nintendo DS", "Arcade",
+        ][: spec.list_item_count]
+        lx0, ly0, lx1, ly1 = spec.left_box
+        pad_in = spec.list_pad_inner
+        row_h = (ly1 - ly0 - 2 * pad_in) // len(sample_rows)
+        for idx, name in enumerate(sample_rows):
+            ry0 = ly0 + pad_in + idx * row_h
+            foc = idx == 0
+            fill = h2rgba(p["list_foc_bg"]) if foc else h2rgba(p["panel"], 235)
+            ink = h2rgba(p["list_foc_fg"]) if foc else h2rgba(p["ink"], 245)
+            d.rounded_rectangle([lx0 + pad_in, ry0, lx1 - pad_in, ry0 + row_h - 3], radius=6, fill=fill)
+            if foc:
+                d.rounded_rectangle([lx0 + pad_in, ry0, lx0 + pad_in + max(4, round(4 * sc)), ry0 + row_h - 3], radius=3, fill=h2rgba(p["accent"]))
+            d.text((lx0 + pad_in + round(12 * sc), ry0 + (row_h - 3) // 2), name, font=f_list, fill=ink, anchor="lm")
+
+        # Right GBA Vitrine card — unified monolithic palette (zero color zoo!)
+        cm = spec.card_metrics()
+        rx0, ry0, rx1, ry1 = spec.right_box
+        draw_retro_box(
+            img,
+            x=rx0, y=ry0, w=rx1 - rx0, h=ry1 - ry0,
+            fill=h2rgba(p["panel"], 255),
+            border=h2rgba(p["border"]),
+            hi=h2rgba(p["hi"], 175 if is_dark else 230),
+            sh=p["sh"],
+            r=spec.card_radius,
+            shadow_off=0,
+        )
+        d = ImageDraw.Draw(img, "RGBA")
+        hdr_bar = cm["folder_hdr_bar"]
+        f_st = cm["folder_stage"]
+        hdr_fill = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+        hdr_ink = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
+        st_outline = h2rgba("41386B") if is_dark else h2rgba("C9BA9F")
+        stripe_w = max(4, round(4 * sc))
+        d.rounded_rectangle(hdr_bar, radius=cm["folder_hdr_r"], fill=hdr_fill)
+        d.rounded_rectangle([hdr_bar[0], hdr_bar[1], hdr_bar[0] + stripe_w, hdr_bar[3]], radius=3, fill=h2rgba(p["accent"]))
+        d.text((hdr_bar[0] + stripe_w + round(9 * sc), (hdr_bar[1] + hdr_bar[3]) // 2), "GAME BOY ADVANCE", font=load_font(FONT_MONO_BOLD, cm["font_hdr"]), fill=hdr_ink, anchor="lm")
+        d.rounded_rectangle(f_st, radius=cm["stage_r"], fill=h2rgba(p["recess"]), outline=st_outline, width=2)
+        gba_im = Image.open(CONSOLES_DIR / "console_gba.png").convert("RGBA")
+        paste_fitted_bbox(
+            img, gba_im, (f_st[0] + f_st[2]) // 2, (f_st[1] + f_st[3]) // 2,
+            int((f_st[2] - f_st[0]) * 0.84), int((f_st[3] - f_st[1]) * 0.82),
+        )
+        d = ImageDraw.Draw(img, "RGBA")
+        tx = cm["text_x"]
+        sy1 = f_st[3]
+        f_m = load_font(FONT_MONO_BOLD, cm["font_mono"])
+        f_s = load_font(FONT_MONO_BOLD, cm["font_sub"])
+        d.text((tx, sy1 + round(12 * spec.scale_y)), "AGB-001  •  NINTENDO  •  2001", font=f_s, fill=h2rgba(p["accent"]))
+        d.text((tx, sy1 + round(34 * spec.scale_y)), "CPU: 32-bit ARM7TDMI @ 16.8 MHz", font=f_m, fill=h2rgba(p["ink"]))
+        d.text((tx, sy1 + round(54 * spec.scale_y)), "VID: 240x160 3:2 TFT • 32K Colors", font=f_m, fill=h2rgba(p["muted"]))
+        d.text((tx, sy1 + round(74 * spec.scale_y)), "SND: Dual 8-bit DAC + GB Stereo", font=f_m, fill=h2rgba(p["muted"]))
+        title_txt = "Explore"
+
+    # Top Header & Bottom Footer aligned to exact spec.margin vertical!
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rectangle([0, 0, spec.w, spec.hdr_h], fill=h2rgba(p["hdr_bg"]))
+    d.text((spec.margin, spec.hdr_h // 2), "09:42 PM", font=f_foot, fill=h2rgba(p["hdr_ink"], 240), anchor="lm")
+    d.text((spec.w // 2, spec.hdr_h // 2), title_txt, font=f_hdr, fill=h2rgba(p["hdr_ink"]), anchor="mm")
+    d.text((spec.w - 1 - spec.margin, spec.hdr_h // 2), "84%", font=f_foot, fill=h2rgba(p["bat_norm"]), anchor="rm")
+
+    fy0 = spec.y_ftr_div + 1
+    fcy = fy0 + spec.ftr_h // 2
+    d.rectangle([0, fy0, spec.w, spec.h], fill=h2rgba(p["hdr_bg"]))
+    draw_wall_chrome_dividers(img, pal_name, spec)
+    d = ImageDraw.Draw(img, "RGBA")
+    br = max(9, round(10 * sc))
+    # Flush-left at spec.margin, tight 5px intra-pair, crisp 24px inter-pair!
+    ax = spec.margin + br
+    d.ellipse([ax - br, fcy - br, ax + br, fcy + br], outline=h2rgba(p["nav_a"]), width=2)
+    d.text((ax, fcy), "A", font=f_sub, fill=h2rgba(p["nav_a"]), anchor="mm")
+    d.text((ax + br + 5, fcy), "Open", font=f_foot, fill=h2rgba(p["hdr_ink"]), anchor="lm")
+    if kind != "main":
+        bx = ax + br + 5 + round(44 * sc) + round(22 * sc) + br
+        d.ellipse([bx - br, fcy - br, bx + br, fcy + br], outline=h2rgba(p["nav_b"]), width=2)
+        d.text((bx, fcy), "B", font=f_sub, fill=h2rgba(p["nav_b"]), anchor="mm")
+        d.text((bx + br + 5, fcy), "Back", font=f_foot, fill=h2rgba(p["hdr_ink"]), anchor="lm")
+    return img.convert("RGB")
+
+
+# ---------------------------------------------------------------------------
+# Scheme INI & RGB Writers (Root Global + Per-Resolution Overrides)
+# ---------------------------------------------------------------------------
+def write_global_ini(pal_name: str, out_path: Path) -> None:
+    p = PALETTES[pal_name]
+    s = SPECS["640x480"]
+    txt = f"""[background]
+BACKGROUND = {p['bg']}
+BACKGROUND_ALPHA = 255
+BACKGROUND_GRADIENT_COLOR = {p['bg2']}
+BACKGROUND_GRADIENT_START = 0
+BACKGROUND_GRADIENT_STOP = 255
+BACKGROUND_GRADIENT_DIRECTION = 1
+BACKGROUND_GRADIENT_DITHER = 1
+BACKGROUND_GRADIENT_BLUR = 0
+
+[font]
+FONT_LIST_SIZE = {s.font_list}
+FONT_HEADER_SIZE = {s.font_header}
+FONT_FOOTER_SIZE = {s.font_footer}
+FONT_PANEL_SIZE = {s.font_panel}
+FONT_LIST_PAD_TOP = 0
+FONT_LIST_PAD_BOTTOM = 0
+FONT_LIST_PAD_LEFT = 10
+FONT_LIST_PAD_RIGHT = 6
+FONT_HEADER_ICON_PAD_TOP = 0
+FONT_HEADER_ICON_PAD_BOTTOM = 0
+FONT_HEADER_TEXT_PAD_TOP = 0
+FONT_HEADER_TEXT_PAD_BOTTOM = 0
+FONT_FOOTER_ICON_PAD_TOP = 0
+FONT_FOOTER_ICON_PAD_BOTTOM = 0
+FONT_FOOTER_TEXT_PAD_TOP = 0
+FONT_FOOTER_TEXT_PAD_BOTTOM = 0
+
+[header]
+HEADER_HEIGHT = {s.hdr_h}
+HEADER_BACKGROUND = {p['hdr_bg']}
+HEADER_BACKGROUND_ALPHA = 255
+HEADER_TEXT = {p['hdr_ink']}
+HEADER_TEXT_ALPHA = 255
+HEADER_TEXT_ALIGN = 2
+PADDING_LEFT = {s.margin}
+PADDING_RIGHT = {s.margin}
+
+[footer]
+FOOTER_HEIGHT = {s.ftr_h}
+FOOTER_BACKGROUND = {p['hdr_bg']}
+FOOTER_BACKGROUND_ALPHA = 255
+FOOTER_TEXT = {p['hdr_ink']}
+FOOTER_TEXT_ALPHA = 240
+
+[status]
+ALIGN = 1
+PADDING_LEFT = {s.margin}
+PADDING_RIGHT = {s.status_pad_right}
+
+[date]
+DATETIME_TEXT = {p['hdr_ink']}
+DATETIME_ALPHA = 240
+DATETIME_ALIGN = 1
+PADDING_LEFT = {s.date_pad_left}
+PADDING_RIGHT = {s.margin}
+
+[battery]
+BATTERY_NORMAL = {p['bat_norm']}
+BATTERY_NORMAL_ALPHA = 255
+BATTERY_ACTIVE = {p['bat_act']}
+BATTERY_ACTIVE_ALPHA = 255
+BATTERY_LOW = {p['bat_low']}
+BATTERY_LOW_ALPHA = 255
+
+[network]
+NETWORK_NORMAL = {p['net_norm']}
+NETWORK_NORMAL_ALPHA = 235
+NETWORK_ACTIVE = {p['net_act']}
+NETWORK_ACTIVE_ALPHA = 255
+
+[bluetooth]
+BLUETOOTH_NORMAL = {p['bt_norm']}
+BLUETOOTH_NORMAL_ALPHA = 235
+BLUETOOTH_ACTIVE = {p['bt_act']}
+BLUETOOTH_ACTIVE_ALPHA = 255
+
+[navigation]
+ALIGNMENT = 0
+SPACING = {s.nav_spacing}
+NAV_LR_GLYPH = {p['nav_x']}
+NAV_LR_GLYPH_ALPHA = 255
+NAV_LR_GLYPH_RECOLOUR_ALPHA = 255
+NAV_LR_TEXT = {p['hdr_ink']}
+NAV_LR_TEXT_ALPHA = 255
+NAV_UD_GLYPH = {p['nav_x']}
+NAV_UD_GLYPH_ALPHA = 255
+NAV_UD_GLYPH_RECOLOUR_ALPHA = 255
+NAV_UD_TEXT = {p['hdr_ink']}
+NAV_UD_TEXT_ALPHA = 255
+NAV_A_GLYPH = {p['nav_a']}
+NAV_A_GLYPH_ALPHA = 255
+NAV_A_GLYPH_RECOLOUR_ALPHA = 255
+NAV_A_TEXT = {p['hdr_ink']}
+NAV_A_TEXT_ALPHA = 255
+NAV_B_GLYPH = {p['nav_b']}
+NAV_B_GLYPH_ALPHA = 255
+NAV_B_GLYPH_RECOLOUR_ALPHA = 255
+NAV_B_TEXT = {p['hdr_ink']}
+NAV_B_TEXT_ALPHA = 255
+NAV_C_GLYPH = {p['nav_x']}
+NAV_C_GLYPH_ALPHA = 255
+NAV_C_GLYPH_RECOLOUR_ALPHA = 255
+NAV_C_TEXT = {p['hdr_ink']}
+NAV_C_TEXT_ALPHA = 255
+NAV_X_GLYPH = {p['nav_x']}
+NAV_X_GLYPH_ALPHA = 255
+NAV_X_GLYPH_RECOLOUR_ALPHA = 255
+NAV_X_TEXT = {p['hdr_ink']}
+NAV_X_TEXT_ALPHA = 255
+NAV_Y_GLYPH = {p['nav_y']}
+NAV_Y_GLYPH_ALPHA = 255
+NAV_Y_GLYPH_RECOLOUR_ALPHA = 255
+NAV_Y_TEXT = {p['hdr_ink']}
+NAV_Y_TEXT_ALPHA = 255
+NAV_Z_GLYPH = {p['nav_y']}
+NAV_Z_GLYPH_ALPHA = 255
+NAV_Z_GLYPH_RECOLOUR_ALPHA = 255
+NAV_Z_TEXT = {p['hdr_ink']}
+NAV_Z_TEXT_ALPHA = 255
+NAV_MENU_GLYPH = {p['nav_menu']}
+NAV_MENU_GLYPH_ALPHA = 255
+NAV_MENU_GLYPH_RECOLOUR_ALPHA = 255
+NAV_MENU_TEXT = {p['hdr_ink']}
+NAV_MENU_TEXT_ALPHA = 255
+
+[list]
+LIST_DEFAULT_BACKGROUND = {p['panel']}
+LIST_DEFAULT_BACKGROUND_ALPHA = 235
+LIST_DEFAULT_RADIUS = 6
+LIST_DEFAULT_TEXT = {p['ink']}
+LIST_DEFAULT_TEXT_ALPHA = 245
+LIST_DEFAULT_GLYPH_PAD_LEFT = 4
+LIST_DEFAULT_GLYPH_PAD_RIGHT = 4
+LIST_DEFAULT_GLYPH_ALPHA = 255
+LIST_DEFAULT_GLYPH_RECOLOUR = {p['ink']}
+LIST_DEFAULT_GLYPH_RECOLOUR_ALPHA = 255
+LIST_DEFAULT_LABEL_LONG_MODE = 1
+LIST_DEFAULT_INDICATOR = {p['panel2']}
+LIST_DEFAULT_INDICATOR_ALPHA = 0
+LIST_DISABLED_TEXT = {p['muted']}
+LIST_DISABLED_TEXT_ALPHA = 180
+LIST_FOCUS_BACKGROUND = {p['list_foc_bg']}
+LIST_FOCUS_BACKGROUND_ALPHA = 255
+LIST_FOCUS_TEXT = {p['list_foc_fg']}
+LIST_FOCUS_TEXT_ALPHA = 255
+LIST_FOCUS_GLYPH_ALPHA = 255
+LIST_FOCUS_GLYPH_RECOLOUR = {p['list_foc_fg']}
+LIST_FOCUS_GLYPH_RECOLOUR_ALPHA = 255
+LIST_FOCUS_INDICATOR = {p['accent']}
+LIST_FOCUS_INDICATOR_ALPHA = 255
+LIST_DEFAULT_SHADOW_COLOUR = 000000
+LIST_DEFAULT_SHADOW_ALPHA = 0
+LIST_DEFAULT_SHADOW_X_OFFSET = 0
+LIST_DEFAULT_SHADOW_Y_OFFSET = 0
+LIST_FOCUS_SHADOW_COLOUR = 000000
+LIST_FOCUS_SHADOW_ALPHA = 0
+LIST_FOCUS_SHADOW_X_OFFSET = 0
+LIST_FOCUS_SHADOW_Y_OFFSET = 0
+
+[help]
+HELP_BACKGROUND = {p['panel']}
+HELP_BACKGROUND_ALPHA = 250
+HELP_BORDER = {p['accent']}
+HELP_BORDER_ALPHA = 220
+HELP_TITLE = {p['accent']}
+HELP_CONTENT = {p['ink']}
+HELP_RADIUS = 10
+
+[dialogue]
+DIALOGUE_BACKGROUND = {p['panel']}
+DIALOGUE_BACKGROUND_ALPHA = 250
+DIALOGUE_BORDER = {p['accent']}
+DIALOGUE_BORDER_ALPHA = 220
+DIALOGUE_TITLE = {p['accent']}
+DIALOGUE_CONTENT = {p['ink']}
+DIALOGUE_OPTION = {p['panel2']}
+DIALOGUE_DIM_ALPHA = 190
+DIALOGUE_SELECTION = {p['accent']}
+DIALOGUE_SELECTION_ALPHA = 255
+DIALOGUE_RADIUS_MAIN = 10
+DIALOGUE_RADIUS_BUTTON = 6
+
+[keyboard]
+OSK_BACKGROUND = {p['panel']}
+OSK_BACKGROUND_ALPHA = 252
+OSK_BORDER = {p['accent']}
+OSK_BORDER_ALPHA = 220
+OSK_RADIUS = 10
+OSK_TEXT = {p['ink']}
+OSK_TEXT_ALPHA = 255
+OSK_TEXT_FOCUS = {p['list_foc_fg']}
+OSK_TEXT_FOCUS_ALPHA = 255
+OSK_ITEM_BACKGROUND = {p['panel2']}
+OSK_ITEM_BACKGROUND_ALPHA = 240
+OSK_ITEM_BACKGROUND_FOCUS = {p['list_foc_bg']}
+OSK_ITEM_BACKGROUND_FOCUS_ALPHA = 255
+OSK_ITEM_BORDER = {p['border']}
+OSK_ITEM_BORDER_ALPHA = 210
+OSK_ITEM_BORDER_FOCUS = {p['accent']}
+OSK_ITEM_BORDER_FOCUS_ALPHA = 255
+OSK_ITEM_RADIUS = 6
+
+[bar]
+BAR_BACKGROUND = {p['hdr_bg']}
+BAR_BACKGROUND_ALPHA = 248
+BAR_BORDER = {p['accent']}
+BAR_BORDER_ALPHA = 220
+BAR_PROGRESS_BACKGROUND = {p['bar_track']}
+BAR_PROGRESS_BACKGROUND_ALPHA = 255
+BAR_PROGRESS_ACTIVE_BACKGROUND = {p['accent']}
+BAR_PROGRESS_ACTIVE_BACKGROUND_ALPHA = 255
+BAR_ICON = {p['hdr_ink']}
+BAR_ICON_ALPHA = 255
+BAR_RADIUS = 10
+BAR_PROGRESS_RADIUS = 6
+BAR_PANEL_WIDTH = 360
+BAR_PANEL_HEIGHT = 44
+BAR_PROGRESS_WIDTH = 280
+BAR_PROGRESS_HEIGHT = 12
+BAR_Y_POS = 48
+
+[roll]
+ROLL_TEXT = {p['muted']}
+ROLL_TEXT_ALPHA = 230
+ROLL_BACKGROUND = {p['recess']}
+ROLL_BACKGROUND_ALPHA = 240
+ROLL_RADIUS = 8
+ROLL_SELECT_TEXT = {p['list_foc_fg']}
+ROLL_SELECT_TEXT_ALPHA = 255
+ROLL_SELECT_BACKGROUND = {p['list_foc_bg']}
+ROLL_SELECT_BACKGROUND_ALPHA = 255
+ROLL_SELECT_RADIUS = 6
+ROLL_BORDER_COLOUR = {p['accent']}
+ROLL_BORDER_ALPHA = 220
+ROLL_BORDER_RADIUS = 8
+
+[notification]
+MSG_BACKGROUND = {p['hdr_bg']}
+MSG_BACKGROUND_ALPHA = 248
+MSG_BORDER = {p['accent']}
+MSG_BORDER_ALPHA = 220
+MSG_TEXT = {p['hdr_ink']}
+MSG_TEXT_ALPHA = 255
+MSG_RADIUS = 8
+
+[counter]
+COUNTER_ENABLED = 0
+COUNTER_ALIGNMENT = 2
+COUNTER_PADDING_AROUND = 6
+COUNTER_PADDING_SIDE = 10
+COUNTER_PADDING_TOP = 10
+COUNTER_BORDER_COLOUR = {p['accent']}
+COUNTER_BORDER_ALPHA = 0
+COUNTER_BORDER_WIDTH = 0
+COUNTER_RADIUS = 6
+COUNTER_BACKGROUND = {p['panel']}
+COUNTER_BACKGROUND_ALPHA = 0
+COUNTER_TEXT = {p['ink']}
+COUNTER_TEXT_ALPHA = 0
+COUNTER_TEXT_FADE_TIME = 12
+COUNTER_TEXT_SEPARATOR = /
+
+[charging]
+CHARGER_BACKGROUND = {p['bg']}
+CHARGER_BACKGROUND_ALPHA = 0
+CHARGER_TEXT = {p['ink']}
+CHARGER_TEXT_ALPHA = 255
+CHARGER_Y_POS = {s.charger_y_pos}
+
+[verbose]
+VERBOSE_BOOT_BACKGROUND = {p['bg']}
+VERBOSE_BOOT_BACKGROUND_ALPHA = 240
+VERBOSE_BOOT_TEXT = {p['ink']}
+VERBOSE_BOOT_TEXT_ALPHA = 255
+VERBOSE_BOOT_Y_POS = {s.verbose_y_pos}
+
+[image_list]
+IMAGE_LIST_RADIUS = 8
+IMAGE_LIST_RECOLOUR = 000000
+IMAGE_LIST_RECOLOUR_ALPHA = 0
+IMAGE_PREVIEW_RADIUS = 8
+IMAGE_PREVIEW_RECOLOUR = 000000
+IMAGE_PREVIEW_RECOLOUR_ALPHA = 0
+
+[misc]
+STATIC_ALIGNMENT = 2
+CONTENT_ITEM_COUNT = {s.full_item_count}
+CONTENT_SIZE_TO_CONTENT = 0
+CONTENT_ALIGNMENT = 0
+CONTENT_PADDING_LEFT = {s.content_pad_left}
+CONTENT_PADDING_TOP = {s.content_pad_top}
+CONTENT_WIDTH = {s.full_content_w}
+CONTENT_HEIGHT = {s.content_h}
+ANIMATED_BACKGROUND = 0
+RANDOM_BACKGROUND = 0
+IMAGE_OVERLAY = 0
+NAVIGATION_TYPE = 0
+"""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(txt, encoding="utf-8")
+
+
+def write_res_schemes(pal_name: str, spec: ResolutionSpec, sch_dir: Path) -> None:
+    p = PALETTES[pal_name]
+    sch_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Per-resolution default.ini (sets exact fonts, header/footer heights, alignments, charger Y, content area)
+    (sch_dir / "default.ini").write_text(
+        f"""[font]
+FONT_LIST_SIZE = {spec.font_list}
+FONT_HEADER_SIZE = {spec.font_header}
+FONT_FOOTER_SIZE = {spec.font_footer}
+FONT_PANEL_SIZE = {spec.font_panel}
+
+[header]
+HEADER_HEIGHT = {spec.hdr_h}
+PADDING_LEFT = {spec.margin}
+PADDING_RIGHT = {spec.margin}
+
+[footer]
+FOOTER_HEIGHT = {spec.ftr_h}
+
+[status]
+PADDING_LEFT = {spec.margin}
+PADDING_RIGHT = {spec.status_pad_right}
+
+[date]
+PADDING_LEFT = {spec.date_pad_left}
+PADDING_RIGHT = {spec.margin}
+
+[navigation]
+ALIGNMENT = 0
+SPACING = {spec.nav_spacing}
+
+[charging]
+CHARGER_Y_POS = {spec.charger_y_pos}
+
+[verbose]
+VERBOSE_BOOT_Y_POS = {spec.verbose_y_pos}
+
+[misc]
+CONTENT_ITEM_COUNT = {spec.full_item_count}
+CONTENT_PADDING_LEFT = {spec.content_pad_left}
+CONTENT_PADDING_TOP = {spec.content_pad_top}
+CONTENT_WIDTH = {spec.full_content_w}
+CONTENT_HEIGHT = {spec.content_h}
+""",
+        encoding="utf-8",
+    )
+
+    # 2. muxlaunch.ini (inset 2px inside outer 3-layer grid wall casing!)
+    cell_w_in = spec.cell_w - 4
+    cell_h_in = spec.cell_h - 4
+    cell_r_in = max(6, spec.grid_radius - 2)
+    img_pad_top = max(6, round(8 * spec.scale_y))
+    txt_pad_bot = max(6, round(7 * spec.scale_y))
+    (sch_dir / "muxlaunch.ini").write_text(
+        f"""[background]
+BACKGROUND_ALPHA = 0
+BACKGROUND_GRADIENT_DIRECTION = 1
+
+[font]
+FONT_LIST_SIZE = {spec.font_grid}
+
+[misc]
+STATIC_ALIGNMENT = 2
+
+[grid]
+NAVIGATION_TYPE = 2
+LOCATION_X = {spec.grid_loc_x}
+LOCATION_Y = {spec.grid_loc_y}
+ALIGNMENT_X_OFFSET = 0
+ALIGNMENT_Y_OFFSET = 0
+COLUMN_COUNT = 4
+ROW_COUNT = 2
+COLUMN_WIDTH = {spec.col_pitch}
+ROW_HEIGHT = {spec.row_pitch}
+COLUMN_PADDING = 0
+ROW_PADDING = 0
+CELL_COLUMN_ALIGN = 1
+CELL_ROW_ALIGN = 1
+CELL_WIDTH = {cell_w_in}
+CELL_HEIGHT = {cell_h_in}
+CELL_RADIUS = {cell_r_in}
+CELL_BORDER_WIDTH = 2
+CELL_SHADOW_WIDTH = 0
+CELL_SHADOW_X_OFFSET = 0
+CELL_SHADOW_Y_OFFSET = 0
+CELL_IMAGE_PADDING_TOP = {img_pad_top}
+CELL_TEXT_PADDING_BOTTOM = {txt_pad_bot}
+CELL_TEXT_PADDING_SIDE = 4
+CELL_DEFAULT_BACKGROUND = {p['cell_def_bg']}
+CELL_DEFAULT_BACKGROUND_ALPHA = 242
+CELL_DEFAULT_BORDER = {p['cell_def_bdr']}
+CELL_DEFAULT_BORDER_ALPHA = 220
+CELL_DEFAULT_TEXT = {p['cell_def_fg']}
+CELL_DEFAULT_TEXT_ALPHA = 245
+CELL_DEFAULT_IMAGE_ALPHA = 255
+CELL_DEFAULT_IMAGE_RECOLOUR = {p['cell_def_fg']}
+CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
+CELL_FOCUS_BACKGROUND = {p['cell_foc_bg']}
+CELL_FOCUS_BACKGROUND_ALPHA = 255
+CELL_FOCUS_BORDER = {p['cell_foc_bdr']}
+CELL_FOCUS_BORDER_ALPHA = 255
+CELL_FOCUS_TEXT = {p['cell_foc_fg']}
+CELL_FOCUS_TEXT_ALPHA = 255
+CELL_FOCUS_IMAGE_ALPHA = 255
+CELL_FOCUS_IMAGE_RECOLOUR = {p['cell_foc_fg']}
+CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
+CURRENT_ITEM_LABEL_BACKGROUND_ALPHA = 0
+CURRENT_ITEM_LABEL_TEXT_ALPHA = 0
+CURRENT_ITEM_LABEL_BORDER_ALPHA = 0
+""",
+        encoding="utf-8",
+    )
+
+    # 3. Dual-vitrine content screens (Explore, Collection, History, Activity, Start)
+    dual_txt = f"""[misc]
+CONTENT_ITEM_COUNT = {spec.list_item_count}
+CONTENT_PADDING_LEFT = {spec.content_pad_left}
+CONTENT_PADDING_TOP = {spec.content_pad_top}
+CONTENT_WIDTH = {spec.dual_content_w}
+CONTENT_HEIGHT = {spec.content_h}
+
+[image_list]
+IMAGE_LIST_ALPHA = 255
+IMAGE_LIST_RADIUS = 0
+IMAGE_LIST_PAD_LEFT = 0
+IMAGE_LIST_PAD_TOP = 0
+IMAGE_LIST_RECOLOUR = 000000
+IMAGE_LIST_RECOLOUR_ALPHA = 0
+
+[grid]
+COLUMN_COUNT = 0
+ROW_COUNT = 0
+CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
+CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
+"""
+    for scr in ("muxplore", "muxcollect", "muxhistory", "muxactivity", "muxstart"):
+        (sch_dir / f"{scr}.ini").write_text(dual_txt, encoding="utf-8")
+
+    # 4. Theme Picker / Theme Downloader
+    rx0 = spec.right_box[0]
+    picker_txt = f"""[image_list]
+IMAGE_LIST_PAD_LEFT = {rx0 + 6}
+IMAGE_LIST_RADIUS = {spec.card_radius}
+
+[misc]
+CONTENT_ITEM_COUNT = {spec.list_item_count}
+CONTENT_PADDING_LEFT = {spec.content_pad_left}
+CONTENT_PADDING_TOP = {spec.content_pad_top}
+CONTENT_WIDTH = {spec.dual_content_w}
+CONTENT_HEIGHT = {spec.content_h}
+"""
+    for scr in ("muxpicker", "muxthemedown"):
+        (sch_dir / f"{scr}.ini").write_text(picker_txt, encoding="utf-8")
+
+
+def write_alternate_ini(pal_name: str, out_path: Path) -> None:
+    p = PALETTES[pal_name]
+    txt = f"""[background]
+BACKGROUND = {p['bg']}
+BACKGROUND_GRADIENT_COLOR = {p['bg2']}
+
+[header]
+HEADER_BACKGROUND = {p['hdr_bg']}
+HEADER_TEXT = {p['hdr_ink']}
+
+[footer]
+FOOTER_BACKGROUND = {p['hdr_bg']}
+FOOTER_TEXT = {p['hdr_ink']}
+
+[date]
+DATETIME_TEXT = {p['hdr_ink']}
+
+[battery]
+BATTERY_NORMAL = {p['bat_norm']}
+BATTERY_ACTIVE = {p['bat_act']}
+BATTERY_LOW = {p['bat_low']}
+
+[network]
+NETWORK_NORMAL = {p['net_norm']}
+NETWORK_ACTIVE = {p['net_act']}
+
+[bluetooth]
+BLUETOOTH_NORMAL = {p['bt_norm']}
+BLUETOOTH_ACTIVE = {p['bt_act']}
+
+[list]
+LIST_DEFAULT_BACKGROUND = {p['panel']}
+LIST_DEFAULT_TEXT = {p['ink']}
+LIST_DEFAULT_GLYPH_RECOLOUR = {p['ink']}
+LIST_DEFAULT_GLYPH_RECOLOUR_ALPHA = 255
+LIST_DISABLED_TEXT = {p['muted']}
+LIST_FOCUS_BACKGROUND = {p['list_foc_bg']}
+LIST_FOCUS_TEXT = {p['list_foc_fg']}
+LIST_FOCUS_GLYPH_RECOLOUR = {p['list_foc_fg']}
+LIST_FOCUS_GLYPH_RECOLOUR_ALPHA = 255
+LIST_FOCUS_INDICATOR = {p['accent']}
+LIST_FOCUS_INDICATOR_ALPHA = 255
+
+[grid]
+CELL_DEFAULT_BACKGROUND = {p['cell_def_bg']}
+CELL_DEFAULT_BORDER = {p['cell_def_bdr']}
+CELL_DEFAULT_TEXT = {p['cell_def_fg']}
+CELL_FOCUS_BACKGROUND = {p['cell_foc_bg']}
+CELL_FOCUS_BORDER = {p['cell_foc_bdr']}
+CELL_FOCUS_TEXT = {p['cell_foc_fg']}
+CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
+CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
+
+[navigation]
+NAV_LR_GLYPH = {p['nav_x']}
+NAV_UD_GLYPH = {p['nav_x']}
+NAV_A_GLYPH = {p['nav_a']}
+NAV_B_GLYPH = {p['nav_b']}
+NAV_C_GLYPH = {p['nav_x']}
+NAV_X_GLYPH = {p['nav_x']}
+NAV_Y_GLYPH = {p['nav_y']}
+NAV_Z_GLYPH = {p['nav_y']}
+NAV_MENU_GLYPH = {p['nav_menu']}
+
+[help]
+HELP_BORDER = {p['accent']}
+HELP_TITLE = {p['accent']}
+
+[dialogue]
+DIALOGUE_BORDER = {p['accent']}
+DIALOGUE_TITLE = {p['accent']}
+DIALOGUE_SELECTION = {p['accent']}
+
+[keyboard]
+OSK_BORDER = {p['accent']}
+OSK_TEXT_FOCUS = {p['list_foc_fg']}
+OSK_ITEM_BACKGROUND_FOCUS = {p['list_foc_bg']}
+OSK_ITEM_BORDER_FOCUS = {p['accent']}
+
+[bar]
+BAR_BACKGROUND = {p['hdr_bg']}
+BAR_BORDER = {p['accent']}
+BAR_PROGRESS_BACKGROUND = {p['bar_track']}
+BAR_PROGRESS_ACTIVE_BACKGROUND = {p['accent']}
+BAR_ICON = {p['hdr_ink']}
+
+[roll]
+ROLL_SELECT_TEXT = {p['list_foc_fg']}
+ROLL_SELECT_BACKGROUND = {p['list_foc_bg']}
+ROLL_BORDER_COLOUR = {p['accent']}
+
+[notification]
+MSG_BACKGROUND = {p['hdr_bg']}
+MSG_BORDER = {p['accent']}
+MSG_TEXT = {p['hdr_ink']}
+"""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(txt, encoding="utf-8")
+
+
+def write_native_rgb_dir(pal_name: str, rgb_dir: Path) -> None:
+    p = PALETTES[pal_name]
+    lr, lg, lb = p["rgb_left"]
+    rr, rg, rb = p["rgb_right"]
+    rgb_dir.mkdir(parents=True, exist_ok=True)
+    (rgb_dir / "mode").write_text("1", encoding="utf-8")
+    (rgb_dir / "bright").write_text(str(p["rgb_bri"]), encoding="utf-8")
+    (rgb_dir / "colour_l").write_text(f"{lr:02X}{lg:02X}{lb:02X}", encoding="utf-8")
+    (rgb_dir / "colour_r").write_text(f"{rr:02X}{rg:02X}{rb:02X}", encoding="utf-8")
+
+
+def write_rgbconf(pal_name: str, out_path: Path) -> None:
+    p = PALETTES[pal_name]
+    lr, lg, lb = p["rgb_left"]
+    rr, rg, rb = p["rgb_right"]
+    bri = p["rgb_bri"]
+    script = (
+        "#!/bin/sh\n\n"
+        ". /opt/muos/script/var/config.sh\n\n"
+        "[ \"$(GET_VAR \"device\" \"led/rgb\")\" -eq 0 ] && return 0\n"
+        f"\"$MUOS_RGB_BIN\" -b AUTO 1 {bri} {rr} {rg} {rb} {lr} {lg} {lb}\n"
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(script, encoding="utf-8")
+    out_path.chmod(out_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    write_native_rgb_dir(pal_name, out_path.parent)
+
+
+def write_transition_jsons(pal_name: str, alt_dir: Path) -> None:
+    p = PALETTES[pal_name]
+    specs = {
+        "bootlogo": {"background_colour": p["bg"], "background_gradient_colour": p["bg2"], "png_recolour": "FFFFFF", "png_recolour_alpha": 0},
+        "charge": {"background_colour": p["bg"], "background_gradient_colour": p["bg2"], "png_recolour": "FFFFFF", "png_recolour_alpha": 0},
+        "reboot": {"background_colour": p["bg"], "background_gradient_colour": p["bg2"], "png_recolour": "FFFFFF", "png_recolour_alpha": 0},
+        "shutdown": {"background_colour": p["bg"], "background_gradient_colour": p["bg2"], "png_recolour": "FFFFFF", "png_recolour_alpha": 0},
+        "reset": {"background_colour": "100912", "background_gradient_colour": "1A0A14", "png_recolour": "FFFFFF", "png_recolour_alpha": 0},
+        "load": {"background_colour": p["bg"], "background_gradient_colour": p["bg2"], "png_recolour": "FFFFFF", "png_recolour_alpha": 0},
+    }
+    for kind, obj in specs.items():
+        (alt_dir / f"{pal_name}_{kind}.json").write_text(json.dumps(obj, indent=2) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Build Resolution Tree & Full Theme Directory
+# ---------------------------------------------------------------------------
+def build_resolution_tree(
+    target_dir: Path,
+    default_pal: str,
+    spec: ResolutionSpec,
+    icons_cache: dict[str, Image.Image],
+    with_mp4: bool = True,
+) -> tuple[Image.Image, Image.Image]:
+    """Render all native schemes, walls, grid icons, splashes, previews & MP4s for `spec`."""
+    res_dir = target_dir / spec.name
+    img_dir = res_dir / "image"
+    wall_dir = img_dir / "wall"
+    static_dir = img_dir / "static/muxlaunch"
+    grid_dir = img_dir / "grid/muxlaunch"
+    sch_dir = res_dir / "scheme"
+    for d in (wall_dir, static_dir, grid_dir, sch_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # Schemes
+    write_res_schemes(default_pal, spec, sch_dir)
+
+    # Grid Icons sized natively to `spec.grid_icon_px`
+    for it in LAUNCH_ITEMS:
+        ic = icons_cache[it["id"]].resize((spec.grid_icon_px, spec.grid_icon_px), Image.Resampling.LANCZOS)
+        ic.save(grid_dir / f"{it['id']}.png", optimize=True)
+
+    # Base dithered backdrop
+    p = PALETTES[default_pal]
+    base_bg = draw_dither_bg(spec.w, spec.h, p["bg"], p["bg2"], p["dot"])
+
+    # Main Menu wall with unified 3-layer outer casings behind all 8 bottom grid cells!
+    grid_overlay = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+    draw_muxlaunch_grid_casings(grid_overlay, default_pal, spec)
+    muxlaunch_wall = draw_wall_chrome_dividers(
+        Image.alpha_composite(base_bg.copy(), grid_overlay), default_pal, spec
+    )
+    save_png_opt(muxlaunch_wall.convert("RGB"), wall_dir / "muxlaunch.png", quantize_opaque=False)
+
+    # Full-width chassis & dual-vitrine walls (24-bit lossless RGB prevents any gradient banding seam!)
+    full_wall = render_fullwidth_vitrine_wall(default_pal, base_bg, spec, kind="default")
+    save_png_opt(full_wall.convert("RGB"), wall_dir / "default.png", quantize_opaque=False)
+
+    dual_wall = render_dual_vitrine_wall(default_pal, base_bg, spec)
+    dual_rgb = dual_wall.convert("RGB")
+    for wname in ("muxplore.png", "muxcollect.png", "muxhistory.png", "muxactivity.png", "muxstart.png", "muxpicker.png", "muxthemedown.png"):
+        save_png_opt(dual_rgb, wall_dir / wname, quantize_opaque=False)
+
+    for mkind in ("muxconfig", "muxapp", "muxinfo", "muxcharge", "muxmessage"):
+        mw = render_module_wall(default_pal, mkind, base_bg, spec)
+        save_png_opt(mw.convert("RGB"), wall_dir / f"{mkind}.png", quantize_opaque=False)
+
+    # Upper muxlaunch showcase overlays (RGBA transparent bottom so muxlaunch.mp4 animates underneath!)
+    explore_overlay = None
+    for idx, it in enumerate(LAUNCH_ITEMS):
+        ov = render_showcase_banner(default_pal, idx, spec, icons_cache, transparent_bg=True)
+        ov.save(static_dir / f"{it['id']}.png", optimize=True)
+        if idx == 0:
+            explore_overlay = ov
+
+    # Full-quality native ambient muxlaunch.mp4 (6s 24fps)
+    if with_mp4 and shutil.which("ffmpeg"):
+        fps = 24
+        total = 6 * fps
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            for fi in range(total):
+                fr = render_ambient_wall_frame(default_pal, fi / total, base_bg, spec, grid_overlay)
+                fr.save(td_p / f"f_{fi:04d}.png")
+            encode_mp4_loop(td_p, wall_dir / "muxlaunch.mp4", fps=fps, crf=23)
+
+    # Full generic Splash Suite (keep full 24-bit RGB for silky banding-free radial halos & gradients!)
+    boot = render_transition_screen(default_pal, "bootlogo", spec)
+    save_png_opt(boot, img_dir / "bootlogo.png", quantize_opaque=False)
+    # bootlogo.bmp is needed on Allwinner H700 4:3/3:2/1:1 boot partitions (keep crisp uncompressed BMP where used)
+    if spec.name in ("640x480", "720x480", "720x720"):
+        boot.save(img_dir / "bootlogo.bmp")
+    for role in ("charge", "reboot", "shutdown", "reset", "load", "kiosk"):
+        save_png_opt(render_transition_screen(default_pal, role, spec), img_dir / f"{role}.png", quantize_opaque=False)
+
+    # Fallback unscraped card
+    render_none_box(default_pal, spec, icons_cache["explore"]).save(img_dir / "none_box.png", optimize=True)
+
+    # Screensaver PNG + native full-quality 16s Console Gallery Reel MP4
+    ss_icon = Image.open(DEVICES_DIR / "neoretro_emblem.png").convert("RGBA")
+    sb = ss_icon.getbbox()
+    if sb:
+        ss_icon = ss_icon.crop(sb)
+    ss_sz = max(128, round(128 * spec.scale_min))
+    ss_canvas = Image.new("RGBA", (ss_sz, ss_sz), (0, 0, 0, 0))
+    paste_fitted(ss_canvas, ss_icon, ss_sz // 2, ss_sz // 2, int(ss_sz * 0.92), int(ss_sz * 0.92))
+    ss_canvas.save(img_dir / "screensaver.png", optimize=True)
+    if with_mp4 and shutil.which("ffmpeg"):
+        render_screensaver_mp4(default_pal, spec, img_dir / "screensaver.mp4")
+
+    # Previews (preview.png, preview.0.png, preview.1.png)
+    prev0 = render_full_preview(default_pal, "main", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache)
+    prev1 = render_full_preview(default_pal, "explore", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache)
+    p0_sm = prev0.resize((spec.preview_w, spec.preview_h), Image.Resampling.LANCZOS)
+    p1_sm = prev1.resize((spec.preview_w, spec.preview_h), Image.Resampling.LANCZOS)
+    save_png_opt(p0_sm, res_dir / "preview.png")
+    save_png_opt(p0_sm, res_dir / "preview.0.png")
+    save_png_opt(p1_sm, res_dir / "preview.1.png")
+
+    print(f"  [{spec.name}] built OK")
+    return prev0, prev1
+
+
+def build_theme_dir(
+    target_dir: Path,
+    default_pal: str,
+    theme_name: str,
+    resolutions: tuple[str, ...] = ALL_RESOLUTIONS,
+    with_mp4: bool = True,
+) -> dict[str, tuple[Image.Image, Image.Image]]:
+    print(f"=== Building {theme_name} ({default_pal}) across {len(resolutions)} res -> {target_dir} ===")
+    if target_dir.exists():
+        shutil.rmtree(target_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    # Metadata & OFL attribution
+    (target_dir / "name.txt").write_text(theme_name + "\n", encoding="utf-8")
+    (target_dir / "version.txt").write_text(THEME_VERSION + "\n", encoding="utf-8")
+    (target_dir / "credits.txt").write_text(
+        f"{theme_name} v{RELEASE_SEMVER} by {AUTHOR_HANDLE} ({REPO_URL})\n"
+        f"Multi-resolution showcase theme for muOS 2606.0 Andromeda+ (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
+        f"Fonts: IBM Plex Sans (IBM Corp.) & JetBrains Mono (JetBrains s.r.o.) under SIL OFL 1.1 (see OFL.txt).\n",
+        encoding="utf-8",
+    )
+    shutil.copy2(FONTS_DIR / "OFL.txt", target_dir / "OFL.txt")
+    (target_dir / ".neoretro.json").write_text(
+        json.dumps(
+            {
+                "brand": "NeoRetro",
+                "name": theme_name,
+                "variant": "dark" if default_pal == "Dark" else "light",
+                "version": RELEASE_SEMVER,
+                "muos_target": THEME_VERSION,
+                "resolutions": list(resolutions),
+                "author": AUTHOR_HANDLE,
+                "repo": REPO_URL,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    # Shared Fonts (root fallback — saves duplicating 400KB across 5 res!)
+    font_root = target_dir / "font"
+    font_root.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(FONT_SANS_SEMI, font_root / "default.ttf")
+    shutil.copy2(FONT_SANS_BOLD, font_root / "muxlaunch.ttf")
+
+    # Shared SVG Glyphs
+    g_count = theme_glyphs.build_all_glyphs(target_dir / "glyph")
+    print(f"  Generated {g_count} monochrome SVG glyphs")
+
+    # Root global scheme + alternates + RGB
+    write_global_ini(default_pal, target_dir / "scheme/global.ini")
+    alt_dir = target_dir / "alternate"
+    alt_dir.mkdir(parents=True, exist_ok=True)
+    palette_family = (
+        ("Dark", "Dark_Cyan", "Dark_Amber")
+        if default_pal == "Dark"
+        else ("Light", "Light_Jade", "Light_Cobalt")
+    )
+    for pal_k in palette_family:
+        write_alternate_ini(pal_k, alt_dir / f"{pal_k}.ini")
+        write_rgbconf(pal_k, alt_dir / "rgb" / pal_k / "rgbconf.sh")
+        write_transition_jsons(pal_k, alt_dir)
+    (target_dir / "active.txt").write_text(default_pal + "\n", encoding="utf-8")
+    write_rgbconf(default_pal, target_dir / "rgb/rgbconf.sh")
+
+    # Load clean menu icons once
+    icons_cache: dict[str, Image.Image] = {}
+    for it in LAUNCH_ITEMS:
+        icons_cache[it["id"]] = Image.open(ICONS_DIR / f"icon_{it['id']}.png").convert("RGBA")
+
+    # Build every requested resolution natively
+    previews: dict[str, tuple[Image.Image, Image.Image]] = {}
+    for rname in resolutions:
+        previews[rname] = build_resolution_tree(target_dir, default_pal, SPECS[rname], icons_cache, with_mp4=with_mp4)
+
+    # Root fallback preview (640x480) & lightweight shared audio
+    anchor = "640x480" if "640x480" in previews else resolutions[0]
+    for fn in ("preview.png", "preview.0.png", "preview.1.png"):
+        shutil.copy2(target_dir / anchor / fn, target_dir / fn)
+
+    snd_dir = target_dir / "sound"
+    write_wav_tone(snd_dir / "navigate.wav", [(740, 0.024, 0.15)])
+    write_wav_tone(snd_dir / "confirm.wav", [(587.3, 0.036, 0.19), (880.0, 0.068, 0.20)])
+    write_wav_tone(snd_dir / "back.wav", [(523.3, 0.036, 0.17), (392.0, 0.058, 0.15)])
+    write_wav_tone(snd_dir / "reboot.wav", [(440.0, 0.06, 0.18), (554.4, 0.06, 0.18), (659.3, 0.10, 0.20)])
+    write_wav_tone(snd_dir / "shutdown.wav", [(523.3, 0.07, 0.18), (392.0, 0.08, 0.16), (261.6, 0.13, 0.15)])
+    write_bgm_ogg(target_dir / "music/neoretro_studio.ogg")
+
+    return previews
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Build NeoRetro Dark & Light multi-resolution muOS themes.")
+    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "build/themes", help="Output parent directory")
+    ap.add_argument("--palette", choices=["both", "Dark", "Light"], default="both")
+    ap.add_argument("--res", default="all", help="Comma-separated resolutions or 'all'")
+    ap.add_argument("--no-mp4", action="store_true", help="Skip MP4 generation for fast iteration")
+    ap.add_argument("--dump-previews", type=Path, default=None, help="Optional dir to dump full-res PNG previews for QA")
+    args = ap.parse_args()
+
+    res_list = ALL_RESOLUTIONS if args.res == "all" else tuple(r.strip() for r in args.res.split(",") if r.strip())
+    for r in res_list:
+        if r not in SPECS:
+            raise SystemExit(f"Unknown resolution '{r}'. Choices: {', '.join(ALL_RESOLUTIONS)}")
+
+    targets = []
+    if args.palette in ("both", "Dark"):
+        targets.append(("Dark", "NeoRetro Dark"))
+    if args.palette in ("both", "Light"):
+        targets.append(("Light", "NeoRetro Light"))
+
+    for pal, tname in targets:
+        previews = build_theme_dir(args.out_dir / tname, pal, tname, resolutions=res_list, with_mp4=not args.no_mp4)
+        if args.dump_previews:
+            args.dump_previews.mkdir(parents=True, exist_ok=True)
+            slug = pal.lower()
+            for rname, (p0, p1) in previews.items():
+                p0.save(args.dump_previews / f"{slug}_{rname}_main.png")
+                p1.save(args.dump_previews / f"{slug}_{rname}_explore.png")
+
+
+if __name__ == "__main__":
+    main()
