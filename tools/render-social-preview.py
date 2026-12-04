@@ -35,7 +35,7 @@ def make_framed_screen(
     label_fg: tuple[int, int, int, int],
     pad_x: int = 24,
     pad_top: int = 16,
-    pad_bot: int = 28,
+    pad_bot: int = 30,
 ) -> Image.Image:
     sc = target_h / screen_im.height
     sw = round(screen_im.width * sc)
@@ -73,13 +73,14 @@ def make_framed_screen(
     scr.putalpha(smask)
     out.alpha_composite(scr, (margin + pad_x, margin + pad_top))
 
-    # Subtle engraved hardware badge below screen
+    # Subtle engraved hardware badge centered inside the visible chin below glass bezel
     d = ImageDraw.Draw(out, "RGBA")
-    d.text((margin + fw // 2, margin + pad_top + sh + (pad_bot // 2) + 2), label, font=load_font(FONT_MONO_BOLD, 12), fill=label_fg, anchor="mm")
+    chin_cy = margin + pad_top + sh + 6 + (pad_bot - 6) // 2
+    d.text((margin + fw // 2, chin_cy), label, font=load_font(FONT_MONO_BOLD, 13), fill=label_fg, anchor="mm")
     return out
 
 
-def render_social_preview(qa_dir: Path, out_path: Path) -> None:
+def render_social_preview(qa_dir: Path, out_path: Path, live_dir: Path | None = None) -> None:
     W, H = 1280, 640
     # Draw split backdrop on RGB first so RGBA dot grid alpha-blends softly instead of overwriting alpha!
     bg_rgb = Image.new("RGB", (W, H), (20, 17, 34))
@@ -104,7 +105,6 @@ def render_social_preview(qa_dir: Path, out_path: Path) -> None:
     d = ImageDraw.Draw(bg, "RGBA")
 
     # Top brand header banner spanning cleanly across top
-    # Left dark side: NEORETRO logo + subtitle
     d.text((54, 42), "NEORETRO", font=load_font(FONT_SANS_BOLD, 54), fill=(246, 241, 230, 255))
     d.text((56, 108), "Dark & Light Theme + Smart Companion", font=load_font(FONT_SANS_SEMI, 20), fill=(195, 186, 224, 255))
     d.text((56, 138), "for muOS 2606.0 Andromeda+", font=load_font(FONT_MONO_BOLD, 15), fill=(226, 121, 150, 255))
@@ -120,38 +120,41 @@ def render_social_preview(qa_dir: Path, out_path: Path) -> None:
         d.rounded_rectangle([px, 46, px + pw, 78], radius=16, fill=(255, 253, 247, 255), outline=(179, 163, 139, 255), width=2)
         d.text((px + pw // 2, 62), ptxt, font=f_pill, fill=(36, 29, 46, 255), anchor="mm")
         px -= 10
-    d.text((W - 54, 108), "5 Native Screens  •  Live Collection Art  •  Device Personalizer", font=load_font(FONT_SANS_SEMI, 17), fill=(82, 72, 92, 255), anchor="ra")
+    d.text((W - 54, 108), "5 Native Resolutions  •  Live Collection Art  •  Device Personalizer", font=load_font(FONT_SANS_SEMI, 17), fill=(82, 72, 92, 255), anchor="ra")
     d.text((W - 54, 138), "github.com/websanya/muos-neoretro", font=load_font(FONT_MONO_BOLD, 14), fill=(168, 75, 66, 255), anchor="ra")
 
-    # Hero Device 1 (Left — Anbernic RG 40XX H 4:3 in NeoRetro Dark)
-    dark_main = Image.open(qa_dir / "dark_640x480_main.png")
+    # Prefer REAL live hardware RG 40XX H captures when provided so the hero matches live hardware 1-to-1!
+    live_dark = (live_dir / "01-dark-live/01_dark_main_menu.png") if live_dir else None
+    live_light = (live_dir / "02-light-live/02_light_explore_systems.png") if live_dir else None
+    use_live = bool(live_dark and live_dark.is_file() and live_light and live_light.is_file())
+
+    dark_main = Image.open(live_dark if use_live else (qa_dir / "dark_640x480_main.png"))
     dev1 = make_framed_screen(
         dark_main,
         target_h=348,
         chassis_fill=(32, 30, 44, 255),
         chassis_border=(74, 68, 102, 255),
         bezel_col=(10, 9, 16, 255),
-        label="NEORETRO DARK  •  4:3 (640×480)",
-        label_fg=(186, 178, 214, 255),
+        label="NEORETRO DARK  •  RG 40XX H (640×480)" if use_live else "NEORETRO DARK  •  4:3 (640×480)",
+        label_fg=(218, 210, 240, 255),
     )
-    bg.alpha_composite(dev1, (36, 174))
+    bg.alpha_composite(dev1, (54, 174))
 
-    # Hero Device 2 (Right — Anbernic RG SP 3:2 in NeoRetro Light)
-    light_exp = Image.open(qa_dir / "light_720x480_explore.png")
+    light_exp = Image.open(live_light if use_live else (qa_dir / "light_720x480_explore.png"))
     dev2 = make_framed_screen(
         light_exp,
         target_h=348,
         chassis_fill=(228, 224, 218, 255),
         chassis_border=(168, 158, 144, 255),
         bezel_col=(24, 22, 28, 255),
-        label="NEORETRO LIGHT  •  3:2 RG SP (720×480)",
-        label_fg=(72, 64, 80, 255),
+        label="NEORETRO LIGHT  •  RG 40XX H (640×480)" if use_live else "NEORETRO LIGHT  •  3:2 RG SP (720×480)",
+        label_fg=(58, 50, 66, 255),
     )
-    bg.alpha_composite(dev2, (W - dev2.width - 36, 174))
+    bg.alpha_composite(dev2, (W - dev2.width - 54, 174))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     bg.convert("RGB").save(out_path, optimize=True)
-    print(f"Rendered Social Preview -> {out_path} ({W}x{H})")
+    print(f"Rendered Social Preview -> {out_path} ({W}x{H}, live={use_live})")
 
 
 def render_multi_res_strip(qa_dir: Path, out_path: Path) -> None:
@@ -159,36 +162,123 @@ def render_multi_res_strip(qa_dir: Path, out_path: Path) -> None:
     W, H = 1400, 420
     bg = Image.new("RGBA", (W, H), (22, 18, 36, 255))
     d = ImageDraw.Draw(bg, "RGBA")
-    d.text((40, 26), "NATIVE 5-RESOLUTION ARCHITECTURAL GRID", font=load_font(FONT_MONO_BOLD, 15), fill=(226, 121, 150, 255))
-    d.text((W - 40, 26), "ZERO STRETCHING  •  EXACT INTEGER GUTTERS", font=load_font(FONT_MONO_BOLD, 14), fill=(172, 163, 206, 255), anchor="ra")
+    d.text((40, 26), "ADDITIONAL NATIVE FORM FACTORS  •  1:1  •  4:3 HIDPI  •  16:9", font=load_font(FONT_MONO_BOLD, 15), fill=(226, 121, 150, 255))
+    d.text((W - 40, 26), "ZERO STRETCHING  •  EXACT INTEGER GUTTERS", font=load_font(FONT_MONO_BOLD, 14), fill=(196, 188, 226, 255), anchor="ra")
 
     items = [
-        ("light_720x720_main.png", "RG CubeXX  •  720×720 (1:1)", (230, 224, 216, 255), (168, 158, 144, 255), (64, 58, 72, 255)),
-        ("dark_1024x768_main.png", "TrimUI Brick  •  1024×768 (4:3)", (34, 31, 46, 255), (76, 70, 104, 255), (186, 178, 214, 255)),
-        ("dark_1280x720_explore.png", "TrimUI Smart Pro / HDMI  •  1280×720 (16:9)", (34, 31, 46, 255), (76, 70, 104, 255), (186, 178, 214, 255)),
+        ("light_720x720_main.png", "RG CubeXX  •  720×720 (1:1)", (230, 224, 216, 255), (168, 158, 144, 255), (52, 46, 62, 255)),
+        ("dark_1024x768_main.png", "TrimUI Brick  •  1024×768 (4:3 HiDPI)", (36, 33, 50, 255), (86, 78, 118, 255), (224, 216, 246, 255)),
+        ("dark_1280x720_explore.png", "TrimUI Smart Pro / HDMI  •  1280×720 (16:9)", (36, 33, 50, 255), (86, 78, 118, 255), (224, 216, 246, 255)),
     ]
     cards = [
-        make_framed_screen(Image.open(qa_dir / fn), 258, cf, cb, (10, 9, 16, 255), lbl, lfg, pad_x=14, pad_top=12, pad_bot=24)
+        make_framed_screen(Image.open(qa_dir / fn), 254, cf, cb, (10, 9, 16, 255), lbl, lfg, pad_x=14, pad_top=12, pad_bot=30)
         for fn, lbl, cf, cb, lfg in items
     ]
-    total_w = sum(c.width for c in cards) - 36 * (len(cards) - 1)
+    overlap = 20
+    total_w = sum(c.width for c in cards) - overlap * (len(cards) - 1)
     cur_x = (W - total_w) // 2
     for c in cards:
-        bg.alpha_composite(c, (cur_x, 56))
-        cur_x += c.width - 36
+        bg.alpha_composite(c, (cur_x, 54))
+        cur_x += c.width - overlap
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     bg.convert("RGB").save(out_path, optimize=True)
     print(f"Rendered Multi-Res Gallery -> {out_path} ({W}x{H})")
 
 
+def render_live_overview(live_dir: Path, out_path: Path) -> None:
+    """Render clean 2x4 live hardware RG 40XX H overview sheet with README-legible typography."""
+    rows = [
+        (
+            "NEORETRO DARK",
+            "Low-Glare Dusk & Rose  •  Ambient LED Sync",
+            (226, 121, 150, 255),
+            (246, 241, 230, 255),
+            [
+                ("01-dark-live/01_dark_main_menu.png", "Main Menu"),
+                ("01-dark-live/02_dark_explore_systems.png", "Explore Systems"),
+                ("01-dark-live/03_dark_collection_live_collage.png", "Live Collection Collage"),
+                ("01-dark-live/05_dark_config.png", "Configuration"),
+            ],
+        ),
+        (
+            "NEORETRO LIGHT",
+            "Warm Archival Paper & Terracotta  •  Daylight Readable",
+            (235, 194, 94, 255),
+            (246, 241, 230, 255),
+            [
+                ("02-light-live/01_light_main_menu.png", "Main Menu"),
+                ("02-light-live/02_light_explore_systems.png", "Explore Systems"),
+                ("02-light-live/03_light_collection_live_collage.png", "Live Collection Collage"),
+                ("02-light-live/05_light_config.png", "Configuration"),
+            ],
+        ),
+    ]
+
+    tile_w, tile_h = 640, 480
+    pad_x, gap_x = 40, 24
+    header_h = 136
+    row_hdr_h = 54
+    caption_h = 56
+    row_gap = 28
+    pad_bot = 24
+
+    W = pad_x * 2 + tile_w * 4 + gap_x * 3
+    H = header_h + len(rows) * (row_hdr_h + tile_h + caption_h) + row_gap * (len(rows) - 1) + pad_bot
+
+    # Draw dot texture on RGB first so RGBA alpha-blends softly instead of turning opaque white on convert("RGB")
+    bg_rgb = Image.new("RGB", (W, H), (16, 13, 28))
+    d_bg = ImageDraw.Draw(bg_rgb, "RGBA")
+    for y in range(16, H, 24):
+        for x in range(16, W, 24):
+            d_bg.rectangle([x, y, x + 1, y + 1], fill=(255, 255, 255, 14))
+    bg = bg_rgb.convert("RGBA")
+    d = ImageDraw.Draw(bg, "RGBA")
+
+    # Top title banner — sized for crisp readability even when GitHub scales to ~838px
+    d.text((pad_x, 28), "NEORETRO v1.0.0  —  LIVE HARDWARE CAPTURE (ANBERNIC RG 40XX H • 640×480)", font=load_font(FONT_SANS_BOLD, 46), fill=(246, 241, 230, 255))
+    d.text((pad_x, 86), "Paired Dark & Light Themes  •  Custom System Cards  •  Live Collection Art  •  muOS 2606.0 Andromeda", font=load_font(FONT_SANS_SEMI, 26), fill=(186, 178, 218, 255))
+
+    f_row_title = load_font(FONT_SANS_BOLD, 30)
+    f_row_sub = load_font(FONT_SANS_SEMI, 25)
+    f_cap = load_font(FONT_SANS_SEMI, 25)
+
+    cur_y = header_h
+    for title, subtitle, bar_col, title_col, tiles in rows:
+        # Row header with colored accent bar
+        d.rounded_rectangle([pad_x, cur_y + 8, pad_x + 10, cur_y + 42], radius=4, fill=bar_col)
+        d.text((pad_x + 24, cur_y + 8), title, font=f_row_title, fill=title_col)
+        tb = d.textbbox((pad_x + 24, cur_y + 8), title, font=f_row_title)
+        d.text((tb[2] + 24, cur_y + 12), f"•  {subtitle}", font=f_row_sub, fill=(184, 176, 216, 255))
+        cur_y += row_hdr_h
+
+        for idx, (rel_path, cap) in enumerate(tiles):
+            tx = pad_x + idx * (tile_w + gap_x)
+            # Subtle 2px outer frame around 1:1 hardware screenshot
+            d.rounded_rectangle([tx - 2, cur_y - 2, tx + tile_w + 1, cur_y + tile_h + 1], radius=4, outline=(74, 66, 108, 255), width=2)
+            shot = Image.open(live_dir / rel_path).convert("RGBA")
+            if shot.size != (tile_w, tile_h):
+                shot = shot.resize((tile_w, tile_h), Image.Resampling.LANCZOS)
+            bg.alpha_composite(shot, (tx, cur_y))
+            d.text((tx + 2, cur_y + tile_h + 12), cap, font=f_cap, fill=(214, 206, 240, 255))
+
+        cur_y += tile_h + caption_h + row_gap
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    bg.convert("RGB").save(out_path, optimize=True)
+    print(f"Rendered Live Overview -> {out_path} ({W}x{H})")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa-dir", required=True, type=Path)
+    ap.add_argument("--live-dir", type=Path, default=None, help="Optional live hardware capture dir (share-review-v1-live)")
     ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "assets/previews")
     args = ap.parse_args()
-    render_social_preview(args.qa_dir, args.out_dir / "social-preview-1280x640.png")
+    render_social_preview(args.qa_dir, args.out_dir / "social-preview-1280x640.png", live_dir=args.live_dir)
     render_multi_res_strip(args.qa_dir, args.out_dir / "multi-res-gallery.png")
+    if args.live_dir and (args.live_dir / "01-dark-live/01_dark_main_menu.png").is_file():
+        render_live_overview(args.live_dir, args.out_dir / "live-rg40xxh-overview.png")
 
 
 if __name__ == "__main__":

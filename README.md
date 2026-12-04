@@ -83,7 +83,9 @@ Zero-SSH, zero compiled ARM64 binaries, 100% native muOS **Task Toolkit** (`TASK
 
 ## Building From Source
 
-Requires Python 3.10+, Pillow (`pip install pillow`), and `ffmpeg` (optional for `.mp4` loops).
+[![Validate](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml/badge.svg)](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml)
+
+Requires Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional for `.mp4` loops & `.ogg` BGM).
 
 ```bash
 # Build all 5 resolutions, validate (--strict-rgb), and package dist/*.muxthm + dist/*.muxzip

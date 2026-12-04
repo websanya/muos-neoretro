@@ -1,0 +1,51 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system & Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin ffmpeg
+          python3 -m pip install --upgrade pip pillow
+
+      - name: Check Python syntax & layout specification
+        run: |
+          python3 -m py_compile tools/*.py tools/control-muos-theme companion/*.py
+          python3 tools/layout_spec.py
+
+      - name: Build 5-resolution release & run strict theme validation
+        run: |
+          python3 tools/build-release.py --no-mp4
+
+      - name: Verify Companion embedded shell scripts
+        run: |
+          python3 - <<'PY'
+          import subprocess, tempfile, zipfile
+          from pathlib import Path
+
+          with zipfile.ZipFile("dist/NeoRetro-Companion.muxzip") as zf, tempfile.TemporaryDirectory() as td:
+              scripts = [n for n in zf.namelist() if n.endswith(".sh")]
+              assert scripts, "No shell scripts found in NeoRetro-Companion.muxzip"
+              for name in scripts:
+                  out = Path(td) / Path(name).name
+                  out.write_bytes(zf.read(name))
+                  subprocess.run(["sh", "-n", str(out)], check=True)
+              print(f"Verified syntax of {len(scripts)} Companion shell scripts.")
+          PY

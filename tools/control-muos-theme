@@ -196,12 +196,12 @@ INT_KEYS: dict[str, tuple[int, int]] = {
 }
 
 MUXLAUNCH_ITEMS = [
-    ("explore", "Explore"),
+    ("explore", "Content"),
     ("collection", "Collection"),
     ("history", "History"),
-    ("apps", "Applications"),
-    ("info", "Information"),
-    ("config", "Configuration"),
+    ("apps", "Apps"),
+    ("info", "Info"),
+    ("config", "Config"),
     ("reboot", "Reboot"),
     ("shutdown", "Shutdown"),
 ]
@@ -802,35 +802,50 @@ def render_screen(
     bat_a = get_int(scheme, "battery", "BATTERY_NORMAL_ALPHA", 255)
 
     draw.rectangle([(0, 0), (w, hdr_h)], fill=hex_to_rgba(hdr_bg, hdr_a))
-    titles = {"muxlaunch": "MAIN MENU", "muxplore": "EXPLORE CONTENT", "muxconfig": "CONFIGURATION"}
-    draw.text((20, (hdr_h - hdr_size) // 2), titles.get(screen, screen.upper()), font=font_header, fill=hex_to_rgba(hdr_fg, hdr_fg_a))
-    draw.text((w - 118, (hdr_h - body_size) // 2), "12:45", font=font_body, fill=hex_to_rgba(dt_fg, dt_a))
-    bx, by = w - 54, (hdr_h - 14) // 2
-    draw.rounded_rectangle([(bx, by), (bx + 28, by + 14)], radius=3, outline=hex_to_rgba(bat_fg, bat_a), width=2)
-    draw.rectangle([(bx + 29, by + 4), (bx + 32, by + 10)], fill=hex_to_rgba(bat_fg, bat_a))
-    draw.rectangle([(bx + 3, by + 3), (bx + 22, by + 11)], fill=hex_to_rgba(bat_fg, bat_a))
+    # Authentic muOS 2606.0 Andromeda header: clock flush-left, centered title, battery+% flush-right
+    titles = {"muxlaunch": "Main Menu", "muxplore": "Explore", "muxconfig": "Configuration"}
+    pad_dt = get_int(scheme, "date", "PADDING_LEFT", 12)
+    pad_st = get_int(scheme, "status", "PADDING_RIGHT", 12)
+    draw.text((pad_dt, hdr_h // 2), "04:40 PM", font=font_header, fill=hex_to_rgba(dt_fg, dt_a), anchor="lm")
+    draw.text((w // 2, hdr_h // 2), titles.get(screen, screen.title()), font=font_header, fill=hex_to_rgba(hdr_fg, hdr_fg_a), anchor="mm")
+    bat_w = max(28, int(hdr_h * 0.72))
+    bat_h = max(14, int(hdr_h * 0.36))
+    bx = w - pad_st - bat_w - 4
+    by = (hdr_h - bat_h) // 2
+    draw.rounded_rectangle([(bx, by), (bx + bat_w, by + bat_h)], radius=max(3, bat_h // 4), outline=hex_to_rgba(bat_fg, bat_a), width=2)
+    draw.rectangle([(bx + bat_w + 1, by + bat_h // 4), (bx + bat_w + 4, by + bat_h - bat_h // 4)], fill=hex_to_rgba(bat_fg, bat_a))
+    draw.rectangle([(bx + 3, by + 3), (bx + int((bat_w - 6) * 0.82) + 3, by + bat_h - 3)], fill=hex_to_rgba(bat_fg, bat_a))
+    draw.text((bx - 8, hdr_h // 2), "82%", font=font_header, fill=hex_to_rgba(bat_fg, bat_a), anchor="rm")
 
-    # Footer
+    # Footer (metric-accurate badge sizing & spacing — zero badge/label collision at any resolution!)
     ftr_h = get_int(scheme, "footer", "FOOTER_HEIGHT", 40)
     ftr_bg = get_val(scheme, "footer", "FOOTER_BACKGROUND", bg_hex)
     ftr_a = get_int(scheme, "footer", "FOOTER_BACKGROUND_ALPHA", 220)
     draw.rectangle([(0, h - ftr_h), (w, h)], fill=hex_to_rgba(ftr_bg, ftr_a))
 
-    nav_hints = [
-        ("A", "Select", "NAV_A_GLYPH", "NAV_A_TEXT"),
-        ("B", "Back", "NAV_B_GLYPH", "NAV_B_TEXT"),
-        ("X", "Info", "NAV_X_GLYPH", "NAV_X_TEXT"),
-        ("M", "Menu", "NAV_MENU_GLYPH", "NAV_MENU_TEXT"),
-    ]
-    nx = 20
-    ny = h - ftr_h + (ftr_h - 20) // 2
+    nav_hints = (
+        [("A", "Select", "NAV_A_GLYPH", "NAV_A_TEXT")]
+        if screen == "muxlaunch"
+        else [
+            ("A", "Open", "NAV_A_GLYPH", "NAV_A_TEXT"),
+            ("B", "Back", "NAV_B_GLYPH", "NAV_B_TEXT"),
+            ("X", "Options", "NAV_X_GLYPH", "NAV_X_TEXT"),
+            ("M", "More", "NAV_MENU_GLYPH", "NAV_MENU_TEXT"),
+        ]
+    )
+    nx = max(12, pad_dt)
+    bd_d = max(18, int(ftr_size * 1.28))
+    ny_mid = h - ftr_h + ftr_h // 2
+    bd_font, _ = load_font(theme_dir, res, max(10, int(ftr_size * 0.78)), "footer", screen)
     for badge, label, g_key, t_key in nav_hints:
         gc = get_val(scheme, "navigation", g_key, "F59E0B")
         tc = get_val(scheme, "navigation", t_key, "E5E9F0")
-        draw.ellipse([(nx, ny), (nx + 20, ny + 20)], fill=hex_to_rgba(gc, 255))
-        draw.text((nx + 6, ny + 2), badge, font=font_small, fill=(10, 12, 16, 255))
-        draw.text((nx + 26, ny + 3), label, font=font_small, fill=hex_to_rgba(tc, 255))
-        nx += 26 + len(label) * 9 + 18
+        draw.ellipse([(nx, ny_mid - bd_d // 2), (nx + bd_d, ny_mid + bd_d // 2)], outline=hex_to_rgba(gc, 255), width=2)
+        draw.text((nx + bd_d // 2, ny_mid), badge, font=bd_font, fill=hex_to_rgba(gc, 255), anchor="mm")
+        lbl_x = nx + bd_d + max(6, int(ftr_size * 0.40))
+        draw.text((lbl_x, ny_mid), label, font=font_small, fill=hex_to_rgba(tc, 255), anchor="lm")
+        tb = draw.textbbox((0, 0), label, font=font_small)
+        nx = lbl_x + (tb[2] - tb[0]) + max(18, int(ftr_size * 1.15))
 
     def_bg = get_val(scheme, "list", "LIST_DEFAULT_BACKGROUND", "181E2B")
     def_bg_a = get_int(scheme, "list", "LIST_DEFAULT_BACKGROUND_ALPHA", 180)
@@ -881,15 +896,23 @@ def render_screen(
         gap_y = get_int(scheme, "grid", "ROW_PADDING", 12)
         col_pitch = get_int(scheme, "grid", "COLUMN_WIDTH", cw + gap_x)
         row_pitch = get_int(scheme, "grid", "ROW_HEIGHT", ch + gap_y)
-        icon_dim = min(54, max(36, ch - 42))
+        col_align = get_int(scheme, "grid", "CELL_COLUMN_ALIGN", 0)
+        row_align = get_int(scheme, "grid", "CELL_ROW_ALIGN", 0)
+        off_x = (col_pitch - cw) // 2 if col_align == 1 else 0
+        off_y = (row_pitch - ch) // 2 if row_align == 1 else 0
+        img_pad_t = get_int(scheme, "grid", "CELL_IMAGE_PADDING_TOP", 10)
+        txt_pad_b = get_int(scheme, "grid", "CELL_TEXT_PADDING_BOTTOM", 10)
+        grid_fs = get_int(scheme, "font", "FONT_GRID_SIZE", 0) or body_size
+        font_grid, _ = load_font(theme_dir, res, grid_fs, "panel", screen)
+        icon_dim = min(72, max(38, ch - txt_pad_b - grid_fs - img_pad_t - 10))
 
         for idx, (icon_key, label) in enumerate(MUXLAUNCH_ITEMS[: cols * rows]):
             r_i = idx // cols
             c_i = idx % cols
-            x0 = gx + c_i * col_pitch
-            y0 = gy + r_i * row_pitch
-            x1 = x0 + cw
-            y1 = y0 + ch
+            x0 = gx + c_i * col_pitch + off_x
+            y0 = gy + r_i * row_pitch + off_y
+            x1 = x0 + cw - 1
+            y1 = y0 + ch - 1
             focused = idx == 0
 
             fill = hex_to_rgba(c_foc_bg, c_foc_bg_a) if focused else hex_to_rgba(c_def_bg, c_def_bg_a)
@@ -910,78 +933,84 @@ def render_screen(
                 else:
                     if c_def_rec_a > 0 and HEX6_RE.match(c_def_rec):
                         glyph_img = tint_image(glyph_img, c_def_rec, c_def_img_a)
-                overlay.alpha_composite(glyph_img, (x0 + (cw - icon_dim) // 2, y0 + 10))
+                overlay.alpha_composite(glyph_img, (x0 + (cw - glyph_img.width) // 2, y0 + img_pad_t))
 
             text_color = hex_to_rgba(c_foc_fg, c_foc_fg_a) if focused else hex_to_rgba(c_def_fg, c_def_fg_a)
-            tb = draw.textbbox((0, 0), label, font=font_body)
-            tw = tb[2] - tb[0]
-            th = tb[3] - tb[1]
-            draw.text((x0 + (cw - tw) // 2, y1 - th - 10), label, font=font_body, fill=text_color)
+            draw.text((x0 + cw // 2, y1 - txt_pad_b), label, font=font_grid, fill=text_color, anchor="mb")
     else:
         pad_l = get_int(scheme, "misc", "CONTENT_PADDING_LEFT", 20)
         pad_t = get_int(scheme, "misc", "CONTENT_PADDING_TOP", 10)
         content_w = get_int(scheme, "misc", "CONTENT_WIDTH", w - pad_l * 2)
         content_h = get_int(scheme, "misc", "CONTENT_HEIGHT", h - hdr_h - ftr_h - pad_t)
+        item_cnt = max(6, get_int(scheme, "misc", "CONTENT_ITEM_COUNT", 8))
         max_y = min(h - ftr_h - 6, hdr_h + pad_t + content_h)
 
         rows_data = (
             [
-                "Chrono Trigger (USA)",
-                "Castlevania - Symphony of the Night",
-                "Metroid Fusion (USA)",
-                "Metal Gear Solid (Disc 1)",
-                "Super Mario World (USA)",
-                "Sonic the Hedgehog 3",
-                "Final Fantasy VI (USA)",
-                "Streets of Rage 2 (USA)",
+                "Game Boy Advance (42)",
+                "DOOM (8)",
+                "Nintendo Famicom (74)",
+                "Super Famicom (36)",
+                "Sony PlayStation (18)",
+                "Sega Mega Drive (29)",
+                "Arcade • FBNeo (64)",
+                "Sega Dreamcast (12)",
+                "PortMaster (14)",
+                "Nintendo 64 (11)",
+                "Neo Geo (24)",
             ]
             if screen == "muxplore"
             else [
                 "General Settings",
                 "Customisation",
-                "Wi-Fi Network",
-                "Bluetooth",
-                "RGB Lights",
-                "Storage Preferences",
-                "Power Settings",
-                "Web Services",
+                "Connectivity",
+                "Profiles",
+                "Cores",
+                "Power",
+                "Storage",
+                "Backup",
             ]
         )
         y = hdr_h + pad_t
-        row_h = 38
-        for i, label in enumerate(rows_data):
-            if y + row_h > max_y:
+        row_gap = 4
+        row_h = max(34, (content_h - (item_cnt - 1) * row_gap) // item_cnt)
+        for i, label in enumerate(rows_data[:item_cnt]):
+            if y + row_h > max_y + 2:
                 break
             focused = i == 0
             fill = hex_to_rgba(foc_bg, foc_bg_a) if focused else hex_to_rgba(def_bg, def_bg_a)
             draw.rounded_rectangle([(pad_l, y), (pad_l + content_w, y + row_h)], radius=def_rad, fill=fill)
             if focused and foc_ind_a > 0:
-                draw.rounded_rectangle([(pad_l + 4, y + 6), (pad_l + 9, y + row_h - 6)], radius=2, fill=hex_to_rgba(foc_ind, foc_ind_a))
+                draw.rounded_rectangle([(pad_l, y), (pad_l + 5, y + row_h)], radius=2, fill=hex_to_rgba(foc_ind, foc_ind_a))
             tc = hex_to_rgba(foc_fg, foc_fg_a) if focused else hex_to_rgba(def_fg, def_fg_a)
             shown = label if len(label) <= 32 else label[:31] + "…"
-            draw.text((pad_l + 18, y + 10), shown, font=font_body, fill=tc)
-            y += row_h + 6
+            draw.text((pad_l + 18, y + row_h // 2), shown, font=font_body, fill=tc, anchor="lm")
+            y += row_h + row_gap
 
         if screen == "muxplore":
-            bx0 = pad_l + content_w + 18
-            bx1 = w - 20
-            by0 = hdr_h + pad_t
-            by1 = min(h - ftr_h - 36, hdr_h + pad_t + content_h - 24)
-            rad = get_int(scheme, "image_list", "IMAGE_LIST_RADIUS", 10)
-            img_a = get_int(scheme, "image_list", "IMAGE_LIST_ALPHA", 255)
-            draw.rounded_rectangle(
-                [(bx0, by0), (bx1, by1)],
-                radius=rad,
-                fill=hex_to_rgba(def_bg, min(220, img_a)),
-                outline=hex_to_rgba(foc_bg, 160),
-                width=2,
-            )
-            draw.text((bx0 + 24, (by0 + by1) // 2 - 22), "BOX ART", font=font_header, fill=hex_to_rgba(foc_bg, img_a))
-            draw.text((bx0 + 24, (by0 + by1) // 2 + 6), "Chrono Trigger\nSNES • 1995", font=font_small, fill=hex_to_rgba(def_fg, min(220, img_a)))
-            cnt_fg = get_val(scheme, "counter", "COUNTER_TEXT", "9AA5B8")
-            cnt_a = get_int(scheme, "counter", "COUNTER_TEXT_ALPHA", 220)
-            sep = get_val(scheme, "counter", "COUNTER_TEXT_SEPARATOR", " / ")
-            draw.text((bx0, by1 + 10), f"1{sep}12", font=font_small, fill=hex_to_rgba(cnt_fg, cnt_a))
+            # Prefer real built NeoRetro folder card if available alongside the build tree!
+            mode_tag = "light" if (int(bg_hex[0:2], 16) + int(bg_hex[2:4], 16) + int(bg_hex[4:6], 16)) > 380 else "dark"
+            card_cand = Path(__file__).resolve().parent.parent / "build/folder-cards" / res / mode_tag / "gba.png"
+            if card_cand.is_file():
+                card_im = Image.open(card_cand).convert("RGBA")
+                if card_im.size == (w, h):
+                    overlay.alpha_composite(card_im)
+            else:
+                bx0 = pad_l + content_w + 18
+                bx1 = w - 20
+                by0 = hdr_h + pad_t
+                by1 = min(h - ftr_h - 36, hdr_h + pad_t + content_h - 24)
+                rad = get_int(scheme, "image_list", "IMAGE_LIST_RADIUS", 10)
+                img_a = get_int(scheme, "image_list", "IMAGE_LIST_ALPHA", 255)
+                draw.rounded_rectangle(
+                    [(bx0, by0), (bx1, by1)],
+                    radius=rad,
+                    fill=hex_to_rgba(def_bg, min(220, img_a)),
+                    outline=hex_to_rgba(foc_bg, 160),
+                    width=2,
+                )
+                draw.text((bx0 + 24, (by0 + by1) // 2 - 22), "BOX ART", font=font_header, fill=hex_to_rgba(foc_bg, img_a))
+                draw.text((bx0 + 24, (by0 + by1) // 2 + 6), "Game Boy Advance", font=font_small, fill=hex_to_rgba(def_fg, min(220, img_a)))
 
     final = Image.alpha_composite(canvas, overlay).convert("RGB")
     out_path.parent.mkdir(parents=True, exist_ok=True)
