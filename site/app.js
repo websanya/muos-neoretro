@@ -33,14 +33,273 @@
   };
 
   const CONSOLES = [
-    { id: "fc", name: "Nintendo Famicom (74)", tag: "8-BIT  •  1983", img: "assets/consoles/fc.png" },
-    { id: "sfc", name: "Nintendo Super Famicom (64)", tag: "16-BIT  •  1990", img: "assets/consoles/sfc.png" },
-    { id: "gba", name: "Nintendo Game Boy Advance (42)", tag: "32-BIT  •  2001", img: "assets/consoles/gba.png" },
-    { id: "md", name: "Sega Mega Drive (36)", tag: "16-BIT  •  1988", img: "assets/consoles/md.png" },
-    { id: "ps", name: "Sony PlayStation (18)", tag: "32-BIT  •  1994", img: "assets/consoles/ps.png" },
-    { id: "n64", name: "Nintendo 64 (12)", tag: "64-BIT  •  1996", img: "assets/consoles/n64.png" },
-    { id: "dos", name: "DOS (5)", tag: "IBM PC  •  DOS", img: "assets/consoles/dos.png" },
-    { id: "doom", name: "DOOM (8)", tag: "ID TECH 1  •  1993", img: "assets/consoles/doom.png" }
+    {
+      id: "fc",
+      short: "FC",
+      name: "Nintendo Famicom (74)",
+      official: "NINTENDO FAMICOM",
+      code: "HVC-001  •  1983",
+      tag: "8-BIT  •  1983",
+      cpu: "6502 Ricoh 2A03 @ 1.79 MHz",
+      vid: "256x240 PPU • 54 Colors",
+      snd: "5-ch APU Mono + Exp Audio",
+      img: "assets/consoles/fc.png",
+      games: [
+        { id: "fc-mm", title: "Micro Mages", year: "2019", core: "FCEUmm", genre: "Co-Op Platformer" },
+        { id: "fc-alwa", title: "Alwa's Awakening 8-Bit", year: "2021", core: "FCEUmm", genre: "Metroidvania" },
+        { id: "fc-liz", title: "Lizard", year: "2018", core: "Nestopia", genre: "Exploration" },
+        { id: "fc-bb", title: "Blade Buster", year: "2010", core: "FCEUmm", genre: "Caravan Shmup" }
+      ]
+    },
+    {
+      id: "sfc",
+      short: "SFC",
+      name: "Nintendo Super Famicom (64)",
+      official: "SUPER FAMICOM",
+      code: "SHVC-001  •  1990",
+      tag: "16-BIT  •  1990",
+      cpu: "65C816 Ricoh 5A22 @ 3.58 MHz",
+      vid: "256x224 Mode 7 • 32K Colors",
+      snd: "Sony SPC700 8-ch ADPCM",
+      img: "assets/consoles/sfc.png",
+      games: [
+        { id: "sfc-sbg", title: "Super Boss Gaiden", year: "2016", core: "Snes9x", genre: "Action Arcade" },
+        { id: "sfc-dot", title: "Dottie Dreads Nought", year: "2021", core: "Snes9x", genre: "Platformer" },
+        { id: "sfc-syd", title: "Sydney Hunter & Caverns", year: "2017", core: "Snes9x", genre: "Action Adventure" },
+        { id: "sfc-ck", title: "Classic Kong Complete", year: "2013", core: "Snes9x", genre: "Arcade" }
+      ]
+    },
+    {
+      id: "gba",
+      short: "GBA",
+      name: "Nintendo Game Boy Advance (42)",
+      official: "GAME BOY ADVANCE",
+      code: "AGB-001  •  2001",
+      tag: "32-BIT  •  2001",
+      cpu: "32-bit ARM7TDMI @ 16.8 MHz",
+      vid: "240x160 3:2 TFT • 32K Colors",
+      snd: "Dual 8-bit DAC + GB Stereo",
+      img: "assets/consoles/gba.png",
+      games: [
+        { id: "gba-apo", title: "Apotris v4.0", year: "2024", core: "mGBA", genre: "Block Puzzle" },
+        { id: "gba-gbg", title: "Goodboy Galaxy Demo", year: "2023", core: "mGBA", genre: "Exploration" },
+        { id: "gba-cel", title: "Celeste Classic GBA", year: "2022", core: "mGBA", genre: "Precision Platformer" },
+        { id: "gba-sky", title: "Skyland", year: "2023", core: "mGBA", genre: "Tactical Builder" }
+      ]
+    },
+    {
+      id: "md",
+      short: "MD",
+      name: "Sega Mega Drive (36)",
+      official: "SEGA MEGA DRIVE",
+      code: "HAA-2510  •  1988",
+      tag: "16-BIT  •  1988",
+      cpu: "Motorola 68000 @ 7.67 MHz",
+      vid: "320x224 VDP • 512 Palette",
+      snd: "YM2612 6-ch FM + SN76489",
+      img: "assets/consoles/md.png",
+      games: [
+        { id: "md-tw", title: "Tanglewood", year: "2018", core: "Genesis Plus GX", genre: "Puzzle Platformer" },
+        { id: "md-xc", title: "Xeno Crisis Demo", year: "2019", core: "Genesis Plus GX", genre: "Arena Shooter" },
+        { id: "md-ot", title: "Old Towers", year: "2019", core: "PicoDrive", genre: "Action Puzzle" },
+        { id: "md-cs", title: "Cave Story MD", year: "2020", core: "Genesis Plus GX", genre: "Action Adventure" }
+      ]
+    },
+    {
+      id: "ps",
+      short: "PS",
+      name: "Sony PlayStation (18)",
+      official: "SONY PLAYSTATION",
+      code: "SCPH-1000  •  1994",
+      tag: "32-BIT  •  1994",
+      cpu: "MIPS R3000A @ 33.9 MHz",
+      vid: "GTE 3D • 320x240 / 640x480",
+      snd: "24-ch ADPCM SPU + CD-DA",
+      img: "assets/consoles/ps.png",
+      games: [
+        { id: "ps-ol", title: "OpenLara PS1", year: "2023", core: "SwanStation", genre: "3D Engine Demo" },
+        { id: "ps-rbr", title: "RollBossRush", year: "2022", core: "PCSX ReARMed", genre: "Boss Rush" },
+        { id: "ps-fro", title: "Fromage", year: "2021", core: "PCSX ReARMed", genre: "3D Platformer" },
+        { id: "ps-psx", title: "PSX007 Racing", year: "2020", core: "PCSX ReARMed", genre: "Retro Racer" }
+      ]
+    },
+    {
+      id: "n64",
+      short: "N64",
+      name: "Nintendo 64 (12)",
+      official: "NINTENDO 64",
+      code: "NUS-001  •  1996",
+      tag: "64-BIT  •  1996",
+      cpu: "64-bit VR4300 @ 93.75 MHz",
+      vid: "RCP 62.5 MHz • 320x240 3D",
+      snd: "16-bit ADPCM Stereo DSP",
+      img: "assets/consoles/n64.png",
+      games: [
+        { id: "n64-jam", title: "N64Brew Jam Pack", year: "2023", core: "Mupen64Plus", genre: "Homebrew Showcase" },
+        { id: "n64-py", title: "Pyoro 64", year: "2021", core: "Mupen64Plus", genre: "Arcade Action" },
+        { id: "n64-fb", title: "Flappy Bird 64", year: "2020", core: "Mupen64Plus", genre: "Endless Arcade" },
+        { id: "n64-sp", title: "Spaceways 64", year: "2022", core: "Mupen64Plus", genre: "3D Flyer" }
+      ]
+    },
+    {
+      id: "dos",
+      short: "DOS",
+      name: "DOS (5)",
+      official: "MS-DOS PC",
+      code: "x86 / VGA  •  1980s",
+      tag: "IBM PC  •  DOS",
+      cpu: "Intel 386 / 486 / Pentium",
+      vid: "320x200 Mode 13h VGA",
+      snd: "Sound Blaster 16 + AdLib",
+      img: "assets/consoles/dos.png",
+      games: [
+        { id: "dos-ot", title: "OpenTyrian", year: "1995", core: "DOSBox Pure", genre: "Vertical Shmup" },
+        { id: "dos-ck", title: "Commander Keen 1 (SW)", year: "1990", core: "DOSBox Pure", genre: "Platformer" },
+        { id: "dos-jj", title: "Jazz Jackrabbit (SW)", year: "1994", core: "DOSBox Pure", genre: "Run & Gun" },
+        { id: "dos-omf", title: "One Must Fall 2097", year: "1994", core: "DOSBox Pure", genre: "Mech Fighter" }
+      ]
+    },
+    {
+      id: "doom",
+      short: "DOOM",
+      name: "DOOM (8)",
+      official: "ID SOFTWARE DOOM",
+      code: "ID TECH 1  •  1993",
+      tag: "ID TECH 1  •  1993",
+      cpu: "Binary Space Partition 3D",
+      vid: "320x200 256-Color VGA",
+      snd: "OPL2 FM / General MIDI",
+      img: "assets/consoles/doom.png",
+      games: [
+        { id: "doom-p1", title: "Freedoom: Phase 1", year: "2024", core: "PrBoom", genre: "Classic FPS" },
+        { id: "doom-p2", title: "Freedoom: Phase 2", year: "2024", core: "PrBoom", genre: "Classic FPS" },
+        { id: "doom-dm", title: "FreeDM Arena", year: "2024", core: "PrBoom", genre: "Deathmatch" },
+        { id: "doom-rek", title: "REKKR (Free TC)", year: "2018", core: "PrBoom", genre: "Norse FPS TC" }
+      ]
+    }
+  ];
+
+  const MAIN_MENU_ITEMS = [
+    {
+      id: "explore",
+      label: "Content",
+      icon: "assets/icons/icon_explore.png",
+      code: "01 // CONTENT  •  EXPLORE",
+      title: "Explore Content",
+      path: "ROM Library  •  All Assigned Systems",
+      specs: [
+        ["STORAGE", "Unified ROM Library"],
+        ["CATALOGUE", "MUOS/info/catalogue"],
+        ["RUNNERS", "Pickles • RA • Standalone"],
+        ["VIEW MODES", "List • Grid • Boxart"]
+      ],
+      keys: "[A] OPEN   [X] ACCENT   [Y] SAVER"
+    },
+    {
+      id: "collection",
+      label: "Collection",
+      icon: "assets/icons/icon_collection.png",
+      code: "02 // MUXCOLLECT",
+      title: "Collection",
+      path: "MUOS/info/collection  •  Curated Sets",
+      specs: [
+        ["ADD TITLE", "[Y] in Explore / History"],
+        ["STORAGE", "Plaintext Set Lists"],
+        ["ARTWORK", "Auto-Collage Ready"],
+        ["SCOPE", "Cross-System Playlists"]
+      ],
+      keys: "[A] OPEN   [X] ACCENT   [Y] SAVER"
+    },
+    {
+      id: "history",
+      label: "History",
+      icon: "assets/icons/icon_history.png",
+      code: "03 // MUXHISTORY",
+      title: "History",
+      path: "Recent Play Sessions  •  Quick Resume",
+      specs: [
+        ["ORDERING", "Most Recently Played"],
+        ["RESUME", "Auto Save / Load State"],
+        ["TRACKING", "Activity & Playtime Log"],
+        ["QUICK ADD", "[Y] Save to Collection"]
+      ],
+      keys: "[A] RESUME   [X] ACCENT"
+    },
+    {
+      id: "apps",
+      label: "Apps",
+      icon: "assets/icons/icon_apps.png",
+      code: "04 // MUXAPP",
+      title: "Applications",
+      path: "Utilities  •  Task Toolkit  •  Tools",
+      specs: [
+        ["PACKAGES", "Archive Manager (.muxzip)"],
+        ["SCRIPTS", "Task Toolkit & Companions"],
+        ["RUNTIME", "SDL2 / GLES / Native"],
+        ["EXTRAS", "PortMaster • Scrapers"]
+      ],
+      keys: "[A] SETUP   [X] ACCENT"
+    },
+    {
+      id: "info",
+      label: "Info",
+      icon: "assets/icons/icon_info.png",
+      code: "05 // MUXINFO",
+      title: "Information",
+      path: "System Telemetry  •  muOS Andromeda",
+      specs: [
+        ["FIRMWARE", "muOS 2606.0 Andromeda"],
+        ["THEME", "NeoRetro v1.1.0"],
+        ["TELEMETRY", "SoC 49°C • 5.0% Decode"],
+        ["NETWORK", "Wi-Fi • muos-observer"]
+      ],
+      keys: "[A] INSPECT   [Y] SAVER"
+    },
+    {
+      id: "config",
+      label: "Config",
+      icon: "assets/icons/icon_config.png",
+      code: "06 // MUXCONFIG",
+      title: "Configuration",
+      path: "Display  •  Connectivity  •  Power",
+      specs: [
+        ["THEME", "Dark & Light + 6 Accents"],
+        ["STORAGE", "SD Migration & Backup"],
+        ["POWER", "Sleep • Idle • Governor"],
+        ["CUSTOM", "Interface • Audio • LED"]
+      ],
+      keys: "[A] NEXT ACCENT   [X] THEME"
+    },
+    {
+      id: "reboot",
+      label: "Reboot",
+      icon: "assets/icons/icon_reboot.png",
+      code: "07 // SYSTEM  •  REBOOT",
+      title: "Reboot System",
+      path: "Warm Restart  •  Sync Storage & Reload",
+      specs: [
+        ["FILESYSTEM", "Sync & Clean Remount"],
+        ["STATE", "Flush Frontend Cache"],
+        ["BOOT", "Reload muOS Frontend"],
+        ["ACTION", "Safe Instant Restart"]
+      ],
+      keys: "[A] CONFIRM REBOOT"
+    },
+    {
+      id: "shutdown",
+      label: "Shutdown",
+      icon: "assets/icons/icon_shutdown.png",
+      code: "08 // SYSTEM  •  POWER",
+      title: "Shutdown",
+      path: "Safe Power Off  •  Flush Saves & Halt",
+      specs: [
+        ["SAVES", "Commit SRAM & States"],
+        ["STORAGE", "Clean Unmount Storage"],
+        ["POWER", "Full Low-Drain Halt"],
+        ["ACTION", "Safe Power Down"]
+      ],
+      keys: "[A] SLEEP / SAVER"
+    }
   ];
 
   const I18N = {
@@ -102,10 +361,18 @@
           battery: "Battery"
         },
         hudStepFmt: "step {step}/9 • alpha=255",
-        hint: "Use the D-Pad, A/B/X/Y, Menu (M), and top Vol−/Vol+ rocker just like on the RG 40XX H. In Carousel, alternate accents update the stick LEDs, footer (A), and compact bar while baked pedestals keep primary Rose/Terracotta.",
-        hintMain: "All 6 built-in accents update the focused tile, footer (A), compact volume bar, and RGB stick LEDs live. Press A to enter Carousel or Vol−/Vol+ on the top edge.",
-        hintHud: "In-game HUD colors are semantic (Volume = Rose/Terracotta, Brightness = Amber, Battery = Teal/Amber/Rose) while Accent & Stick RGB controls the stick LEDs. Press Vol−/Vol+ to step 0..9 or M for Pickles Pause.",
-        hintStatic: "Accent updates the RGB stick rings and compact menu bar on this hardware capture. Switch to Main Menu to preview all 6 focused accent palettes live."
+        hint: "D-Pad ◀/▶ flips consoles • A (or center pedestal) opens that system's games • X switches to Explore List • B returns to Main Menu • top Vol−/Vol+ opens the compact bar.",
+        hints: {
+          carousel: "D-Pad ◀/▶ flips consoles • A (or click center pedestal) opens that system's games • X switches to Explore List • B returns to Main Menu • top Vol−/Vol+ tests the compact bar.",
+          main: "D-Pad ▲/▼/◀/▶ navigates all 8 Main Menu tiles and updates the Hero Card live across all 6 accents • A opens the highlighted section • Config cycles accents • top Vol−/Vol+ opens the compact bar.",
+          list: "D-Pad ▲/▼ scrolls systems with live hardware specs • A opens that system's games • X switches to Carousel on the same system • B returns to Main Menu • top Vol−/Vol+ tests the compact bar.",
+          listGames: "D-Pad ▲/▼ selects a title • D-Pad ◀/▶ jumps systems • A launches into gameplay HUD • Y adds/removes in Favorites • X switches runner (Pickles/RA) • B backs out to Systems.",
+          collection: "D-Pad ▲/▼ browses curated collections • A opens titles • X (or ◀/▶) cycles 2×2 / 2-Tile / 1-Tile auto-collage live • Y toggles a custom set • B backs out.",
+          pickles: "D-Pad ▲/▼ navigates Pickles Pause • D-Pad ◀/▶ adjusts State Slot, Netplay, or Scale • A activates (Resume returns to game, Content Switch opens Explore) • B or M resumes gameplay.",
+          wizard: "Interactive Companion Setup: D-Pad ▲/▼ moves selection • A picks Lite / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B steps back.",
+          hud: "Opaque 0..9 in-game HUDs: Vol−/Vol+ or D-Pad ▲/▼ steps 0..9 • D-Pad ◀/▶ or X cycles Volume / Brightness / Battery • M or A opens Pickles Pause • B exits to Explore.",
+          screensaver: "Playing 21s NeoRetro console screensaver loop. Press any button on the RG 40XX H or click the screen to wake."
+        }
       },
       exploreModes: {
         eyebrow: "New in v1.1.0",
@@ -386,10 +653,18 @@
           battery: "Батарея"
         },
         hudStepFmt: "шаг {step}/9 • alpha=255",
-        hint: "Работают крестовина, A/B/X/Y, кнопка M и верхняя качелька Vol−/Vol+ как на RG 40XX H. В карусели акцент меняет RGB стиков, кнопку (A) и бар, а рамка витрины остается фирменной Розой/Терракотой.",
-        hintMain: "Все 6 встроенных акцентов вживую меняют активную плитку, кнопку (A), компактный бар громкости и RGB-кольца стиков. Нажмите A для входа в карусель или Vol−/Vol+ сверху.",
-        hintHud: "Цвета HUD в игре семантические (Громкость = Роза/Терракота, Яркость = Янтарь, Батарея = Бирюза/Янтарь/Роза), а переключатель акцента управляет RGB стиков. Vol−/Vol+ меняет шаги 0..9, M открывает паузу Pickles.",
-        hintStatic: "На этом кадре с консоли акцент меняет RGB-кольца стиков и компактный бар. Откройте «Меню», чтобы посмотреть все 6 палитр фокуса вживую."
+        hint: "Крестовина ◀/▶ листает консоли • A (или клик по витрине) открывает игры этой системы • X переключает на Список • B возвращает в Главное меню • Vol−/Vol+ сверху показывает компактный бар.",
+        hints: {
+          carousel: "Крестовина ◀/▶ листает консоли • A (или клик по витрине) открывает игры этой системы • X переключает на Список • B возвращает в Главное меню • Vol−/Vol+ сверху показывает компактный бар.",
+          main: "Крестовина ▲/▼/◀/▶ перемещается по всем 8 плиткам Меню и обновляет карточку вверху во всех 6 акцентах • A открывает раздел • Config переключает акцент • Vol−/Vol+ сверху вызывает компактный бар.",
+          list: "Крестовина ▲/▼ листает системы с реальными характеристиками • A открывает список игр • X переходит в Карусель на ту же систему • B возвращает в Главное меню • Vol−/Vol+ сверху меняет громкость.",
+          listGames: "Крестовина ▲/▼ выбирает игру • ◀/▶ переключает систему • A запускает игру с HUD • Y добавляет или убирает игру из Избранного • X меняет ядро (Pickles/RA) • B назад к системам.",
+          collection: "Крестовина ▲/▼ листает коллекции • A открывает игры • X (или ◀/▶) меняет сетку коллажа (2×2 / 2 плитки / 1 плитка) • Y создает или убирает подборку • B назад.",
+          pickles: "Крестовина ▲/▼ листает меню паузы Pickles • ◀/▶ меняет слот сохранения, Netplay или масштаб • A применяет (Resume возвращает в игру, Content Switch в Explore) • B или M вернуться в игру.",
+          wizard: "Интерактивный мастер Companion: ▲/▼ выбор пункта • A выбирает Lite / Full / Custom или переключает модули • ◀/▶ меняет [ON]/[OFF] в Custom • B шаг назад.",
+          hud: "Непрозрачные HUD 0..9 в игре: Vol−/Vol+ или ▲/▼ меняет шаг 0..9 • ◀/▶ или X переключает Громкость / Яркость / Батарею • M или A открывает паузу Pickles • B выход в Explore.",
+          screensaver: "Воспроизводится 21-секундная заставка NeoRetro. Нажмите любую кнопку на RG 40XX H или кликните по экрану, чтобы выйти."
+        }
       },
       exploreModes: {
         eyebrow: "Новое в v1.1.0",
@@ -617,13 +892,119 @@
   let currentLang = "en";
   let currentThemePref = document.documentElement.getAttribute("data-theme-pref") || "system";
   let currentScreen = "carousel";
+  let lastNonSaverScreen = "carousel";
   let currentAccent = "primary";
   let currentExploreTab = "hybrid";
   let currentHudKind = "volume";
   let currentVideoClip = "screensaver";
   let consoleIdx = 1; // Start on Super Famicom
+  let mainIdx = 0; // Start on Content
+  let listView = "systems"; // "systems" | "games" | "history"
+  let gameIdx = 0;
+  let activeGame = { sysId: "gba", id: "gba-apo", title: "Apotris v4.0", core: "mGBA", year: "2024", genre: "Block Puzzle" };
+  let historyIds = ["gba-apo", "doom-p1", "fc-mm", "sfc-sbg", "md-tw", "dos-ot"];
+  let collections = [
+    { id: "favorites", name: "Favorites", gameIds: ["fc-mm", "gba-apo", "sfc-sbg", "doom-p1"] },
+    { id: "16bit", name: "16-Bit Classics", gameIds: ["sfc-sbg", "md-tw", "sfc-dot", "md-cs"] },
+    { id: "handheld", name: "Handheld Gems", gameIds: ["gba-apo", "fc-mm", "gba-gbg"] },
+    { id: "homebrew", name: "DOS & Homebrew", gameIds: ["dos-ot", "doom-p1", "ps-ol", "doom-p2"] }
+  ];
+  let collIdx = 0;
+  let collView = "root"; // "root" | "items"
+  let collItemIdx = 0;
+  let collLayoutIdx = 0; // 0 -> 4 tiles (2x2), 1 -> 2 tiles, 2 -> 1 tile
+  let picklesIdx = 0;
+  let picklesSlot = 1;
+  let picklesNetplay = false;
+  let picklesCheats = false;
+  let picklesScale = "Integer";
+  let activeRunner = "Pickles";
+  let wizardStep = "profile"; // "profile" | "exploreMode" | "custom"
+  let wizardIdx = 1; // Default highlight: Full (All Modules)
+  let wizardProfile = "Full";
+  let wizardExplorePref = "hybrid";
+  let wizardModules = [
+    { id: "dev", name: "Device Personalizer", on: true },
+    { id: "art", name: "Smart Folder Art", on: true },
+    { id: "car", name: "Explore Carousel", on: true },
+    { id: "col", name: "Live Collection Daemon", on: false },
+    { id: "dn", name: "Day/Night Switcher", on: false }
+  ];
   let volStep = 6;
   let volTimer = null;
+  let toastTimer = null;
+
+  function findGameById(gameId) {
+    for (let i = 0; i < CONSOLES.length; i++) {
+      const sys = CONSOLES[i];
+      for (let j = 0; j < sys.games.length; j++) {
+        if (sys.games[j].id === gameId) {
+          return Object.assign({ sysId: sys.id, sysShort: sys.short, sysImg: sys.img, sysOfficial: sys.official }, sys.games[j]);
+        }
+      }
+    }
+    return null;
+  }
+
+  function isFavorite(gameId) {
+    return collections[0].gameIds.indexOf(gameId) !== -1;
+  }
+
+  function toggleFavorite(gameId) {
+    const fav = collections[0];
+    const idx = fav.gameIds.indexOf(gameId);
+    const g = findGameById(gameId);
+    const title = g ? g.title : "Title";
+    if (idx === -1) {
+      fav.gameIds.unshift(gameId);
+      showToast(currentLang === "ru" ? ("Добавлено в Избранное: " + title) : ("Added to Favorites: " + title));
+    } else {
+      fav.gameIds.splice(idx, 1);
+      showToast(currentLang === "ru" ? ("Убрано из Избранного: " + title) : ("Removed from Favorites: " + title));
+    }
+    renderHandheldScreen();
+  }
+
+  function launchGame(gameObj, sysObj) {
+    activeGame = {
+      sysId: sysObj.id,
+      id: gameObj.id,
+      title: gameObj.title,
+      core: gameObj.core,
+      year: gameObj.year,
+      genre: gameObj.genre
+    };
+    const hIdx = historyIds.indexOf(gameObj.id);
+    if (hIdx !== -1) historyIds.splice(hIdx, 1);
+    historyIds.unshift(gameObj.id);
+    if (historyIds.length > 8) historyIds.pop();
+    setScreen("hud");
+    showToast(activeRunner + " • " + gameObj.title);
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("hh-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 1900);
+  }
+
+  function flashHit(btnId) {
+    const el = document.getElementById(btnId);
+    if (!el) return;
+    el.classList.add("is-pressed");
+    setTimeout(() => el.classList.remove("is-pressed"), 140);
+  }
+
+  function setAccent(acc) {
+    currentAccent = acc;
+    document.querySelectorAll("[data-demo-accent]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-accent") === acc));
+    });
+    renderHandheldScreen();
+  }
 
   function resolveTheme(pref) {
     if (pref === "dark" || pref === "light") return pref;
@@ -733,11 +1114,16 @@
   }
 
   function ftrCircleSvg(letter, color) {
-    const inner = letter === "A"
-      ? '<path d="M14.3 40.8L21.5 22.2L28.7 40.8M16.9 35H26.1" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>'
-      : (letter === "B"
-        ? '<path d="M15.3 22.2V41.8H23.5C26.8 41.8 28.8 39.8 28.8 36.7C28.8 34.2 27.1 32.4 24.3 32C26.5 31.4 27.9 29.7 27.9 27.2C27.9 24.2 25.9 22.2 22.9 22.2H15.3Z" stroke="' + color + '" stroke-width="3.9" stroke-linejoin="round"/><line x1="15.3" y1="32" x2="23.9" y2="32" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>'
-        : '<path d="M14.3 23.2L28.7 40.8M28.7 23.2L14.3 40.8" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>');
+    let inner = "";
+    if (letter === "A") {
+      inner = '<path d="M14.3 40.8L21.5 22.2L28.7 40.8M16.9 35H26.1" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (letter === "B") {
+      inner = '<path d="M15.3 22.2V41.8H23.5C26.8 41.8 28.8 39.8 28.8 36.7C28.8 34.2 27.1 32.4 24.3 32C26.5 31.4 27.9 29.7 27.9 27.2C27.9 24.2 25.9 22.2 22.9 22.2H15.3Z" stroke="' + color + '" stroke-width="3.9" stroke-linejoin="round"/><line x1="15.3" y1="32" x2="23.9" y2="32" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>';
+    } else if (letter === "Y") {
+      inner = '<path d="M14.3 23.2L21.5 32.6L28.7 23.2M21.5 32.6V41.6" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else {
+      inner = '<path d="M14.3 23.2L28.7 40.8M28.7 23.2L14.3 40.8" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>';
+    }
     return (
       '<svg class="sim-ftr-svg" viewBox="0 0 46 64" fill="none" aria-hidden="true">' +
         '<circle cx="21.5" cy="32" r="19.5" stroke="' + color + '" stroke-width="4"/>' +
@@ -751,6 +1137,78 @@
       '<svg class="sim-ftr-svg" viewBox="0 0 54 64" fill="none" aria-hidden="true">' +
         '<rect x="3" y="19" width="48" height="26" rx="13" stroke="' + color + '" stroke-width="4"/>' +
         '<path d="M17 27H37M17 32H37M17 37H37" stroke="' + color + '" stroke-width="3.8" stroke-linecap="round"/>' +
+      '</svg>'
+    );
+  }
+
+  function simHeaderHtml(title, isLight) {
+    const btCol = isLight ? "#786d84" : "#7c89a6";
+    const netCol = isLight ? "#26756a" : "#56d4ca";
+    return (
+      '<div class="sim-hdr">' +
+        '<span>09:20 PM</span>' +
+        '<span class="sim-hdr-title">' + title + '</span>' +
+        '<span class="sim-hdr-right">' +
+          hdrBluetoothSvg(btCol) +
+          hdrWifiSvg(netCol) +
+          '<span class="sim-hdr-pct">82%</span>' +
+          hdrBattery80Svg(netCol) +
+        '</span>' +
+      '</div>'
+    );
+  }
+
+  function simFooterHtml(items, isLight) {
+    const mutedNav = isLight ? "#6c6076" : "#aca3ce";
+    return (
+      '<div class="sim-ftr">' +
+        items.map((it) => {
+          const ico = it.key === "M"
+            ? ftrMenuPillSvg(mutedNav)
+            : ftrCircleSvg(it.key, it.key === "A" ? "var(--hh-accent)" : mutedNav);
+          return '<span class="sim-ftr-item">' + ico + '<span>' + it.label + '</span></span>';
+        }).join("") +
+      '</div>'
+    );
+  }
+
+  function rowFolderSvg() {
+    return (
+      '<svg class="sim-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9.2L11 7.2H19.5A1.5 1.5 0 0 1 21 8.7V17.5A1.5 1.5 0 0 1 19.5 19H4.5A1.5 1.5 0 0 1 3 17.5V6.5Z"/>' +
+        '<path d="M3 10H21" stroke-opacity="0.55"/>' +
+      '</svg>'
+    );
+  }
+
+  function rowCartSvg() {
+    return (
+      '<svg class="sim-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="4" y="4" width="16" height="16" rx="2"/>' +
+        '<rect x="7" y="7" width="10" height="6" rx="1"/>' +
+        '<path d="M8 16.5H16"/>' +
+      '</svg>'
+    );
+  }
+
+  function picklesIconSvg(id) {
+    const map = {
+      resume: '<polygon points="6,4 20,12 6,20" fill="currentColor"/>',
+      state: '<path d="M6 3H18M6 21H18M7 3V6.5L12 12L17 6.5V3M7 21V17.5L12 12L17 17.5V21" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/>',
+      netplay: '<path d="M6.5 18H17.5A3.5 3.5 0 0 0 18 11.1A5 5 0 0 0 8.3 9.2A3.8 3.8 0 0 0 6.5 18Z" fill="currentColor"/>',
+      cheats: '<path d="M12 3C7.5 6.5 6 10.5 6 14A6 6 0 0 0 18 14C18 10.5 16.5 6.5 12 3ZM12 9V18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>',
+      switch: '<path d="M4 12H10M7.5 8.5L10.5 12L7.5 15.5M20 12H14M16.5 8.5L13.5 12L16.5 15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+      settings: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M7 9.5H17M7 14.5H17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="9.5" r="1.8" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.8" fill="currentColor"/>',
+      info: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 10.5V16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/>',
+      restart: '<rect x="4" y="5" width="16" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 9H20M15 14A3 3 0 1 1 13.5 11.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
+    };
+    return '<svg class="sim-pickles-ico" viewBox="0 0 24 24" aria-hidden="true">' + (map[id] || map.info) + '</svg>';
+  }
+
+  function bayBracketsSvg(color) {
+    return (
+      '<svg class="sim-bay-brackets" viewBox="0 0 120 120" preserveAspectRatio="none" fill="none" aria-hidden="true">' +
+        '<path d="M7 16V7H16M104 7H113V16M7 104V113H16M104 113H113V104" stroke="' + color + '" stroke-width="1.8" stroke-linecap="square"/>' +
       '</svg>'
     );
   }
@@ -781,19 +1239,473 @@
   function updateDemoHint() {
     const hint = document.getElementById("demo-hint");
     if (!hint) return;
-    const d = I18N[currentLang].demo;
-    if (currentScreen === "carousel") hint.textContent = d.hint;
-    else if (currentScreen === "main") hint.textContent = d.hintMain;
-    else if (currentScreen === "hud") hint.textContent = d.hintHud;
-    else hint.textContent = d.hintStatic;
+    const hints = I18N[currentLang].demo.hints;
+    if (currentScreen === "list" && listView !== "systems") {
+      hint.textContent = hints.listGames;
+    } else {
+      hint.textContent = hints[currentScreen] || I18N[currentLang].demo.hint;
+    }
   }
 
   function setScreen(scr) {
+    if (scr !== "screensaver") {
+      lastNonSaverScreen = scr;
+    }
     currentScreen = scr;
     document.querySelectorAll("[data-demo-screen]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-screen") === scr));
     });
     renderHandheldScreen();
+  }
+
+  function renderMainMenuScreen(host, isLight) {
+    const item = MAIN_MENU_ITEMS[mainIdx];
+    const dotsHtml = MAIN_MENU_ITEMS.map((_it, idx) =>
+      '<span class="sim-hero-dot' + (idx === mainIdx ? " is-active" : "") + '"></span>'
+    ).join("");
+    const specsHtml = item.specs.map((sp) =>
+      '<div class="sim-spec-item"><span class="sim-spec-k">' + sp[0] + '</span><span class="sim-spec-v">' + sp[1] + '</span></div>'
+    ).join("");
+    const tilesHtml = MAIN_MENU_ITEMS.map((it, idx) =>
+      '<button type="button" class="sim-tile' + (idx === mainIdx ? " is-focused" : "") + '" data-main-idx="' + idx + '">' +
+        '<img src="' + it.icon + '" alt="' + it.label + '">' +
+        '<span class="sim-tile-lbl">' + it.label + '</span>' +
+      '</button>'
+    ).join("");
+    host.innerHTML =
+      '<div class="sim-os">' +
+        simHeaderHtml("Main Menu", isLight) +
+        '<div class="sim-os-body">' +
+          '<div class="sim-hero-card">' +
+            '<div class="sim-hero-bay">' +
+              bayBracketsSvg("var(--hh-accent)") +
+              '<img src="' + item.icon + '" alt="' + item.title + '">' +
+            '</div>' +
+            '<div class="sim-hero-info">' +
+              '<div class="sim-hero-top">' +
+                '<span class="sim-hero-code">' + item.code + '</span>' +
+                '<span class="sim-hero-keys">' + item.keys + '</span>' +
+              '</div>' +
+              '<div class="sim-hero-title-row">' +
+                '<span class="sim-hero-title">' + item.title + '</span>' +
+                '<span class="sim-hero-dots">' + dotsHtml + '</span>' +
+              '</div>' +
+              '<div class="sim-hero-rule"></div>' +
+              '<div class="sim-hero-path">' + item.path + '</div>' +
+              '<div class="sim-hero-specs">' + specsHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sim-tile-grid">' + tilesHtml + '</div>' +
+        '</div>' +
+        simFooterHtml([
+          { key: "A", label: "Select" },
+          { key: "X", label: "Accent" },
+          { key: "Y", label: "Saver" }
+        ], isLight) +
+      '</div>';
+
+    host.querySelectorAll("[data-main-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-main-idx"));
+        if (idx === mainIdx) {
+          activateMainMenuItem();
+        } else {
+          mainIdx = idx;
+          renderHandheldScreen();
+        }
+      });
+      btn.addEventListener("dblclick", () => {
+        mainIdx = Number(btn.getAttribute("data-main-idx"));
+        activateMainMenuItem();
+      });
+    });
+  }
+
+  function renderExploreListScreen(host, isLight) {
+    if (listView === "systems") {
+      const cur = CONSOLES[consoleIdx];
+      const rowsHtml = CONSOLES.map((sys, idx) =>
+        '<button type="button" class="sim-list-row' + (idx === consoleIdx ? " is-focused" : "") + '" data-sys-idx="' + idx + '">' +
+          rowFolderSvg() +
+          '<span class="sim-row-text">' + sys.name + '</span>' +
+        '</button>'
+      ).join("");
+      host.innerHTML =
+        '<div class="sim-os">' +
+          simHeaderHtml("Explore", isLight) +
+          '<div class="sim-split">' +
+            '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
+            '<div class="sim-panel-box sim-card-col">' +
+              '<div class="sim-card-hdr"><span>' + cur.official + '</span></div>' +
+              '<div class="sim-card-stage"><img src="' + cur.img + '" alt="' + cur.official + '"></div>' +
+              '<div class="sim-card-specs">' +
+                '<div class="sim-card-tag">' + cur.code + '</div>' +
+                '<div class="sim-card-line is-primary">CPU: ' + cur.cpu + '</div>' +
+                '<div class="sim-card-line">VID: ' + cur.vid + '</div>' +
+                '<div class="sim-card-line">SND: ' + cur.snd + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          simFooterHtml([
+            { key: "A", label: "Open" },
+            { key: "B", label: "Back" },
+            { key: "X", label: "Carousel" },
+            { key: "Y", label: "Collect" }
+          ], isLight) +
+        '</div>';
+
+      host.querySelectorAll("[data-sys-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-sys-idx"));
+          if (idx === consoleIdx) {
+            listView = "games";
+            gameIdx = 0;
+            renderHandheldScreen();
+          } else {
+            consoleIdx = idx;
+            renderHandheldScreen();
+          }
+        });
+        btn.addEventListener("dblclick", () => {
+          consoleIdx = Number(btn.getAttribute("data-sys-idx"));
+          listView = "games";
+          gameIdx = 0;
+          renderHandheldScreen();
+        });
+      });
+      return;
+    }
+
+    const isHistory = (listView === "history");
+    const sys = CONSOLES[consoleIdx];
+    const items = isHistory
+      ? historyIds.map(findGameById).filter(Boolean)
+      : sys.games.map((g) => Object.assign({ sysId: sys.id, sysShort: sys.short, sysImg: sys.img, sysOfficial: sys.official }, g));
+    if (gameIdx >= items.length) gameIdx = Math.max(0, items.length - 1);
+    const cur = items[gameIdx];
+    const hdrTitle = isHistory ? "History" : sys.short + " Games";
+
+    const rowsHtml = items.map((g, idx) =>
+      '<button type="button" class="sim-list-row' + (idx === gameIdx ? " is-focused" : "") + '" data-game-idx="' + idx + '">' +
+        rowCartSvg() +
+        '<span class="sim-row-text">' + g.title + '</span>' +
+        (isFavorite(g.id) ? '<span class="sim-row-star" title="In Favorites">★</span>' : '') +
+      '</button>'
+    ).join("");
+
+    host.innerHTML =
+      '<div class="sim-os">' +
+        simHeaderHtml(hdrTitle, isLight) +
+        '<div class="sim-split">' +
+          '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
+          '<div class="sim-panel-box sim-card-col">' +
+            '<div class="sim-card-hdr"><span>' + cur.title.toUpperCase() + '</span></div>' +
+            '<div class="sim-card-stage"><img src="' + cur.sysImg + '" alt="' + cur.sysOfficial + '"></div>' +
+            '<div class="sim-card-specs">' +
+              '<div class="sim-card-tag">' + cur.sysShort + '  •  ' + cur.year + (isFavorite(cur.id) ? '  •  ★ FAV' : '') + '</div>' +
+              '<div class="sim-card-line is-primary">RUNNER: ' + activeRunner + ' (' + cur.core + ')</div>' +
+              '<div class="sim-card-line">GENRE: ' + cur.genre + '</div>' +
+              '<div class="sim-card-line">SYSTEM: ' + cur.sysOfficial + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        simFooterHtml([
+          { key: "A", label: "Play" },
+          { key: "B", label: isHistory ? "Menu" : "Systems" },
+          { key: "X", label: activeRunner },
+          { key: "Y", label: isFavorite(cur.id) ? "Unfav" : "Fav" }
+        ], isLight) +
+      '</div>';
+
+    host.querySelectorAll("[data-game-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-game-idx"));
+        if (idx === gameIdx) {
+          const g = items[idx];
+          const targetSys = CONSOLES.find((c) => c.id === g.sysId) || sys;
+          launchGame(g, targetSys);
+        } else {
+          gameIdx = idx;
+          renderHandheldScreen();
+        }
+      });
+      btn.addEventListener("dblclick", () => {
+        gameIdx = Number(btn.getAttribute("data-game-idx"));
+        const g = items[gameIdx];
+        const targetSys = CONSOLES.find((c) => c.id === g.sysId) || sys;
+        launchGame(g, targetSys);
+      });
+    });
+  }
+
+  function renderCollectionScreen(host, isLight) {
+    if (collIdx >= collections.length) collIdx = Math.max(0, collections.length - 1);
+    const activeColl = collections[collIdx];
+    const resolvedGames = activeColl.gameIds.map(findGameById).filter(Boolean);
+
+    if (collView === "items") {
+      if (collItemIdx >= resolvedGames.length) collItemIdx = Math.max(0, resolvedGames.length - 1);
+      const cur = resolvedGames[collItemIdx];
+      const rowsHtml = resolvedGames.length
+        ? resolvedGames.map((g, idx) =>
+            '<button type="button" class="sim-list-row' + (idx === collItemIdx ? " is-focused" : "") + '" data-citem-idx="' + idx + '">' +
+              rowCartSvg() +
+              '<span class="sim-row-text">' + g.title + '</span>' +
+              '<span class="sim-row-star">' + g.sysShort + '</span>' +
+            '</button>'
+          ).join("")
+        : '<div class="sim-card-line" style="padding:2cqw;">Empty collection — press Y in Explore to add titles.</div>';
+
+      host.innerHTML =
+        '<div class="sim-os">' +
+          simHeaderHtml(activeColl.name, isLight) +
+          '<div class="sim-split">' +
+            '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
+            '<div class="sim-panel-box sim-card-col">' +
+              '<div class="sim-card-hdr"><span>' + (cur ? cur.title.toUpperCase() : activeColl.name.toUpperCase()) + '</span></div>' +
+              '<div class="sim-card-stage">' + (cur ? '<img src="' + cur.sysImg + '" alt="' + cur.sysOfficial + '">' : '') + '</div>' +
+              '<div class="sim-card-specs">' +
+                '<div class="sim-card-tag">' + (cur ? (cur.sysShort + '  •  ' + cur.year) : '0 GAMES') + '</div>' +
+                '<div class="sim-card-line is-primary">' + (cur ? ('CORE: ' + cur.core) : 'Add games with [Y]') + '</div>' +
+                '<div class="sim-card-line">' + (cur ? ('GENRE: ' + cur.genre) : 'Collection ready') + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          simFooterHtml([
+            { key: "A", label: "Play" },
+            { key: "B", label: "Sets" },
+            { key: "Y", label: "Remove" }
+          ], isLight) +
+        '</div>';
+
+      host.querySelectorAll("[data-citem-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-citem-idx"));
+          if (idx === collItemIdx && resolvedGames[idx]) {
+            const g = resolvedGames[idx];
+            const targetSys = CONSOLES.find((c) => c.id === g.sysId) || CONSOLES[0];
+            launchGame(g, targetSys);
+          } else {
+            collItemIdx = idx;
+            renderHandheldScreen();
+          }
+        });
+      });
+      return;
+    }
+
+    const layoutCounts = [4, 2, 1];
+    const desired = layoutCounts[collLayoutIdx % layoutCounts.length];
+    const tileCount = Math.max(1, Math.min(desired, resolvedGames.length || 1));
+    const layoutClass = tileCount >= 4 ? "layout-4" : (tileCount >= 2 ? "layout-2" : "layout-1");
+    const uniqueSystems = Array.from(new Set(resolvedGames.map((g) => g.sysShort))).join("  •  ") || "EMPTY";
+    const countLabel = String(resolvedGames.length).padStart(2, "0") + " GAMES";
+
+    const rowsHtml = collections.map((c, idx) =>
+      '<button type="button" class="sim-list-row' + (idx === collIdx ? " is-focused" : "") + '" data-coll-idx="' + idx + '">' +
+        rowFolderSvg() +
+        '<span class="sim-row-text">' + c.name + ' (' + c.gameIds.length + ')</span>' +
+      '</button>'
+    ).join("");
+
+    const tilesHtml = resolvedGames.slice(0, tileCount).map((g) =>
+      '<div class="sim-collage-tile">' +
+        '<img src="' + g.sysImg + '" alt="' + g.sysOfficial + '">' +
+        '<span class="sim-collage-badge">' + g.sysShort + '</span>' +
+      '</div>'
+    ).join("");
+
+    host.innerHTML =
+      '<div class="sim-os">' +
+        simHeaderHtml("Collection", isLight) +
+        '<div class="sim-split">' +
+          '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
+          '<div class="sim-panel-box sim-card-col">' +
+            '<div class="sim-card-hdr"><span>COLLECTION  •  ' + activeColl.name.toUpperCase() + '</span></div>' +
+            '<div class="sim-card-stage sim-collage-stage" id="sim-collage-stage" title="Click or press X to cycle collage layout">' +
+              '<div class="sim-collage-grid ' + layoutClass + '">' + tilesHtml + '</div>' +
+            '</div>' +
+            '<div class="sim-coll-meta">' +
+              '<div style="min-width:0;">' +
+                '<div class="sim-coll-title">' + activeColl.name + '</div>' +
+                '<div class="sim-coll-systems">' + uniqueSystems + '</div>' +
+              '</div>' +
+              '<span class="sim-coll-pill">' + countLabel + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        simFooterHtml([
+          { key: "A", label: "Open" },
+          { key: "B", label: "Back" },
+          { key: "X", label: tileCount === 4 ? "2x2" : (tileCount === 2 ? "2-Tile" : "1-Tile") },
+          { key: "Y", label: "New" }
+        ], isLight) +
+      '</div>';
+
+    host.querySelectorAll("[data-coll-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-coll-idx"));
+        if (idx === collIdx) {
+          collView = "items";
+          collItemIdx = 0;
+          renderHandheldScreen();
+        } else {
+          collIdx = idx;
+          renderHandheldScreen();
+        }
+      });
+    });
+    const stageEl = document.getElementById("sim-collage-stage");
+    if (stageEl) {
+      stageEl.style.cursor = "pointer";
+      stageEl.addEventListener("click", () => cycleCollageLayout(1));
+    }
+  }
+
+  function getPicklesItems() {
+    return [
+      { id: "resume", label: "Resume", val: activeGame.title },
+      { id: "state", label: "Game State", val: "Slot " + picklesSlot },
+      { id: "netplay", label: "Network Play", val: picklesNetplay ? "Host Ready" : "Off" },
+      { id: "cheats", label: "Cheats", val: picklesCheats ? "1 Enabled" : "0 Active" },
+      { id: "switch", label: "Content Switch", val: "Explore" },
+      { id: "settings", label: "Settings", val: picklesScale },
+      { id: "info", label: "Information", val: activeGame.core },
+      { id: "restart", label: "Restart", val: "Reset" }
+    ];
+  }
+
+  function renderPicklesScreen(host, isLight) {
+    const items = getPicklesItems();
+    const rowsHtml = items.map((it, idx) =>
+      '<button type="button" class="sim-pickles-row' + (idx === picklesIdx ? " is-focused" : "") + '" data-pickles-idx="' + idx + '">' +
+        '<span class="sim-pickles-left">' + picklesIconSvg(it.id) + '<span>' + it.label + '</span></span>' +
+        '<span class="sim-pickles-val">' + it.val + '</span>' +
+      '</button>'
+    ).join("");
+
+    host.innerHTML =
+      '<div class="sim-os">' +
+        '<img class="sim-pickles-bg" src="assets/screens/gameplay_bg.png" alt="">' +
+        simHeaderHtml("Pause", isLight) +
+        '<div class="sim-pickles-list">' + rowsHtml + '</div>' +
+        simFooterHtml([
+          { key: "A", label: "Select" },
+          { key: "B", label: "Resume" },
+          { key: "X", label: "Save" },
+          { key: "Y", label: "Load" }
+        ], isLight) +
+      '</div>';
+
+    host.querySelectorAll("[data-pickles-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-pickles-idx"));
+        if (idx === picklesIdx) {
+          activatePicklesItem();
+        } else {
+          picklesIdx = idx;
+          renderHandheldScreen();
+        }
+      });
+      btn.addEventListener("dblclick", () => {
+        picklesIdx = Number(btn.getAttribute("data-pickles-idx"));
+        activatePicklesItem();
+      });
+    });
+  }
+
+  function getWizardConfig() {
+    if (wizardStep === "exploreMode") {
+      return {
+        title: "NeoRetro Explore View Mode",
+        sub: "Profile: " + wizardProfile + ". Pick how Explore displays consoles and games:",
+        opts: [
+          { id: "hybrid", label: "Hybrid (Console Carousel + List)" },
+          { id: "carousel", label: "Full Carousel (Systems & Games)" },
+          { id: "list", label: "Classic Dual-Column List" },
+          { id: "back", label: "← Back to Profile" }
+        ]
+      };
+    }
+    if (wizardStep === "custom") {
+      return {
+        title: "Custom Companion Modules",
+        sub: "Press A or ◀/▶ to toggle modules for RG 40XX H:",
+        isCustom: true,
+        opts: wizardModules.map((m) => ({ id: m.id, label: m.name, on: m.on })).concat([
+          { id: "continue", label: "Apply & Choose Explore Mode →" }
+        ])
+      };
+    }
+    return {
+      title: "NeoRetro Companion Profile",
+      sub: "Detected ANBERNIC RG 40XX H (640x480). Choose setup profile (re-run anytime to change):",
+      opts: [
+        { id: "lite", label: "Lite (Art Only, No Daemons)" },
+        { id: "full", label: "Full (All Modules)" },
+        { id: "custom", label: "Custom (Pick Modules)" },
+        { id: "cancel", label: "Cancel" }
+      ]
+    };
+  }
+
+  function renderWizardScreen(host, isLight) {
+    const cfg = getWizardConfig();
+    if (wizardIdx >= cfg.opts.length) wizardIdx = cfg.opts.length - 1;
+    const mutedNav = isLight ? "#6c6076" : "#aca3ce";
+
+    const optsHtml = cfg.opts.map((opt, idx) => {
+      const foc = idx === wizardIdx ? " is-focused" : "";
+      if (cfg.isCustom && opt.id !== "continue") {
+        return (
+          '<button type="button" class="sim-wiz-opt is-custom' + foc + '" data-wiz-idx="' + idx + '">' +
+            '<span>' + opt.label + '</span>' +
+            '<span class="sim-wiz-badge">' + (opt.on ? "ON" : "OFF") + '</span>' +
+          '</button>'
+        );
+      }
+      return '<button type="button" class="sim-wiz-opt' + foc + '" data-wiz-idx="' + idx + '">' + opt.label + '</button>';
+    }).join("");
+
+    host.innerHTML =
+      '<div class="sim-os">' +
+        '<div class="sim-wiz-backdrop">' +
+          simHeaderHtml("Task Toolkit", isLight) +
+          '<div class="sim-split">' +
+            '<div class="sim-panel-box sim-list-col">' +
+              '<div class="sim-list-row is-focused">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Setup & Personalize</span></div>' +
+              '<div class="sim-list-row">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Explore View Mode</span></div>' +
+              '<div class="sim-list-row">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Day/Night Switch</span></div>' +
+              '<div class="sim-list-row">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Uninstall & Restore</span></div>' +
+            '</div>' +
+            '<div class="sim-panel-box sim-card-col">' +
+              '<div class="sim-card-hdr"><span>NEORETRO COMPANION</span></div>' +
+              '<div class="sim-card-stage"><img src="assets/icons/icon_apps.png" alt=""></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sim-wiz-layer">' +
+          '<div class="sim-wiz-modal">' +
+            '<div class="sim-wiz-title">' + cfg.title + '</div>' +
+            '<div class="sim-wiz-rule"></div>' +
+            '<div class="sim-wiz-sub">' + cfg.sub + '</div>' +
+            '<div class="sim-wiz-rule"></div>' +
+            '<div class="sim-wiz-opts">' + optsHtml + '</div>' +
+            '<div class="sim-wiz-rule"></div>' +
+            '<div class="sim-wiz-ftr">' +
+              '<span class="sim-ftr-item">' + ftrCircleSvg("A", "var(--hh-accent)") + '<span>' + (cfg.isCustom ? "Toggle" : "Select") + '</span></span>' +
+              '<span class="sim-ftr-item">' + ftrCircleSvg("B", mutedNav) + '<span>' + (wizardStep === "profile" ? "Cancel" : "Back") + '</span></span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    host.querySelectorAll("[data-wiz-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardIdx = Number(btn.getAttribute("data-wiz-idx"));
+        activateWizardOption();
+      });
+    });
   }
 
   function renderHandheldScreen() {
@@ -816,25 +1728,13 @@
       const prev = CONSOLES[(consoleIdx - 1 + n) % n];
       const cur = CONSOLES[consoleIdx];
       const next = CONSOLES[(consoleIdx + 1) % n];
-      const btCol = isLight ? "#786d84" : "#7c89a6";
-      const netCol = isLight ? "#26756a" : "#56d4ca";
-      const mutedNav = isLight ? "#6c6076" : "#aca3ce";
       const bracketCol = isLight ? "rgba(166, 61, 54, 0.73)" : "rgba(226, 121, 150, 0.69)";
       host.innerHTML =
         '<div class="sim-carousel">' +
-          '<div class="sim-hdr">' +
-            '<span>09:20 PM</span>' +
-            '<span class="sim-hdr-title">Explore</span>' +
-            '<span class="sim-hdr-right">' +
-              hdrBluetoothSvg(btCol) +
-              hdrWifiSvg(netCol) +
-              '<span class="sim-hdr-pct">82%</span>' +
-              hdrBattery80Svg(netCol) +
-            '</span>' +
-          '</div>' +
+          simHeaderHtml("Explore", isLight) +
           '<div class="sim-stage">' +
             '<button type="button" class="sim-neighbor" data-step="-1" aria-label="' + prev.name + '"><img src="' + prev.img + '" alt="' + prev.name + '"></button>' +
-            '<div class="sim-pedestal">' +
+            '<div class="sim-pedestal" id="sim-pedestal-btn" role="button" tabindex="0" aria-label="Open ' + cur.name + '">' +
               pedestalBracketsSvg(bracketCol) +
               '<span class="sim-ped-tag">' + cur.tag + '</span>' +
               '<img src="' + cur.img + '" alt="' + cur.name + '">' +
@@ -842,16 +1742,53 @@
             '<button type="button" class="sim-neighbor" data-step="1" aria-label="' + next.name + '"><img src="' + next.img + '" alt="' + next.name + '"></button>' +
           '</div>' +
           '<div class="sim-label">' + cur.name + '</div>' +
-          '<div class="sim-ftr">' +
-            '<span class="sim-ftr-item">' + ftrCircleSvg("A", "var(--hh-accent)") + '<span>Open</span></span>' +
-            '<span class="sim-ftr-item">' + ftrCircleSvg("B", mutedNav) + '<span>Back</span></span>' +
-            '<span class="sim-ftr-item">' + ftrCircleSvg("X", mutedNav) + '<span>Options</span></span>' +
-            '<span class="sim-ftr-item">' + ftrMenuPillSvg(mutedNav) + '<span>More</span></span>' +
-          '</div>' +
+          simFooterHtml([
+            { key: "A", label: "Open" },
+            { key: "B", label: "Back" },
+            { key: "X", label: "List" },
+            { key: "M", label: "Menu" }
+          ], isLight) +
         '</div>';
       host.querySelectorAll("[data-step]").forEach((b) => {
-        b.addEventListener("click", () => stepConsole(Number(b.getAttribute("data-step"))));
+        b.addEventListener("click", () => {
+          consoleIdx = (consoleIdx + Number(b.getAttribute("data-step")) + CONSOLES.length) % CONSOLES.length;
+          renderHandheldScreen();
+        });
       });
+      const ped = document.getElementById("sim-pedestal-btn");
+      if (ped) {
+        ped.addEventListener("click", () => handleInput("a"));
+      }
+      updateDemoHint();
+      return;
+    }
+
+    if (currentScreen === "main") {
+      renderMainMenuScreen(host, isLight);
+      updateDemoHint();
+      return;
+    }
+
+    if (currentScreen === "list") {
+      renderExploreListScreen(host, isLight);
+      updateDemoHint();
+      return;
+    }
+
+    if (currentScreen === "collection") {
+      renderCollectionScreen(host, isLight);
+      updateDemoHint();
+      return;
+    }
+
+    if (currentScreen === "pickles") {
+      renderPicklesScreen(host, isLight);
+      updateDemoHint();
+      return;
+    }
+
+    if (currentScreen === "wizard") {
+      renderWizardScreen(host, isLight);
       updateDemoHint();
       return;
     }
@@ -874,52 +1811,447 @@
 
     if (currentScreen === "screensaver") {
       const vidSrc = mode === "dark" ? "assets/video/screensaver_dark.mp4" : "assets/video/screensaver_light.mp4";
+      const wakeLabel = currentLang === "ru" ? "Нажмите любую кнопку" : "Press any button to wake";
       host.innerHTML =
-        '<video class="hh-real-video" autoplay muted loop playsinline>' +
-          '<source src="' + vidSrc + '" type="video/mp4">' +
-        '</video>';
+        '<div class="sim-screensaver-wrap" id="sim-saver-wake">' +
+          '<video class="hh-real-video" autoplay muted loop playsinline>' +
+            '<source src="' + vidSrc + '" type="video/mp4">' +
+          '</video>' +
+          '<span class="sim-screensaver-hint">' + wakeLabel + '</span>' +
+        '</div>';
+      const wakeEl = document.getElementById("sim-saver-wake");
+      if (wakeEl) wakeEl.addEventListener("click", () => setScreen(lastNonSaverScreen || "carousel"));
       updateDemoHint();
+    }
+  }
+
+  function activateMainMenuItem() {
+    const id = MAIN_MENU_ITEMS[mainIdx].id;
+    if (id === "explore") {
+      if (wizardExplorePref === "list") {
+        listView = "systems";
+        setScreen("list");
+      } else {
+        setScreen("carousel");
+      }
+    } else if (id === "collection") {
+      collView = "root";
+      setScreen("collection");
+    } else if (id === "history") {
+      listView = "history";
+      gameIdx = 0;
+      setScreen("list");
+    } else if (id === "apps") {
+      wizardStep = "profile";
+      wizardIdx = 1;
+      setScreen("wizard");
+    } else if (id === "info") {
+      showToast("RG 40XX H • muOS 2606.0 • SoC 49°C • 5.0% decode");
+    } else if (id === "config") {
+      cycleAccent();
+    } else if (id === "reboot") {
+      showToast(currentLang === "ru" ? "Фронтенд muOS перезагружен (0 ошибок)" : "muOS Frontend reloaded cleanly");
+    } else if (id === "shutdown") {
+      setScreen("screensaver");
+    }
+  }
+
+  function cycleAccent() {
+    const order = ["primary", "cool", "warm"];
+    const next = order[(order.indexOf(currentAccent) + 1) % order.length];
+    const names = getResolvedTheme() === "light"
+      ? { primary: "Terracotta", cool: "Jade", warm: "Cobalt" }
+      : { primary: "Rose", cool: "Cyan", warm: "Amber" };
+    setAccent(next);
+    showToast((currentLang === "ru" ? "Акцент: " : "Accent: ") + names[next]);
+  }
+
+  function cycleCollageLayout(delta) {
+    collLayoutIdx = (collLayoutIdx + delta + 3) % 3;
+    const labels = ["2×2 Grid", "2-Tile Split", "1-Tile Hero"];
+    renderHandheldScreen();
+    showToast((currentLang === "ru" ? "Коллаж: " : "Collage: ") + labels[collLayoutIdx]);
+  }
+
+  function activatePicklesItem() {
+    const items = getPicklesItems();
+    const id = items[picklesIdx].id;
+    if (id === "resume") {
+      setScreen("hud");
+      showToast((currentLang === "ru" ? "Продолжить: " : "Resumed: ") + activeGame.title);
+    } else if (id === "state") {
+      showToast((currentLang === "ru" ? "Сохранено • Слот " : "State Saved • Slot ") + picklesSlot);
+    } else if (id === "netplay") {
+      picklesNetplay = !picklesNetplay;
+      renderHandheldScreen();
+      showToast("Netplay: " + (picklesNetplay ? "Local Host Ready" : "Off"));
+    } else if (id === "cheats") {
+      picklesCheats = !picklesCheats;
+      renderHandheldScreen();
+      showToast("Cheats: " + (picklesCheats ? "1 Enabled" : "0 Active"));
+    } else if (id === "switch") {
+      listView = "games";
+      setScreen("list");
+    } else if (id === "settings") {
+      picklesScale = picklesScale === "Integer" ? "4:3 Aspect" : "Integer";
+      renderHandheldScreen();
+      showToast("Scale: " + picklesScale);
+    } else if (id === "info") {
+      showToast(activeGame.title + " • " + activeGame.core + " • 60.0 FPS");
+    } else if (id === "restart") {
+      volStep = 6;
+      setScreen("hud");
+      showToast(currentLang === "ru" ? "Игра перезапущена" : "Game restarted");
+    }
+  }
+
+  function activateWizardOption() {
+    const cfg = getWizardConfig();
+    const opt = cfg.opts[wizardIdx];
+    if (!opt) return;
+    if (wizardStep === "profile") {
+      if (opt.id === "cancel") {
+        setScreen("main");
+        return;
+      }
+      if (opt.id === "custom") {
+        wizardProfile = "Custom";
+        wizardStep = "custom";
+        wizardIdx = 0;
+        renderHandheldScreen();
+        return;
+      }
+      wizardProfile = opt.id === "lite" ? "Lite" : "Full";
+      wizardStep = "exploreMode";
+      wizardIdx = 0;
+      renderHandheldScreen();
+      return;
+    }
+    if (wizardStep === "custom") {
+      if (opt.id === "continue") {
+        wizardStep = "exploreMode";
+        wizardIdx = 0;
+        renderHandheldScreen();
+      } else {
+        const mod = wizardModules.find((m) => m.id === opt.id);
+        if (mod) {
+          mod.on = !mod.on;
+          renderHandheldScreen();
+        }
+      }
+      return;
+    }
+    if (wizardStep === "exploreMode") {
+      if (opt.id === "back") {
+        wizardStep = "profile";
+        wizardIdx = 1;
+        renderHandheldScreen();
+        return;
+      }
+      wizardExplorePref = opt.id;
+      const modeName = opt.id === "hybrid" ? "Hybrid" : (opt.id === "carousel" ? "Full Carousel" : "Classic List");
+      if (opt.id === "list") {
+        listView = "systems";
+        setScreen("list");
+      } else {
+        setScreen("carousel");
+      }
+      showToast(wizardProfile + " + " + modeName + (currentLang === "ru" ? " применено" : " applied"));
+    }
+  }
+
+  function stepHudKind(delta) {
+    const kinds = ["volume", "bright", "battery"];
+    currentHudKind = kinds[(kinds.indexOf(currentHudKind) + delta + kinds.length) % kinds.length];
+    renderHandheldScreen();
+  }
+
+  function handleInput(action) {
+    if (currentScreen === "screensaver") {
+      setScreen(lastNonSaverScreen || "carousel");
+      return;
+    }
+
+    if (action === "se") {
+      collView = "root";
+      setScreen("collection");
+      return;
+    }
+    if (action === "st") {
+      if (currentScreen === "hud") {
+        setScreen("pickles");
+      } else {
+        wizardStep = "profile";
+        wizardIdx = 1;
+        setScreen("wizard");
+      }
+      return;
+    }
+    if (action === "m") {
+      if (currentScreen === "hud") {
+        setScreen("pickles");
+      } else if (currentScreen === "pickles") {
+        setScreen("hud");
+      } else if (currentScreen === "main") {
+        setScreen("carousel");
+      } else {
+        setScreen("main");
+      }
+      return;
+    }
+
+    if (currentScreen === "carousel") {
+      if (action === "left") {
+        consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
+        renderHandheldScreen();
+      } else if (action === "right") {
+        consoleIdx = (consoleIdx + 1) % CONSOLES.length;
+        renderHandheldScreen();
+      } else if (action === "up" || action === "down") {
+        showToast(currentLang === "ru" ? "Используйте ◀ / ▶ для выбора • A открыть" : "Use ◀ / ▶ to browse • A to open");
+      } else if (action === "a") {
+        listView = "games";
+        gameIdx = 0;
+        setScreen("list");
+      } else if (action === "b") {
+        setScreen("main");
+      } else if (action === "x") {
+        listView = "systems";
+        setScreen("list");
+      } else if (action === "y") {
+        setScreen("screensaver");
+      }
       return;
     }
 
     if (currentScreen === "main") {
-      const suffix = currentAccent === "primary" ? "" : ("_" + currentAccent);
-      const src = "assets/screens/" + mode + "_main" + suffix + ".png";
-      host.innerHTML = '<img class="hh-real-shot" src="' + src + '" alt="NeoRetro Main Menu ' + mode + ' ' + currentAccent + '">';
-      updateDemoHint();
+      if (action === "left") {
+        mainIdx = (mainIdx - 1 + MAIN_MENU_ITEMS.length) % MAIN_MENU_ITEMS.length;
+        renderHandheldScreen();
+      } else if (action === "right") {
+        mainIdx = (mainIdx + 1) % MAIN_MENU_ITEMS.length;
+        renderHandheldScreen();
+      } else if (action === "up" || action === "down") {
+        mainIdx = (mainIdx + 4) % MAIN_MENU_ITEMS.length;
+        renderHandheldScreen();
+      } else if (action === "a") {
+        activateMainMenuItem();
+      } else if (action === "b") {
+        setScreen("carousel");
+      } else if (action === "x") {
+        if (MAIN_MENU_ITEMS[mainIdx].id === "config") {
+          applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+        } else {
+          cycleAccent();
+        }
+      } else if (action === "y") {
+        setScreen("screensaver");
+      }
       return;
     }
 
-    const map = {
-      list: mode === "dark" ? "assets/screens/dark_list.png" : "assets/screens/light_list.png",
-      collection: mode === "dark" ? "assets/screens/dark_collection.png" : "assets/screens/light_collection.png",
-      pickles: mode === "dark" ? "assets/screens/dark_pickles.png" : "assets/screens/light_pickles.png",
-      wizard: mode === "dark" ? "assets/screens/dark_wizard.png" : "assets/screens/wizard.png"
-    };
-    const src = map[currentScreen] || map.list;
-    host.innerHTML = '<img class="hh-real-shot" src="' + src + '" alt="NeoRetro ' + currentScreen + ' hardware capture">';
-    updateDemoHint();
-  }
+    if (currentScreen === "list") {
+      if (listView === "systems") {
+        if (action === "up") {
+          consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
+          renderHandheldScreen();
+        } else if (action === "down") {
+          consoleIdx = (consoleIdx + 1) % CONSOLES.length;
+          renderHandheldScreen();
+        } else if (action === "left") {
+          consoleIdx = (consoleIdx - 4 + CONSOLES.length) % CONSOLES.length;
+          renderHandheldScreen();
+        } else if (action === "right") {
+          consoleIdx = (consoleIdx + 4) % CONSOLES.length;
+          renderHandheldScreen();
+        } else if (action === "a") {
+          listView = "games";
+          gameIdx = 0;
+          renderHandheldScreen();
+        } else if (action === "b") {
+          setScreen("main");
+        } else if (action === "x") {
+          setScreen("carousel");
+        } else if (action === "y") {
+          collView = "root";
+          setScreen("collection");
+        }
+      } else {
+        const isHistory = (listView === "history");
+        const sys = CONSOLES[consoleIdx];
+        const items = isHistory ? historyIds.map(findGameById).filter(Boolean) : sys.games;
+        if (!items.length) return;
+        if (action === "up") {
+          gameIdx = (gameIdx - 1 + items.length) % items.length;
+          renderHandheldScreen();
+        } else if (action === "down") {
+          gameIdx = (gameIdx + 1) % items.length;
+          renderHandheldScreen();
+        } else if (action === "left" && !isHistory) {
+          consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
+          gameIdx = 0;
+          renderHandheldScreen();
+        } else if (action === "right" && !isHistory) {
+          consoleIdx = (consoleIdx + 1) % CONSOLES.length;
+          gameIdx = 0;
+          renderHandheldScreen();
+        } else if (action === "a") {
+          const g = items[gameIdx];
+          const targetSys = CONSOLES.find((c) => c.id === (g.sysId || sys.id)) || sys;
+          launchGame(g, targetSys);
+        } else if (action === "b") {
+          if (isHistory) {
+            listView = "systems";
+            setScreen("main");
+          } else {
+            listView = "systems";
+            renderHandheldScreen();
+          }
+        } else if (action === "x") {
+          activeRunner = activeRunner === "Pickles" ? "RetroArch" : "Pickles";
+          renderHandheldScreen();
+          showToast((currentLang === "ru" ? "Раннер: " : "Runner: ") + activeRunner);
+        } else if (action === "y") {
+          toggleFavorite(items[gameIdx].id);
+        }
+      }
+      return;
+    }
 
-  function stepConsole(delta) {
+    if (currentScreen === "collection") {
+      if (collView === "root") {
+        if (action === "up") {
+          collIdx = (collIdx - 1 + collections.length) % collections.length;
+          renderHandheldScreen();
+        } else if (action === "down") {
+          collIdx = (collIdx + 1) % collections.length;
+          renderHandheldScreen();
+        } else if (action === "left") {
+          cycleCollageLayout(-1);
+        } else if (action === "right" || action === "x") {
+          cycleCollageLayout(1);
+        } else if (action === "a") {
+          collView = "items";
+          collItemIdx = 0;
+          renderHandheldScreen();
+        } else if (action === "b") {
+          setScreen("main");
+        } else if (action === "y") {
+          const existing = collections.findIndex((c) => c.id === "weekend");
+          if (existing === -1) {
+            collections.push({ id: "weekend", name: "Weekend Picks", gameIds: ["fc-alwa", "gba-cel", "md-xc", "n64-jam"] });
+            collIdx = collections.length - 1;
+            renderHandheldScreen();
+            showToast(currentLang === "ru" ? "Создана коллекция Weekend Picks" : "Created Weekend Picks collection");
+          } else {
+            collections.splice(existing, 1);
+            collIdx = Math.min(collIdx, collections.length - 1);
+            renderHandheldScreen();
+            showToast(currentLang === "ru" ? "Удалена коллекция Weekend Picks" : "Removed Weekend Picks");
+          }
+        }
+      } else {
+        const activeColl = collections[collIdx];
+        const items = activeColl.gameIds.map(findGameById).filter(Boolean);
+        if (action === "up" && items.length) {
+          collItemIdx = (collItemIdx - 1 + items.length) % items.length;
+          renderHandheldScreen();
+        } else if (action === "down" && items.length) {
+          collItemIdx = (collItemIdx + 1) % items.length;
+          renderHandheldScreen();
+        } else if (action === "a" && items[collItemIdx]) {
+          const g = items[collItemIdx];
+          const targetSys = CONSOLES.find((c) => c.id === g.sysId) || CONSOLES[0];
+          launchGame(g, targetSys);
+        } else if (action === "b") {
+          collView = "root";
+          renderHandheldScreen();
+        } else if (action === "y" && items[collItemIdx]) {
+          const removed = items[collItemIdx];
+          activeColl.gameIds.splice(collItemIdx, 1);
+          renderHandheldScreen();
+          showToast((currentLang === "ru" ? "Убрано: " : "Removed: ") + removed.title);
+        }
+      }
+      return;
+    }
+
+    if (currentScreen === "pickles") {
+      const items = getPicklesItems();
+      if (action === "up") {
+        picklesIdx = (picklesIdx - 1 + items.length) % items.length;
+        renderHandheldScreen();
+      } else if (action === "down") {
+        picklesIdx = (picklesIdx + 1) % items.length;
+        renderHandheldScreen();
+      } else if (action === "left" || action === "right") {
+        const curId = items[picklesIdx].id;
+        if (curId === "state") {
+          picklesSlot = ((picklesSlot - 1 + (action === "right" ? 1 : -1) + 4) % 4) + 1;
+          renderHandheldScreen();
+        } else if (curId === "netplay" || curId === "cheats" || curId === "settings") {
+          activatePicklesItem();
+        }
+      } else if (action === "a") {
+        activatePicklesItem();
+      } else if (action === "b") {
+        setScreen("hud");
+      } else if (action === "x") {
+        showToast((currentLang === "ru" ? "Быстрое сохранение • Слот " : "Quick Saved • Slot ") + picklesSlot);
+      } else if (action === "y") {
+        showToast((currentLang === "ru" ? "Загружено • Слот " : "Loaded State • Slot ") + picklesSlot);
+      }
+      return;
+    }
+
+    if (currentScreen === "wizard") {
+      const cfg = getWizardConfig();
+      if (action === "up") {
+        wizardIdx = (wizardIdx - 1 + cfg.opts.length) % cfg.opts.length;
+        renderHandheldScreen();
+      } else if (action === "down") {
+        wizardIdx = (wizardIdx + 1) % cfg.opts.length;
+        renderHandheldScreen();
+      } else if ((action === "left" || action === "right") && wizardStep === "custom") {
+        const opt = cfg.opts[wizardIdx];
+        if (opt && opt.id !== "continue") activateWizardOption();
+      } else if (action === "a") {
+        activateWizardOption();
+      } else if (action === "b") {
+        if (wizardStep === "profile") {
+          setScreen("main");
+        } else {
+          wizardStep = "profile";
+          wizardIdx = 1;
+          renderHandheldScreen();
+        }
+      }
+      return;
+    }
+
     if (currentScreen === "hud") {
-      const kinds = ["volume", "bright", "battery"];
-      const idx = (kinds.indexOf(currentHudKind) + delta + kinds.length) % kinds.length;
-      currentHudKind = kinds[idx];
-      renderHandheldScreen();
-      return;
+      if (action === "up") {
+        triggerVolume(1);
+      } else if (action === "down") {
+        triggerVolume(-1);
+      } else if (action === "left") {
+        stepHudKind(-1);
+      } else if (action === "right" || action === "x") {
+        stepHudKind(1);
+      } else if (action === "a") {
+        setScreen("pickles");
+      } else if (action === "b") {
+        setScreen("list");
+      } else if (action === "y") {
+        setScreen("screensaver");
+      }
     }
-    if (currentScreen !== "carousel") {
-      const order = ["carousel", "main", "list", "collection", "pickles", "wizard", "hud", "screensaver"];
-      const idx = (order.indexOf(currentScreen) + delta + order.length) % order.length;
-      setScreen(order[idx]);
-      return;
-    }
-    consoleIdx = (consoleIdx + delta + CONSOLES.length) % CONSOLES.length;
-    renderHandheldScreen();
   }
 
   function triggerVolume(delta) {
+    if (currentScreen === "screensaver") {
+      setScreen(lastNonSaverScreen || "carousel");
+    }
     volStep = Math.max(0, Math.min(9, volStep + delta));
     if (currentScreen === "hud") {
       renderHandheldScreen();
@@ -1118,12 +2450,13 @@
 
   function preloadDemoScreens() {
     const urls = [
-      "assets/screens/dark_main.png", "assets/screens/dark_main_cool.png", "assets/screens/dark_main_warm.png",
-      "assets/screens/light_main.png", "assets/screens/light_main_cool.png", "assets/screens/light_main_warm.png",
-      "assets/screens/dark_list.png", "assets/screens/light_list.png",
-      "assets/screens/dark_collection.png", "assets/screens/light_collection.png",
-      "assets/screens/dark_pickles.png", "assets/screens/light_pickles.png",
-      "assets/screens/wizard.png", "assets/screens/dark_wizard.png", "assets/screens/gameplay_bg.png",
+      "assets/icons/icon_explore.png", "assets/icons/icon_collection.png",
+      "assets/icons/icon_history.png", "assets/icons/icon_apps.png",
+      "assets/icons/icon_info.png", "assets/icons/icon_config.png",
+      "assets/icons/icon_reboot.png", "assets/icons/icon_shutdown.png",
+      "assets/consoles/fc.png", "assets/consoles/sfc.png", "assets/consoles/gba.png", "assets/consoles/md.png",
+      "assets/consoles/ps.png", "assets/consoles/n64.png", "assets/consoles/dos.png", "assets/consoles/doom.png",
+      "assets/screens/gameplay_bg.png",
       "assets/hud/dark/volume_6.png", "assets/hud/light/volume_6.png"
     ];
     const run = () => {
@@ -1148,21 +2481,15 @@
     });
     document.querySelectorAll("[data-demo-screen]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        currentScreen = btn.getAttribute("data-demo-screen");
-        document.querySelectorAll("[data-demo-screen]").forEach((b) => {
-          b.setAttribute("aria-pressed", String(b === btn));
-        });
-        renderHandheldScreen();
+        const scr = btn.getAttribute("data-demo-screen");
+        if (scr === "list") listView = "systems";
+        if (scr === "collection") collView = "root";
+        if (scr === "wizard") { wizardStep = "profile"; wizardIdx = 1; }
+        setScreen(scr);
       });
     });
     document.querySelectorAll("[data-demo-accent]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentAccent = btn.getAttribute("data-demo-accent");
-        document.querySelectorAll("[data-demo-accent]").forEach((b) => {
-          b.setAttribute("aria-pressed", String(b === btn));
-        });
-        renderHandheldScreen();
-      });
+      btn.addEventListener("click", () => setAccent(btn.getAttribute("data-demo-accent")));
     });
     document.querySelectorAll("[data-hud-kind]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1183,53 +2510,45 @@
       });
     });
 
-    const prevBtn = document.getElementById("btn-prev-console");
-    const nextBtn = document.getElementById("btn-next-console");
-    const upBtn = document.getElementById("btn-dpad-up");
-    const downBtn = document.getElementById("btn-dpad-down");
-    const vuBtn = document.getElementById("btn-vol-up");
-    const vdBtn = document.getElementById("btn-vol-down");
-    const aBtn = document.getElementById("btn-a");
-    const bBtn = document.getElementById("btn-b");
-    const xBtn = document.getElementById("btn-x");
-    const yBtn = document.getElementById("btn-y");
-    const mBtn = document.getElementById("btn-menu");
-
-    if (prevBtn) prevBtn.addEventListener("click", () => stepConsole(-1));
-    if (nextBtn) nextBtn.addEventListener("click", () => stepConsole(1));
-    if (upBtn) upBtn.addEventListener("click", () => triggerVolume(1));
-    if (downBtn) downBtn.addEventListener("click", () => triggerVolume(-1));
-    if (vuBtn) vuBtn.addEventListener("click", () => triggerVolume(1));
-    if (vdBtn) vdBtn.addEventListener("click", () => triggerVolume(-1));
-    if (aBtn) aBtn.addEventListener("click", () => {
-      const flow = { main: "carousel", carousel: "list", list: "hud", collection: "hud", pickles: "hud", wizard: "main", screensaver: "main", hud: "pickles" };
-      setScreen(flow[currentScreen] || "carousel");
-    });
-    if (bBtn) bBtn.addEventListener("click", () => {
-      const back = { hud: "list", pickles: "hud", list: "carousel", carousel: "main", collection: "main", wizard: "main", screensaver: "main", main: "carousel" };
-      setScreen(back[currentScreen] || "main");
-    });
-    if (xBtn) xBtn.addEventListener("click", () => {
-      if (currentScreen === "hud") {
-        stepConsole(1);
-      } else {
-        setScreen(currentScreen === "collection" ? "wizard" : "collection");
-      }
-    });
-    if (yBtn) yBtn.addEventListener("click", () => {
-      setScreen(currentScreen === "screensaver" ? "carousel" : "screensaver");
-    });
-    if (mBtn) mBtn.addEventListener("click", () => {
-      setScreen(currentScreen === "hud" ? "pickles" : "main");
+    const hwMap = [
+      ["btn-prev-console", () => handleInput("left")],
+      ["btn-next-console", () => handleInput("right")],
+      ["btn-dpad-up", () => handleInput("up")],
+      ["btn-dpad-down", () => handleInput("down")],
+      ["btn-vol-up", () => triggerVolume(1)],
+      ["btn-vol-down", () => triggerVolume(-1)],
+      ["btn-a", () => handleInput("a")],
+      ["btn-b", () => handleInput("b")],
+      ["btn-x", () => handleInput("x")],
+      ["btn-y", () => handleInput("y")],
+      ["btn-menu", () => handleInput("m")],
+      ["btn-select", () => handleInput("se")],
+      ["btn-start", () => handleInput("st")]
+    ];
+    hwMap.forEach((entry) => {
+      const el = document.getElementById(entry[0]);
+      if (el) el.addEventListener("click", entry[1]);
     });
 
-    const screen = document.getElementById("hh-screen");
-    if (screen) {
-      screen.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowLeft") { e.preventDefault(); stepConsole(-1); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); stepConsole(1); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); triggerVolume(1); }
-        else if (e.key === "ArrowDown") { e.preventDefault(); triggerVolume(-1); }
+    const demoCard = document.getElementById("live-demo");
+    if (demoCard) {
+      demoCard.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        const k = e.key;
+        if (k === "ArrowLeft") { e.preventDefault(); flashHit("btn-prev-console"); handleInput("left"); }
+        else if (k === "ArrowRight") { e.preventDefault(); flashHit("btn-next-console"); handleInput("right"); }
+        else if (k === "ArrowUp") { e.preventDefault(); flashHit("btn-dpad-up"); handleInput("up"); }
+        else if (k === "ArrowDown") { e.preventDefault(); flashHit("btn-dpad-down"); handleInput("down"); }
+        else if (k === "Enter" || k === "z" || k === "Z") {
+          if (e.target && e.target.tagName === "BUTTON" && k === "Enter") return;
+          e.preventDefault(); flashHit("btn-a"); handleInput("a");
+        }
+        else if (k === "Escape" || k === "Backspace") { e.preventDefault(); flashHit("btn-b"); handleInput("b"); }
+        else if (k === "x" || k === "X") { e.preventDefault(); flashHit("btn-x"); handleInput("x"); }
+        else if (k === "y" || k === "Y") { e.preventDefault(); flashHit("btn-y"); handleInput("y"); }
+        else if (k === "m" || k === "M") { e.preventDefault(); flashHit("btn-menu"); handleInput("m"); }
+        else if (k === "-" || k === "_") { e.preventDefault(); triggerVolume(-1); }
+        else if (k === "=" || k === "+") { e.preventDefault(); triggerVolume(1); }
       });
     }
 

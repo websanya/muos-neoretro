@@ -794,303 +794,160 @@ button {
 }
 
 .handheld-wrap {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
-.hh-top-rail {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 0 26px;
-  gap: 8px;
-}
-
-.hh-shoulder {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 11px;
-  padding: 0 12px;
-  border-radius: 7px 7px 0 0;
-  background: linear-gradient(180deg, #332e44 0%, #242032 100%);
-  border: 1px solid var(--border);
-  border-bottom: none;
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(246, 241, 230, 0.55);
-  user-select: none;
+.hh-top-controls {
+  position: relative;
+  height: 24px;
+  margin-bottom: -2px;
 }
 
 .hh-vol-rocker {
+  position: absolute;
+  left: 35%;
+  bottom: 2px;
+  transform: translateX(-50%);
   display: inline-flex;
   gap: 2px;
-  padding: 2px 3px 0;
-  border-radius: 7px 7px 0 0;
-  background: #1b1826;
-  border: 1px solid var(--border);
-  border-bottom: none;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-btn);
+  z-index: 5;
+}
+
+.hh-vol-rocker::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 5px;
+  transform: translateX(-50%);
+  background: var(--border);
+  pointer-events: none;
 }
 
 .hh-vol-key {
-  padding: 2px 9px;
-  border-radius: 5px 5px 0 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: none;
-  background: linear-gradient(180deg, #38334a 0%, #272336 100%);
-  color: #f6f1e6;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: var(--panel);
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   transition: background-color 100ms ease, border-color 140ms ease, transform 70ms ease;
 }
 
 .hh-vol-key:hover {
   border-color: var(--accent);
-  background: #433d58;
+  background: var(--panel-2);
 }
 
 .hh-vol-key:active {
   transform: translateY(1px);
 }
 
+/* Photorealistic Anbernic RG 40XX H Chassis (1200x612 exact aspect ratio) */
 .handheld-shell {
-  display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) 74px;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 10px 13px;
-  border-radius: 26px;
-  background: linear-gradient(180deg, #292536 0%, #191623 100%);
-  border: 2px solid var(--border);
-  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  /* Exact build-theme.py standalone RGB + accent tokens */
-  --hh-rgb: #ff5c82;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1200 / 612;
+  user-select: none;
+  outline: none;
+  /* Exact build-theme.py standalone Dark (Rose) OS + RGB tokens */
+  --hh-bg: #141122;
+  --hh-panel: #201b36;
+  --hh-panel2: #2a2447;
+  --hh-recess: #120e20;
+  --hh-hdr: #0c0918;
+  --hh-div: #2b2445;
+  --hh-border: #3a3160;
+  --hh-outer-bdr: #0a0814;
+  --hh-ink: #f6f1e6;
+  --hh-muted: #aca3ce;
   --hh-accent: #e27996;
-  --hh-glow-mix: 52%;
-  --hh-glow-rad: 11px;
+  --hh-foc-bg: #362e5c;
+  --hh-foc-fg: #f6f1e6;
+  --hh-wiz-sel-fg: #141122;
+  --hh-tile-bg: #1d1832;
+  --hh-card-hdr: #2d264c;
+  --hh-dot: rgba(255, 255, 255, 0.06);
+  --hh-rgb: #ff5c82;
+  --hh-ring-op: 0.88;
+  --hh-glow-rad: 10px;
 }
 
 .handheld-shell[data-accent="cool"] {
   --hh-rgb: #56d4ca;
   --hh-accent: #56d4ca;
+  --hh-foc-bg: #26444e;
+  --hh-foc-fg: #f6f1e6;
+  --hh-wiz-sel-fg: #0c0918;
 }
 
 .handheld-shell[data-accent="warm"] {
   --hh-rgb: #ebc25e;
   --hh-accent: #dfc07a;
+  --hh-foc-bg: #463925;
+  --hh-foc-fg: #f6f1e6;
+  --hh-wiz-sel-fg: #141122;
 }
 
 [data-theme="light"] .handheld-shell {
-  --hh-glow-mix: 72%;
-  --hh-glow-rad: 14px;
+  --hh-bg: #f4ede0;
+  --hh-panel: #fffdf7;
+  --hh-panel2: #ede3d1;
+  --hh-recess: #faf4e8;
+  --hh-hdr: #faf3e6;
+  --hh-div: #d5c8b3;
+  --hh-border: #b3a38b;
+  --hh-outer-bdr: #b3a38b;
+  --hh-ink: #241d2e;
+  --hh-muted: #6c6076;
+  --hh-tile-bg: #fffdf7;
+  --hh-card-hdr: #e5dac6;
+  --hh-dot: rgba(92, 76, 56, 0.09);
+  --hh-wiz-sel-fg: #fffdf7;
+  --hh-ring-op: 0.96;
+  --hh-glow-rad: 13px;
 }
 
 [data-theme="light"] .handheld-shell[data-accent="primary"] {
   --hh-rgb: #ffb04f;
   --hh-accent: #a84b42;
+  --hh-foc-bg: #e5dac6;
+  --hh-foc-fg: #241d2e;
 }
 
 [data-theme="light"] .handheld-shell[data-accent="cool"] {
   --hh-rgb: #48c8a0;
   --hh-accent: #26756a;
+  --hh-foc-bg: #d6e5de;
+  --hh-foc-fg: #1d2b27;
 }
 
 [data-theme="light"] .handheld-shell[data-accent="warm"] {
   --hh-rgb: #649be1;
   --hh-accent: #3c628f;
+  --hh-foc-bg: #d9e2ec;
+  --hh-foc-fg: #1e2734;
 }
 
-.hh-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: 100%;
-  padding-block: 4px;
-}
-
-/* Real RG 40XX H 4-Way Cross D-Pad */
-.hh-dpad-well {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #14111c 62%, #231f30 100%);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
-}
-
-.hh-dpad-arm {
-  position: absolute;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(180deg, #3a354c 0%, #2a2638 100%);
-  padding: 0;
-  transition: background-color 100ms ease, border-color 120ms ease, transform 70ms ease;
-}
-
-.hh-dpad-arm:hover {
-  border-color: var(--hh-rgb);
-  background: #48425e;
-}
-
-.hh-dpad-arm:active {
-  transform: scale(0.93);
-}
-
-.dpad-up {
-  top: 5px;
-  left: 20px;
-  width: 16px;
-  height: 19px;
-  border-radius: 4px 4px 0 0;
-  border-bottom: none;
-}
-
-.dpad-down {
-  bottom: 5px;
-  left: 20px;
-  width: 16px;
-  height: 19px;
-  border-radius: 0 0 4px 4px;
-  border-top: none;
-}
-
-.dpad-left {
-  left: 5px;
-  top: 20px;
-  width: 19px;
-  height: 16px;
-  border-radius: 4px 0 0 4px;
-  border-right: none;
-}
-
-.dpad-right {
-  right: 5px;
-  top: 20px;
-  width: 19px;
-  height: 16px;
-  border-radius: 0 4px 4px 0;
-  border-left: none;
-}
-
-.hh-dpad-center {
-  position: absolute;
-  left: 20px;
-  top: 20px;
-  width: 16px;
-  height: 16px;
-  background: radial-gradient(circle, #242030 40%, #342f45 100%);
-  pointer-events: none;
-}
-
-/* Real RG 40XX H Colored ABXY Diamond */
-.hh-abxy-diamond {
-  position: relative;
-  width: 58px;
-  height: 58px;
-}
-
-.hh-face-btn {
-  position: absolute;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: radial-gradient(circle at 35% 30%, #3d3850, #231f30);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.55);
-  transition: transform 70ms ease, border-color 140ms ease;
-}
-
-.hh-face-btn:hover {
-  border-color: var(--hh-rgb);
-}
-
-.hh-face-btn:active {
-  transform: scale(0.9);
-}
-
-.face-x { top: 2px; left: 19.5px; color: #67a4ee; }
-.face-b { bottom: 2px; left: 19.5px; color: #ebc25e; }
-.face-y { top: 19.5px; left: 2px; color: #5bd17f; }
-.face-a { top: 19.5px; right: 2px; color: #ee6a74; }
-
-.hh-menu-btn {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #2b273a;
-  color: rgba(246, 241, 230, 0.72);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 700;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hh-menu-btn:hover {
-  border-color: var(--hh-rgb);
-  color: #f6f1e6;
-}
-
-.hh-sel-sta {
-  display: flex;
-  gap: 5px;
-  height: 18px;
-  align-items: center;
-}
-
-.hh-pill-mini {
-  width: 14px;
-  height: 6px;
-  border-radius: 999px;
-  background: #2b273a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.hh-stick {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  padding: 4px;
-  background: radial-gradient(circle, rgba(14, 12, 22, 0.96) 52%, var(--hh-rgb) 63%, transparent 74%);
-  box-shadow: 0 0 var(--hh-glow-rad) color-mix(in srgb, var(--hh-rgb) var(--hh-glow-mix), transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: box-shadow 0.25s ease, background 0.25s ease;
-}
-
-.hh-stick-cap {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #48425c, #1c1928);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-/* Exact 4:3 screen frame (no border stealing inner aspect!) */
+/* Layer 1: Exact 4:3 screen cutout behind chassis bezel (with tiny 0.15% bleed under opaque glass) */
 .hh-screen-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 6px;
+  position: absolute;
+  left: 25.35%;
+  top: 13.25%;
+  width: 49.3%;
+  height: 72.36%;
+  z-index: 1;
   overflow: hidden;
-  box-shadow: 0 0 0 2px #0b0912, 0 0 0 4px rgba(255, 255, 255, 0.05);
-  background: #141122;
+  background: #0d0b16;
 }
 
 .hh-screen {
@@ -1110,6 +967,112 @@ button {
   object-fit: fill;
   display: block;
 }
+
+/* Layer 2: Photorealistic Matte Black RG 40XX H front shell with transparent 4:3 cutout */
+.hh-chassis-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 18px rgba(10, 8, 20, 0.32));
+}
+
+[data-theme="dark"] .hh-chassis-img {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.65));
+}
+
+/* Layer 3: Realistic RGB LED illumination mapped onto physical frosted stick rings (center thumbstick cap stays crisp dark!) */
+.hh-rgb-ring {
+  position: absolute;
+  width: 11.56%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: var(--hh-ring-op);
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle,
+    transparent 0%,
+    transparent 49%,
+    color-mix(in srgb, var(--hh-rgb) 62%, transparent) 54%,
+    var(--hh-rgb) 62%,
+    color-mix(in srgb, var(--hh-rgb) 92%, #ffffff) 67%,
+    color-mix(in srgb, var(--hh-rgb) 58%, transparent) 74%,
+    transparent 82%
+  );
+  filter: drop-shadow(0 0 var(--hh-glow-rad) var(--hh-rgb));
+  transition: background 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+}
+
+.hh-rgb-ring.ring-left {
+  left: 7.85%;
+  top: 52.55%;
+}
+
+.hh-rgb-ring.ring-right {
+  left: 80.51%;
+  top: 52.55%;
+}
+
+/* Layer 4: Precision invisible interactive hit-zones mapped over physical RG 40XX H buttons */
+.hh-hit-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.hh-hit {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 110ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.hh-hit:hover {
+  background: color-mix(in srgb, var(--hh-rgb) 22%, transparent);
+  border-color: color-mix(in srgb, var(--hh-rgb) 75%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hh-rgb) 55%, transparent);
+}
+
+.hh-hit:active,
+.hh-hit.is-pressed {
+  background: color-mix(in srgb, var(--hh-rgb) 42%, transparent);
+  border-color: color-mix(in srgb, var(--hh-rgb) 90%, #ffffff);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7), 0 0 10px color-mix(in srgb, var(--hh-rgb) 65%, transparent);
+}
+
+.hit-round {
+  border-radius: 50%;
+}
+
+.hit-pill {
+  border-radius: 999px;
+}
+
+/* Exact measured percentages from rg40xxh-chassis.webp (1200x612) */
+.hit-dpad-u { left: 10.8%; top: 17.5%; width: 5.0%; height: 10.0%; }
+.hit-dpad-d { left: 10.8%; top: 34.5%; width: 5.0%; height: 10.0%; }
+.hit-dpad-l { left: 6.5%; top: 26.5%; width: 5.3%; height: 9.3%; }
+.hit-dpad-r { left: 14.8%; top: 26.5%; width: 5.4%; height: 9.3%; }
+
+.hit-menu { left: 14.9%; top: 77.8%; width: 5.2%; aspect-ratio: 1 / 1; }
+
+.hit-x { left: 84.05%; top: 17.3%; width: 5.6%; aspect-ratio: 1 / 1; }
+.hit-y { left: 79.1%; top: 25.8%; width: 5.6%; aspect-ratio: 1 / 1; }
+.hit-a { left: 89.0%; top: 26.3%; width: 5.6%; aspect-ratio: 1 / 1; }
+.hit-b { left: 83.95%; top: 35.7%; width: 5.6%; aspect-ratio: 1 / 1; }
+
+.hit-se { left: 80.2%; top: 79.0%; width: 6.0%; height: 7.2%; }
+.hit-st { left: 86.2%; top: 79.0%; width: 6.0%; height: 7.2%; }
 
 /* Exact 164x42 opaque 0..9 In-Game HUD PNG inside 640x480 screen */
 .hh-hud-sprite {
@@ -1307,6 +1270,12 @@ button {
   align-items: center;
   justify-content: center;
   padding: 4.5cqw 2cqw 2.5cqw;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.sim-pedestal:hover {
+  transform: translateY(-0.4cqw);
 }
 
 [data-theme="light"] .sim-pedestal {
@@ -1422,6 +1391,851 @@ button {
   background: var(--hh-accent);
   border-radius: 999px;
   transition: width 100ms ease;
+}
+
+/* Non-blocking in-screen OS action toast */
+.hh-toast {
+  position: absolute;
+  bottom: 9.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: 86%;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(12, 9, 24, 0.96);
+  border: 1.5px solid var(--hh-accent);
+  color: #f6f1e6;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+[data-theme="light"] .hh-toast {
+  background: rgba(250, 243, 230, 0.97);
+  color: #241d2e;
+  box-shadow: 0 3px 10px rgba(39, 32, 56, 0.22);
+}
+
+/* ==========================================================================
+   Live Interactive Mini-muOS Screens (640x480 = 100cqw x 75cqw)
+   Matches dark_main.png, light_list.png, dark_collection.png, dark_pickles.png,
+   dark_wizard.png & wizard.png with live 6-accent & Dark/Light reactivity
+   ========================================================================== */
+.sim-os {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--hh-bg);
+  color: var(--hh-ink);
+  font-family: var(--font-sans);
+}
+
+.sim-os-body {
+  position: absolute;
+  top: 5.94cqw;
+  bottom: 5.625cqw;
+  left: 0;
+  right: 0;
+  padding: 1.72cqw 1.875cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.45cqw;
+  overflow: hidden;
+}
+
+/* 1. Interactive Main Menu (Hero Showcase Card + 4x2 Tile Grid) */
+.sim-hero-card {
+  position: relative;
+  flex: 0 0 26.8cqw;
+  display: grid;
+  grid-template-columns: 23.8cqw minmax(0, 1fr);
+  gap: 1.7cqw;
+  padding: 1.45cqw;
+  border-radius: 1.72cqw;
+  background: var(--hh-panel);
+  border: 1.5px solid var(--hh-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+[data-theme="light"] .sim-hero-card {
+  box-shadow: 0 0.4cqw 0.8cqw rgba(92, 76, 56, 0.1);
+}
+
+.sim-hero-bay {
+  position: relative;
+  border-radius: 1.4cqw;
+  background-color: var(--hh-recess);
+  background-image: radial-gradient(var(--hh-dot) 1px, transparent 0);
+  background-size: 1.6cqw 1.6cqw;
+  border: 1.5px solid var(--hh-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.6cqw;
+  overflow: hidden;
+}
+
+.sim-hero-bay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--hh-accent) 18%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+.sim-hero-bay img {
+  position: relative;
+  max-width: 82%;
+  max-height: 82%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0.7cqw 0.9cqw rgba(0, 0, 0, 0.35));
+}
+
+.sim-bay-brackets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sim-hero-info {
+  position: relative;
+  border-radius: 1.25cqw;
+  padding: 1.35cqw 1.8cqw 1.25cqw;
+  background-color: var(--hh-recess);
+  background-image:
+    linear-gradient(to right, var(--hh-dot) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hh-dot) 1px, transparent 1px);
+  background-size: 3.8cqw 3.8cqw;
+  border: 1px solid var(--hh-div);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sim-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+
+.sim-hero-code {
+  font-family: var(--font-mono);
+  font-size: 1.55cqw;
+  font-weight: 700;
+  color: var(--hh-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-hero-keys {
+  font-family: var(--font-mono);
+  font-size: 1.35cqw;
+  font-weight: 600;
+  color: var(--hh-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sim-hero-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+
+.sim-hero-title {
+  font-size: 3.1cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--hh-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-hero-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  flex-shrink: 0;
+}
+
+.sim-hero-dot {
+  width: 0.9cqw;
+  height: 0.9cqw;
+  border-radius: 999px;
+  background: var(--hh-div);
+}
+
+.sim-hero-dot.is-active {
+  width: 2.6cqw;
+  background: var(--hh-accent);
+}
+
+.sim-hero-rule {
+  position: relative;
+  height: 0.32cqw;
+  background: var(--hh-div);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.sim-hero-rule::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 14%;
+  background: var(--hh-accent);
+}
+
+.sim-hero-path {
+  font-family: var(--font-mono);
+  font-size: 1.5cqw;
+  font-weight: 600;
+  color: var(--hh-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-hero-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7cqw 1.8cqw;
+}
+
+.sim-spec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15cqw;
+  min-width: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--hh-div) 75%, transparent);
+  padding-bottom: 0.3cqw;
+}
+
+.sim-spec-k {
+  font-family: var(--font-mono);
+  font-size: 1.25cqw;
+  font-weight: 700;
+  color: var(--hh-muted);
+  letter-spacing: 0.04em;
+}
+
+.sim-spec-v {
+  font-family: var(--font-mono);
+  font-size: 1.5cqw;
+  font-weight: 700;
+  color: var(--hh-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-tile-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 1.25cqw;
+  min-height: 0;
+}
+
+.sim-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85cqw;
+  padding: 0.9cqw 0.6cqw;
+  border-radius: 1.55cqw;
+  background: var(--hh-tile-bg);
+  border: 1.5px solid var(--hh-border);
+  color: var(--hh-ink);
+  cursor: pointer;
+  transition: background-color 100ms ease, border-color 100ms ease, transform 80ms ease;
+}
+
+.sim-tile:hover {
+  border-color: color-mix(in srgb, var(--hh-accent) 70%, var(--hh-border));
+}
+
+.sim-tile.is-focused {
+  background: var(--hh-foc-bg);
+  border: 2px solid var(--hh-accent);
+  color: var(--hh-foc-fg);
+  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.25);
+}
+
+.sim-tile img {
+  height: 7.4cqw;
+  width: auto;
+  max-width: 68%;
+  object-fit: contain;
+  display: block;
+}
+
+.sim-tile-lbl {
+  font-family: var(--font-sans);
+  font-size: 2.25cqw;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* 2. Dual-Column Lists (Explore Systems, Explore Games, History & Collections) */
+.sim-split {
+  position: absolute;
+  top: 5.94cqw;
+  bottom: 5.625cqw;
+  left: 0;
+  right: 0;
+  padding: 1.72cqw 1.875cqw;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.875cqw;
+  overflow: hidden;
+}
+
+.sim-panel-box {
+  background: var(--hh-panel);
+  border: 1.5px solid var(--hh-border);
+  border-radius: 1.72cqw;
+  padding: 0.95cqw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sim-list-col {
+  gap: 0.38cqw;
+}
+
+.sim-list-row {
+  position: relative;
+  flex: 0 0 6.45cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.3cqw;
+  padding: 0 1.3cqw 0 1.6cqw;
+  border-radius: 1.0cqw;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--hh-bg) 42%, var(--hh-panel));
+  color: var(--hh-ink);
+  font-family: var(--font-sans);
+  font-size: 2.45cqw;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color 90ms ease;
+}
+
+[data-theme="light"] .sim-list-row {
+  background: var(--hh-panel);
+  border-color: color-mix(in srgb, var(--hh-div) 50%, transparent);
+}
+
+.sim-list-row:hover {
+  background: color-mix(in srgb, var(--hh-foc-bg) 55%, var(--hh-panel));
+}
+
+.sim-list-row.is-focused {
+  background: var(--hh-foc-bg);
+  color: var(--hh-foc-fg);
+  border-color: color-mix(in srgb, var(--hh-accent) 45%, transparent);
+}
+
+.sim-list-row.is-focused::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2cqw;
+  bottom: 0.2cqw;
+  width: 0.72cqw;
+  border-radius: 0.5cqw;
+  background: var(--hh-accent);
+}
+
+.sim-row-ico {
+  width: 3.1cqw;
+  height: 3.1cqw;
+  flex-shrink: 0;
+  display: block;
+}
+
+.sim-row-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-row-star {
+  font-family: var(--font-mono);
+  font-size: 1.9cqw;
+  color: var(--hh-accent);
+  flex-shrink: 0;
+}
+
+/* Right Showcase Card (exact compose-catalogue.py layout) */
+.sim-card-col {
+  gap: 1.25cqw;
+  padding: 1.25cqw;
+}
+
+.sim-card-hdr {
+  position: relative;
+  flex: 0 0 5.1cqw;
+  display: flex;
+  align-items: center;
+  padding: 0 1.4cqw 0 2.0cqw;
+  border-radius: 0.95cqw;
+  background: var(--hh-card-hdr);
+  color: var(--hh-ink);
+  font-family: var(--font-mono);
+  font-size: 2.05cqw;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+}
+
+.sim-card-hdr::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.72cqw;
+  background: var(--hh-accent);
+}
+
+.sim-card-hdr span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-card-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 1.35cqw;
+  border: 1.5px solid var(--hh-border);
+  background-color: var(--hh-recess);
+  background-image: radial-gradient(var(--hh-dot) 1px, transparent 0);
+  background-size: 1.65cqw 1.65cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2cqw;
+  overflow: hidden;
+}
+
+.sim-card-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--hh-accent) 16%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+.sim-card-stage > img {
+  position: relative;
+  max-width: 86%;
+  max-height: 86%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0.9cqw 1.1cqw rgba(0, 0, 0, 0.36));
+}
+
+.sim-card-specs {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqw;
+  padding: 0.2cqw 0.4cqw 0.3cqw;
+}
+
+.sim-card-tag {
+  font-family: var(--font-mono);
+  font-size: 1.75cqw;
+  font-weight: 700;
+  color: var(--hh-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-card-line {
+  font-family: var(--font-mono);
+  font-size: 1.52cqw;
+  font-weight: 600;
+  color: var(--hh-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-card-line.is-primary {
+  color: var(--hh-ink);
+}
+
+/* Collections Auto-Collage Stage (2x2, 2-Tile, 1-Tile Hero) */
+.sim-collage-stage {
+  padding: 1.25cqw;
+}
+
+.sim-collage-grid {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 1.1cqw;
+}
+
+.sim-collage-grid.layout-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.sim-collage-grid.layout-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr;
+}
+
+.sim-collage-grid.layout-1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.sim-collage-tile {
+  position: relative;
+  border-radius: 1.0cqw;
+  background: color-mix(in srgb, var(--hh-panel) 84%, var(--hh-bg));
+  border: 1px solid var(--hh-div);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1cqw;
+  overflow: hidden;
+}
+
+.sim-collage-tile img {
+  max-width: 82%;
+  max-height: 72%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0.5cqw 0.6cqw rgba(0, 0, 0, 0.3));
+}
+
+.sim-collage-badge {
+  position: absolute;
+  bottom: 0.6cqw;
+  right: 0.7cqw;
+  font-family: var(--font-mono);
+  font-size: 1.25cqw;
+  font-weight: 700;
+  color: var(--hh-muted);
+}
+
+.sim-coll-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: 0.3cqw 0.4cqw;
+}
+
+.sim-coll-title {
+  font-size: 2.25cqw;
+  font-weight: 700;
+  color: var(--hh-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-coll-systems {
+  font-family: var(--font-mono);
+  font-size: 1.45cqw;
+  font-weight: 600;
+  color: var(--hh-muted);
+}
+
+.sim-coll-pill {
+  flex-shrink: 0;
+  padding: 0.55cqw 1.35cqw;
+  border-radius: 999px;
+  background: var(--hh-card-hdr);
+  border: 1px solid var(--hh-border);
+  font-family: var(--font-mono);
+  font-size: 1.45cqw;
+  font-weight: 700;
+  color: var(--hh-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Native Pickles Pause Menu */
+.sim-pickles-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.12;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+[data-theme="light"] .sim-pickles-bg {
+  opacity: 0.08;
+}
+
+.sim-pickles-list {
+  position: absolute;
+  top: 5.94cqw;
+  bottom: 5.625cqw;
+  left: 0;
+  right: 0;
+  padding: 1.72cqw 2.5cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65cqw;
+}
+
+.sim-pickles-row {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6cqw;
+  padding: 0 2.2cqw 0 2.4cqw;
+  border-radius: 1.1cqw;
+  border: 1px solid color-mix(in srgb, var(--hh-border) 55%, transparent);
+  background: color-mix(in srgb, var(--hh-panel) 92%, transparent);
+  color: var(--hh-ink);
+  font-family: var(--font-sans);
+  font-size: 2.55cqw;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.sim-pickles-row:hover {
+  background: color-mix(in srgb, var(--hh-foc-bg) 55%, var(--hh-panel));
+}
+
+.sim-pickles-row.is-focused {
+  background: var(--hh-foc-bg);
+  color: var(--hh-foc-fg);
+  border-color: color-mix(in srgb, var(--hh-accent) 55%, transparent);
+}
+
+.sim-pickles-row.is-focused::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.78cqw;
+  background: var(--hh-accent);
+}
+
+.sim-pickles-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.65cqw;
+  min-width: 0;
+}
+
+.sim-pickles-ico {
+  width: 3.1cqw;
+  height: 3.1cqw;
+  flex-shrink: 0;
+}
+
+.sim-pickles-val {
+  font-family: var(--font-mono);
+  font-size: 1.75cqw;
+  font-weight: 700;
+  color: var(--hh-accent);
+  flex-shrink: 0;
+}
+
+/* 4. Interactive Companion Setup Wizard (TASK_PROMPT modal over dimmed Task Toolkit) */
+.sim-wiz-backdrop {
+  position: absolute;
+  inset: 0;
+  filter: brightness(0.32) saturate(0.7);
+  pointer-events: none;
+}
+
+.sim-wiz-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4cqw;
+  background: rgba(8, 6, 16, 0.42);
+}
+
+[data-theme="light"] .sim-wiz-layer {
+  background: rgba(20, 16, 26, 0.56);
+}
+
+.sim-wiz-modal {
+  width: 63.5cqw;
+  max-height: 62cqw;
+  padding: 2.4cqw 2.6cqw 2.1cqw;
+  border-radius: 1.9cqw;
+  background: var(--hh-panel);
+  border: 2px solid var(--hh-accent);
+  box-shadow: 0 2cqw 4.5cqw rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.35cqw;
+  color: var(--hh-ink);
+}
+
+.sim-wiz-title {
+  text-align: center;
+  font-size: 2.65cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--hh-accent);
+}
+
+.sim-wiz-rule {
+  height: 1px;
+  background: color-mix(in srgb, var(--hh-accent) 55%, transparent);
+}
+
+.sim-wiz-sub {
+  text-align: center;
+  font-size: 2.05cqw;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--hh-ink);
+  padding: 0 1cqw;
+}
+
+.sim-wiz-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqw;
+}
+
+.sim-wiz-opt {
+  width: 100%;
+  padding: 1.15cqw 1.6cqw;
+  border-radius: 0.7cqw;
+  border: none;
+  background: transparent;
+  color: var(--hh-ink);
+  font-family: var(--font-sans);
+  font-size: 2.1cqw;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqw;
+}
+
+.sim-wiz-opt.is-custom {
+  justify-content: space-between;
+  padding-inline: 2cqw;
+  font-size: 1.95cqw;
+}
+
+.sim-wiz-opt:hover {
+  background: color-mix(in srgb, var(--hh-accent) 18%, transparent);
+}
+
+.sim-wiz-opt.is-focused {
+  background: var(--hh-accent);
+  color: var(--hh-wiz-sel-fg);
+}
+
+.sim-wiz-badge {
+  font-family: var(--font-mono);
+  font-size: 1.65cqw;
+  font-weight: 700;
+  padding: 0.25cqw 0.9cqw;
+  border-radius: 0.5cqw;
+  background: color-mix(in srgb, var(--hh-bg) 35%, transparent);
+}
+
+.sim-wiz-opt.is-focused .sim-wiz-badge {
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--hh-wiz-sel-fg);
+}
+
+.sim-wiz-ftr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.6cqw;
+  font-size: 2.05cqw;
+  font-weight: 700;
+  color: var(--hh-ink);
+}
+
+.sim-screensaver-wrap {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.sim-screensaver-hint {
+  position: absolute;
+  bottom: 2.2cqw;
+  right: 2.4cqw;
+  padding: 0.7cqw 1.4cqw;
+  border-radius: 999px;
+  background: rgba(12, 9, 24, 0.72);
+  border: 1px solid color-mix(in srgb, var(--hh-accent) 60%, transparent);
+  color: #f6f1e6;
+  font-family: var(--font-mono);
+  font-size: 1.45cqw;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+[data-theme="light"] .sim-screensaver-hint {
+  background: rgba(250, 243, 230, 0.85);
+  color: #241d2e;
 }
 
 .demo-bar-actions {
@@ -2126,54 +2940,13 @@ button {
     font-size: 12px;
   }
 
-  .hh-top-rail {
-    padding: 0 14px;
+  .hh-top-controls {
+    height: 22px;
   }
 
-  .handheld-shell {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto;
-    gap: 10px 8px;
-    padding: 12px 10px;
-    border-radius: 20px;
-  }
-
-  .hh-screen-frame {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .hh-left {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .hh-right {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .hh-side {
-    flex-direction: row;
-    justify-content: space-around;
-    padding-block: 2px;
-    gap: 6px;
-  }
-
-  .hh-stick {
-    width: 34px;
-    height: 34px;
-    padding: 3px;
-  }
-
-  .hh-stick-cap {
-    width: 20px;
-    height: 20px;
-  }
-
-  .hh-menu-btn,
-  .hh-sel-sta {
-    display: none;
+  .hh-vol-key {
+    padding: 2px 6px;
+    font-size: 9px;
   }
 
   .compare-table th:first-child,
