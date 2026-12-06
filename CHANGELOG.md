@@ -1,32 +1,47 @@
 # Changelog
 
-All notable changes to **NeoRetro** (`NeoRetro Dark`, `NeoRetro Light`, and `NeoRetro Companion`) will be documented in this file.
+All notable changes to **NeoRetro** (`NeoRetro Dark`, `NeoRetro Light`, and `NeoRetro Companion`) are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.1] - 2026-12-04
+
+### Added
+- **Native 10-step Andromeda overlay HUD indicators:** Generated `0..9` PNG sets under `<W>x<H>/overlay/{volume,bright,battery}/{volume,bright,battery}_0..9.png` for both `NeoRetro Dark` and `NeoRetro Light` across all 5 resolutions (`640×480`, `720×480`, `720×720`, `1024×768`, `1280×720`), working natively over both **Pickles** and **RetroArch**.
+- **Interactive `Lite / Full / Custom` Setup Wizard:** Added profile selection to `NeoRetro - Setup & Personalize` (`Task Toolkit`):
+  - `Lite`: runs static Device Personalizer and 33 Smart Folder cards only, with no background daemons and `user_init` left untouched or restored.
+  - `Full`: enables all Companion modules.
+  - `Custom`: per-module ON/OFF toggles, Day/Night schedule hours (`07:00-20:00`, `06:00-19:00`, `08:00-21:00`, `Manual Only`, `Off`), Dark/Light accent pair selection, night RGB stick mode, optional screen warmth sync, and Visual Polish / scraper template toggles.
+- **Overlay validation in `control-muos-theme`:** Added check ensuring every `<res>/overlay/{volume,bright,battery}` directory includes the complete `0..9` PNG sequence.
+
+### Changed
+- **Pickles integration:** Verified native theme inheritance in Pickles (Dark & Light Pause menus and volume bar on RG 40XX H) and updated the Main Menu `Explore Content` runner spec line to `Pickles • RA • Standalone`.
+- **Footer glyph spacing & overlay margin:** Adjusted `[navigation] SPACING` and flush-left `footer/lr.svg` + `footer/ud.svg` glyphs so screens with `LR` hints (such as Wi-Fi Network) keep clean separation before `(A)`. Matched HUD overlay PNG padding (~6px transparent margin) to stock Andromeda 2606.0 overlays.
+- **Official Theme Validator cleanup:** Removed 18 unused `alternate/*_*.json` transition stubs (`png_recolour_alpha = 0`) flagged as warnings by `muos.dev/tools/theme-validator`.
+- **Accent pair & RGB preservation:** Day/Night switching (`neoretro-daynight.sh`) now preserves the chosen Dark/Light accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`) in `active.txt`, tints stick LEDs to match, and yields automatically to **RGB Suite** when `Lights Mode = External` (`RGB_EXTERNAL`).
+- **Clean daemon teardown on Setup re-run:** Re-running Setup to switch to `Lite` or disable daemons stops any running `neoretro_coll_daemon.py` watcher and restores the backed-up original `user_init`.
+- **Live progress in `NeoRetro - Frame System Boxart`:** `bulk_game_framer.py` now runs unbuffered and streams per-system progress (`<idx>/<total>`) directly to `TASK_STATUS`.
 
 ## [1.0.0] - 2026-12-04
 
 ### Added
-- **Paired Themes (`NeoRetro-Dark.muxthm` & `NeoRetro-Light.muxthm`)** built natively for **muOS 2606.0 Andromeda+**.
-- **Native 5-Resolution Architectural Grid** driven by a single parametric engine (`tools/layout_spec.py`):
-  - `640×480` (4:3) — Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX
-  - `720×480` (3:2) — Anbernic RG SP, RG34XX SP, RG34XX
-  - `720×720` (1:1) — Anbernic RG CubeXX
-  - `1024×768` (4:3 HiDPI) — TrimUI Brick
-  - `1280×720` (16:9) — TrimUI Smart Pro & Mini-HDMI output
-- **Unified 3-Layer Elevated Container Style** across upper showcase banner, all 8 main-menu grid tiles, dual-panel Explore/Collection/History views, and Config/Apps/Info screens.
-- **Soft Editorial `NeoRetro Light` Palette** with warm archival paper surfaces, toasted-linen focus states, stone-taupe borders, and calm journal-print accents.
-- **6 Built-In Palette Alternates (`alternate/*.ini`)** with matching unified RGB stick configs (`Dark`, `Dark_Cyan`, `Dark_Amber` and `Light`, `Light_Jade`, `Light_Cobalt`).
-- **Optical Header & Footer Alignment**: clock & battery flush with outer content margins, trimmed footer button SVGs, and clean 1:5 Gestalt action-group spacing.
-- **Built-In Universal Right Showcase Frame** on `wall/muxplore.png` so stock Scrappy / Artie / Skraper box art looks framed out of the box while full NeoRetro cards align 1-to-1 seamlessly.
-- **Full-Quality Native Media** across all 5 resolutions: looping `muxlaunch.mp4` ambient studio wallpaper, 14-second 7-console `screensaver.mp4` gallery reel, FM-marimba tactile SFX, and calm studio BGM.
-- **Device-Agnostic Core Splashes** (`bootlogo`, `charge`, `muxcharge`, `reboot`, `shutdown`, `load`, `reset`, `kiosk`) featuring the universal `NeoRetro` studio emblem.
-- **NeoRetro Companion (`NeoRetro-Companion.muxzip`)** — zero-SSH, Archive Manager installable, 100% reversible Task Toolkit suite:
-  - **Hardware-Aware Device Personalizer:** reads `/opt/muos/device/config/` to personalize splashes, bootlogo, the Main Menu `Explore Content` hero & grid icon, and `PortMaster` folder cards with studio renders and real specs for 12+ popular muOS handhelds.
-  - **Live Collection Art Daemon (`inotify`):** 0.0% idle CPU background watcher generating Variant B mosaic collage cards (0/1/2/3/4+ titles) in ~1–1.5s on-device with 2-stage raw/framed cover detection.
-  - **On-Device Collection Customizer (`TASK_PROMPT`):** customize accent color, tile layout, pinned games, and subtitle tags per collection via `.neoretro.json`.
-  - **Smart Folder Art Auto-Matcher:** maps 33+ timeless hardware-spec console cards to any user ROM folder name via `core.cfg`, with automatic backup.
-  - **Circadian Day/Night + Night Stealth RGB + Optional Warmth Sync:** instant `<5ms` Dark/Light switching, quiet night-hour stick LED dimming/off, and 1-click manual toggle Task.
-  - **1-Click Visual Polish Preset:** opt-in `boxarttransition=13` (zero-blanking fast scroll) and `savescreenshot=0` (clean History), fully restored on uninstall.
-  - **Scrappy XML Templates, Artie Masks & Optional Per-System Game Card Framer** across all 5 resolutions.
-- **SIL OFL 1.1 Font Attribution (`fonts/OFL.txt`)** for IBM Plex Sans & JetBrains Mono, MIT license + GPL-3.0 catalog compatibility.
+- **Paired Standalone Themes (`NeoRetro-Dark.muxthm` & `NeoRetro-Light.muxthm`):** Built natively for **muOS 2606.0 Andromeda+** with standard theme assets and `rgb/` configs only (no companion scripts bundled).
+- **Native 5-Resolution Layout Engine (`tools/layout_spec.py`):**
+  - `640×480` (`4:3`): Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX
+  - `720×480` (`3:2`): Anbernic RG34XX, RG34XX SP (and RG SP)
+  - `720×720` (`1:1`): Anbernic RG CubeXX
+  - `1024×768` (`4:3` HiDPI): TrimUI Brick
+  - `1280×720` (`16:9`): TrimUI Smart Pro & Mini-HDMI output
+- **Unified 3-Layer Panel Style & Light/Dark Palettes:** Consistent panel framing across the upper main-menu info card, 4×2 grid tiles, dual-column `Explore` / `Collection` / `History` views, and full-width `Config` / `Apps` / `Info` screens. `NeoRetro Light` uses `#F4EDE0` paper surfaces with muted taupe borders for daytime readability.
+- **6 Built-In Palette Alternates (`alternate/*.ini`):** `Dark`, `Dark_Cyan`, `Dark_Amber` and `Light`, `Light_Jade`, `Light_Cobalt`, each with matching `rgbconf.sh` configs and transition JSONs.
+- **Aligned Header/Footer & Universal Box-Art Frame:** Clock and status glyphs aligned flush with outer content margins, trimmed footer SVGs, and a built-in right-hand box-art frame on `wall/muxplore.png` compatible with raw Scrappy / Artie / Boxart Buddy / Skraper covers as well as framed NeoRetro cards.
+- **Native Media & Generic Splashes:** 6-second 24fps `muxlaunch.mp4` ambient loop (~54 KB at `640×480`) with `muxlaunch.png` fallback (`ANIMATED_BACKGROUND = 0` on all other screens), 14-second 7-console `screensaver.mp4` reel, synthesized WAV UI SFX, `music/neoretro_studio.ogg` BGM, and generic `bootlogo` / `charge` / transition splashes.
+- **Optional `NeoRetro Companion` (`NeoRetro-Companion.muxzip`):** Archive Manager pack using POSIX `#!/bin/sh`, the stdlib of muOS's built-in Python, and `/usr/bin/magick`:
+  - **Device Personalizer:** Reads `/opt/muos/device/config/` to customize `bootlogo`, splashes, `Explore Content` hero/grid icons, and `PortMaster` folder cards for 12 Anbernic and TrimUI handhelds.
+  - **Live Collection Art Daemon (`inotify`):** Sleeps at `0%` idle CPU, pauses during active games, and generates 1-4 tile collage cards in ~1-1.5s with 2-stage raw/framed cover detection (`NRV_Card` chunk + left-alpha check).
+  - **On-Device Collection Customizer (`TASK_PROMPT`):** Override accent color, tile layout, pinned games, and subtitle tag per collection via `.neoretro.json`.
+  - **Smart Folder Art Auto-Matcher:** Maps 33 hardware-spec console cards (`CPU`, `Video`, `Audio`, `Year`) to any ROM folder naming scheme via `core.cfg` and SD1/SD2 scans, with automatic backups.
+  - **Day/Night Switcher & Night RGB:** Time-based and manual (`NeoRetro - Toggle Dark & Light`) theme + catalogue `box/` switcher, with optional night stick LED dimming/off (`23:00-07:00`) and screen warmth sync.
+  - **Visual Polish & Scraper Support:** Opt-in `boxarttransition = 13` and `savescreenshot = 0`, 5-resolution Scrappy XML templates, Artie PNG masks, and per-system `NeoRetro - Frame System Boxart` task.
+  - **1-Click Uninstall (`NeoRetro - Uninstall & Restore`):** Stops daemons, removes Companion files, and restores all backed-up artwork, RGB settings, and visual config values.
+- **Licensing & Font Attribution:** `fonts/OFL.txt` (SIL OFL 1.1 for IBM Plex Sans and JetBrains Mono), MIT license for repo source, and dual MIT / GPL-3.0 licensing on `.muxthm` packages for `MustardOS/theme` compatibility.

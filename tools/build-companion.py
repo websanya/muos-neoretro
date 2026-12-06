@@ -78,16 +78,23 @@ fi
 
 if [ "$TARGET_MODE" = "light" ]; then
     TARGET_THEME="$LIGHT_NAME"
+    TARGET_ALT="${LIGHT_ALT:-Light}"
     SRC_BOX="box_light"
     SRC_LEGACY="box_daylight"
     ALT_BOX="box_dark"
     ALT_LEGACY="box_midnight"
 else
     TARGET_THEME="$DARK_NAME"
+    TARGET_ALT="${DARK_ALT:-Dark}"
     SRC_BOX="box_dark"
     SRC_LEGACY="box_midnight"
     ALT_BOX="box_light"
     ALT_LEGACY="box_daylight"
+fi
+
+# Preserve chosen accent variant (e.g. Dark_Cyan / Light_Jade) inside theme active.txt
+if [ -f "$THEME_DIR/$TARGET_THEME/alternate/$TARGET_ALT.ini" ]; then
+    printf "%s\n" "$TARGET_ALT" > "$THEME_DIR/$TARGET_THEME/active.txt" 2>/dev/null || true
 fi
 
 CUR_THEME=$(cat /opt/muos/config/theme/active 2>/dev/null || true)
@@ -165,13 +172,21 @@ if [ "${LED_CAP:-0}" -eq 1 ] && [ "${RGB_MODE:-1}" != "0" ] && ! RGB_EXTERNAL 2>
     done
     [ -d "$THEME_DIR/$TARGET_THEME/rgb" ] && printf "%s" "$TARGET_BRI" > "$THEME_DIR/$TARGET_THEME/rgb/bright" 2>/dev/null || true
 
+    # Match RGB tint to the selected accent variant
+    case "$TARGET_ALT" in
+        Dark_Cyan)    RGB_R=72;  RGB_G=220; RGB_B=205 ;;
+        Dark_Amber)   RGB_R=240; RGB_G=185; RGB_B=88  ;;
+        Light_Jade)   RGB_R=70;  RGB_G=198; RGB_B=168 ;;
+        Light_Cobalt) RGB_R=100; RGB_G=155; RGB_B=225 ;;
+        Light*)       RGB_R=255; RGB_G=176; RGB_B=79  ;;
+        *)            RGB_R=255; RGB_G=92;  RGB_B=130 ;;
+    esac
+
     # Apply immediately to hardware LEDs
     if [ "$TARGET_BRI" -eq 0 ]; then
         "$RGB_BIN" off 2>/dev/null || "$RGB_BIN" -b AUTO 1 0 0 0 0 0 0 0 2>/dev/null || true
-    elif [ "$TARGET_MODE" = "dark" ]; then
-        "$RGB_BIN" -b AUTO 1 "$TARGET_BRI" 255 92 130 255 92 130 2>/dev/null || true
     else
-        "$RGB_BIN" -b AUTO 1 "$TARGET_BRI" 255 176 79 255 176 79 2>/dev/null || true
+        "$RGB_BIN" -b AUTO 1 "$TARGET_BRI" "$RGB_R" "$RGB_G" "$RGB_B" "$RGB_R" "$RGB_G" "$RGB_B" 2>/dev/null || true
     fi
 fi
 
@@ -247,51 +262,110 @@ RES_STR=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(
 
 TASK_STATUS "Detected: $DEV_NAME ($RES_STR)"
 
+# Load any previous Companion configuration as baseline
+[ -f "$COMP_DIR/config.env.default" ] && . "$COMP_DIR/config.env.default"
+[ -f "$CFG" ] && . "$CFG"
+
 DO_PERSONALIZE=0
-ANS=$(TASK_PROMPT "nrv_pers" "confirm" "Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
-[ "$ANS" = "Yes" ] && DO_PERSONALIZE=1
-
 DO_FOLDERS=0
-ANS=$(TASK_PROMPT "nrv_fold" "confirm" "Console Folder Art" "Install 33+ NeoRetro console Folder cards auto-matched to your ROM folders (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
-[ "$ANS" = "Yes" ] && DO_FOLDERS=1
-
 DO_COLL=0
-ANS=$(TASK_PROMPT "nrv_coll" "confirm" "Live Collection Art" "Enable Live Collection Art daemon (auto-generates collage covers in ~1s, 0% idle CPU)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
-[ "$ANS" = "Yes" ] && DO_COLL=1
-
 DO_DAYNIGHT=0
-NIGHT_RGB_MODE="stealth"
-WARMTH_SYNC=0
+DO_VISUAL=0
+DO_SCRAPPY=0
+DAY_START="${DAY_START:-7}"
+NIGHT_START="${NIGHT_START:-20}"
+NIGHT_RGB_MODE="${NIGHT_RGB_MODE:-stealth}"
+WARMTH_SYNC="${WARMTH_SYNC:-0}"
+DARK_ALT="${DARK_ALT:-Dark}"
+LIGHT_ALT="${LIGHT_ALT:-Light}"
+
+HAS_BOTH_THEMES=0
 if [ -d "/run/muos/storage/theme/NeoRetro Dark" ] && [ -d "/run/muos/storage/theme/NeoRetro Light" ]; then
-    ANS=$(TASK_PROMPT "nrv_dn" "confirm" "Circadian Day & Night" "Enable automatic Day/Night switching (Light 07:00-19:59, Dark 20:00-06:59)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
-    if [ "$ANS" = "Yes" ]; then
-        DO_DAYNIGHT=1
-        if [ "$HAS_RGB" -eq 1 ]; then
-            RGB_PICK=$(TASK_PROMPT "nrv_rgb" "choice" "Night Stealth RGB" "Stick LED mode during quiet night hours (23:00-07:00):" "Stealth 7% Glow|Turn LEDs Off|Keep Evening Glow" "Stealth 7% Glow") || RGB_PICK="Stealth 7% Glow"
-            case "$RGB_PICK" in
-                "Turn LEDs Off") NIGHT_RGB_MODE="off" ;;
-                "Keep Evening Glow") NIGHT_RGB_MODE="theme" ;;
-                *) NIGHT_RGB_MODE="stealth" ;;
-            esac
-        fi
-        ANS=$(TASK_PROMPT "nrv_warm" "confirm" "Night Screen Warmth" "Sync muOS screen warmth filter automatically at night?" "Yes|No" "No") || ANS="No"
-        [ "$ANS" = "Yes" ] && WARMTH_SYNC=1
-    fi
+    HAS_BOTH_THEMES=1
 fi
 
-DO_VISUAL=0
-ANS=$(TASK_PROMPT "nrv_vis" "confirm" "Visual Polish Preset" "Set instant boxart transitions (13) and clean History (savescreenshot=0)? Fully reversible." "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
-[ "$ANS" = "Yes" ] && DO_VISUAL=1
+MODE_PICK=$(TASK_PROMPT "nrv_mode" "choice" "NeoRetro Companion Profile" "Detected $DEV_NAME ($RES_STR). Choose setup profile (re-run anytime to change):" "Lite (Art Only, No Daemons)|Full (All Modules)|Custom (Pick Modules)|Cancel" "Full (All Modules)") || { TASK_COMPLETE "Cancelled"; exit 0; }
 
-DO_SCRAPPY=0
-ANS=$(TASK_PROMPT "nrv_scr" "confirm" "Scraper Templates" "Stage NeoRetro Scrappy XML & Artie mask templates for $RES_STR?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
-[ "$ANS" = "Yes" ] && DO_SCRAPPY=1
+case "$MODE_PICK" in
+    "Cancel"|"")
+        TASK_COMPLETE "Cancelled"
+        exit 0
+        ;;
+    "Lite (Art Only, No Daemons)")
+        DO_PERSONALIZE=1
+        DO_FOLDERS=1
+        DO_COLL=0
+        DO_DAYNIGHT=0
+        DO_VISUAL=0
+        DO_SCRAPPY=0
+        ;;
+    "Full (All Modules)")
+        DO_PERSONALIZE=1
+        DO_FOLDERS=1
+        DO_COLL=1
+        DO_DAYNIGHT="$HAS_BOTH_THEMES"
+        DO_VISUAL=1
+        DO_SCRAPPY=1
+        ;;
+    "Custom (Pick Modules)")
+        ANS=$(TASK_PROMPT "nrv_pers" "confirm" "1/5 Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        [ "$ANS" = "Yes" ] && DO_PERSONALIZE=1
+
+        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/5 Smart Folder Art" "Install 33+ NeoRetro console cards matched to your ROM folders via core.cfg (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        [ "$ANS" = "Yes" ] && DO_FOLDERS=1
+
+        ANS=$(TASK_PROMPT "nrv_coll" "confirm" "3/5 Live Collection Daemon" "Enable kernel inotify watcher to auto-build 1-4 tile Collection covers (0% idle CPU, pauses in-game)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        [ "$ANS" = "Yes" ] && DO_COLL=1
+
+        if [ "$HAS_BOTH_THEMES" -eq 1 ]; then
+            SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/5 Day & Night Switching" "Choose Day/Night schedule (or Manual Only to keep Toggle task with no boot script):" "Standard (07:00-20:00)|Early (06:00-19:00)|Late (08:00-21:00)|Manual Only (No Daemon)|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+            case "$SCHED_PICK" in
+                "Standard (07:00-20:00)") DO_DAYNIGHT=1; DAY_START=7; NIGHT_START=20 ;;
+                "Early (06:00-19:00)")    DO_DAYNIGHT=1; DAY_START=6; NIGHT_START=19 ;;
+                "Late (08:00-21:00)")     DO_DAYNIGHT=1; DAY_START=8; NIGHT_START=21 ;;
+                "Manual Only (No Daemon)") DO_DAYNIGHT=0 ;;
+                *) DO_DAYNIGHT=0 ;;
+            esac
+
+            if [ "$SCHED_PICK" != "Off" ]; then
+                ALT_PICK=$(TASK_PROMPT "nrv_alt" "choice" "Accent Pair" "Choose Dark / Light accent pair used when switching:" "Rose / Terracotta (Default)|Cyan / Jade|Amber / Cobalt" "Rose / Terracotta (Default)") || ALT_PICK="Rose / Terracotta (Default)"
+                case "$ALT_PICK" in
+                    "Cyan / Jade")    DARK_ALT="Dark_Cyan";  LIGHT_ALT="Light_Jade" ;;
+                    "Amber / Cobalt") DARK_ALT="Dark_Amber"; LIGHT_ALT="Light_Cobalt" ;;
+                    *)                DARK_ALT="Dark";       LIGHT_ALT="Light" ;;
+                esac
+
+                if [ "$HAS_RGB" -eq 1 ]; then
+                    RGB_PICK=$(TASK_PROMPT "nrv_rgb" "choice" "Night Stick LEDs" "RGB stick brightness during quiet night hours (23:00-07:00). Automatically yields to RGB Suite External mode:" "Dim 7% Glow|Turn LEDs Off|Keep Theme / External RGB" "Dim 7% Glow") || RGB_PICK="Dim 7% Glow"
+                    case "$RGB_PICK" in
+                        "Turn LEDs Off")             NIGHT_RGB_MODE="off" ;;
+                        "Keep Theme / External RGB") NIGHT_RGB_MODE="theme" ;;
+                        *)                           NIGHT_RGB_MODE="stealth" ;;
+                    esac
+                fi
+
+                if [ "$DO_DAYNIGHT" -eq 1 ]; then
+                    ANS=$(TASK_PROMPT "nrv_warm" "confirm" "Night Screen Warmth" "Sync muOS screen colour warmth filter automatically at night?" "Yes|No" "No") || ANS="No"
+                    if [ "$ANS" = "Yes" ]; then WARMTH_SYNC=1; else WARMTH_SYNC=0; fi
+                fi
+            fi
+        fi
+
+        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/5 Visual Polish & Templates" "Apply instant boxart transitions (13) / clean History, and stage Scrappy XML + Artie masks?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        case "$EXTRA_PICK" in
+            "Both (Polish + Templates)") DO_VISUAL=1; DO_SCRAPPY=1 ;;
+            "Visual Polish Only")        DO_VISUAL=1; DO_SCRAPPY=0 ;;
+            "Scraper Templates Only")    DO_VISUAL=0; DO_SCRAPPY=1 ;;
+            *)                           DO_VISUAL=0; DO_SCRAPPY=0 ;;
+        esac
+        ;;
+esac
 
 cat > "$CFG" <<EOF
 ENABLE_COLL_DAEMON=$DO_COLL
 ENABLE_DAYNIGHT=$DO_DAYNIGHT
-DAY_START=7
-NIGHT_START=20
+DAY_START=$DAY_START
+NIGHT_START=$NIGHT_START
 STEALTH_START=23
 STEALTH_END=7
 NIGHT_RGB_MODE="$NIGHT_RGB_MODE"
@@ -301,14 +375,33 @@ LIGHT_BRI=95
 WARMTH_SYNC=$WARMTH_SYNC
 THEME_DARK="NeoRetro Dark"
 THEME_LIGHT="NeoRetro Light"
+DARK_ALT="$DARK_ALT"
+LIGHT_ALT="$LIGHT_ALT"
 EOF
 
+UI_FILE="/opt/muos/config/settings/advanced/user_init"
 if [ "$DO_COLL" -eq 1 ] || [ "$DO_DAYNIGHT" -eq 1 ]; then
-    UI_FILE="/opt/muos/config/settings/advanced/user_init"
     if [ -f "$UI_FILE" ]; then
         [ ! -f "$BK_DIR/user_init.orig" ] && cp "$UI_FILE" "$BK_DIR/user_init.orig"
         printf "1" > "$UI_FILE"
     fi
+else
+    # Switching to Lite / no-daemon mode: stop watcher and restore original user_init if backed up
+    for P in $(ps -o pid,args 2>/dev/null | grep "neoretro_coll_daemon.py" | grep -v grep | awk '{print $1}'); do
+        kill "$P" 2>/dev/null || true
+    done
+    rm -f /tmp/neoretro-coll-watch.pid
+    if [ -f "$BK_DIR/user_init.orig" ]; then
+        ORIG_UI=$(cat "$BK_DIR/user_init.orig")
+        SET_VAR "config" "settings/advanced/user_init" "$ORIG_UI" 2>/dev/null || cp "$BK_DIR/user_init.orig" "$UI_FILE" 2>/dev/null || true
+    fi
+fi
+
+if [ "$DO_COLL" -eq 0 ]; then
+    for P in $(ps -o pid,args 2>/dev/null | grep "neoretro_coll_daemon.py" | grep -v grep | awk '{print $1}'); do
+        kill "$P" 2>/dev/null || true
+    done
+    rm -f /tmp/neoretro-coll-watch.pid
 fi
 
 if [ "$DO_FOLDERS" -eq 1 ]; then
@@ -346,7 +439,7 @@ if [ "$DO_SCRAPPY" -eq 1 ]; then
 fi
 
 if [ "$DO_DAYNIGHT" -eq 1 ]; then
-    TASK_STATUS "Applying Circadian Day/Night schedule..."
+    TASK_STATUS "Applying Day/Night schedule..."
     sh /run/muos/storage/init/neoretro-daynight.sh
 fi
 
@@ -531,7 +624,9 @@ PICK=$(TASK_PROMPT "nrv_f_sys" "choice" "Select System" "Choose system to frame 
 
 SYS_NAME=$(printf "%s" "$PICK" | sed 's/ ([0-9]* raw)$//')
 TASK_STATUS "Framing $SYS_NAME (keep device awake)..."
-python3 "$COMP_DIR/bulk_game_framer.py" --system "$SYS_NAME"
+python3 -u "$COMP_DIR/bulk_game_framer.py" --system "$SYS_NAME" | while IFS= read -r LINE; do
+    [ -n "$LINE" ] && TASK_STATUS "$LINE"
+done
 sync
 TASK_COMPLETE "Finished framing $SYS_NAME!"
 exit 0
@@ -742,7 +837,8 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         "ENABLE_COLL_DAEMON=0\nENABLE_DAYNIGHT=0\nDAY_START=7\nNIGHT_START=20\n"
         "STEALTH_START=23\nSTEALTH_END=7\nNIGHT_RGB_MODE=\"stealth\"\n"
         "STEALTH_BRI=18\nDARK_BRI=45\nLIGHT_BRI=95\nWARMTH_SYNC=0\n"
-        "THEME_DARK=\"NeoRetro Dark\"\nTHEME_LIGHT=\"NeoRetro Light\"\n",
+        "THEME_DARK=\"NeoRetro Dark\"\nTHEME_LIGHT=\"NeoRetro Light\"\n"
+        "DARK_ALT=\"Dark\"\nLIGHT_ALT=\"Light\"\n",
         encoding="utf-8",
     )
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command full release builder for NeoRetro v1.0.0 (`github.com/websanya/muos-neoretro`).
+"""One-command full release builder for NeoRetro (`github.com/websanya/muos-neoretro`).
 
 Builds, validates, and packages:
   1. dist/NeoRetro-Dark.muxthm       (5 resolutions, full MP4s + BGM + 3 accents)
@@ -44,7 +44,7 @@ def pack_muxthm(theme_dir: Path, out_muxthm: Path) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build complete NeoRetro v1.0.0 public release.")
+    ap = argparse.ArgumentParser(description="Build complete NeoRetro public release.")
     ap.add_argument("--no-mp4", action="store_true", help="Skip MP4 loops for fast local checks")
     ap.add_argument("--dump-previews", type=Path, default=None, help="Optional dir for full-res preview PNGs")
     args = ap.parse_args()
@@ -83,7 +83,7 @@ def main() -> None:
         "--folder-cards", str(fc_dir),
     ])
 
-    print("\n=== NeoRetro v1.0.0 Release Dist ===", flush=True)
+    print("\n=== NeoRetro Release Dist ===", flush=True)
     for f in sorted(dist_dir.iterdir()):
         if f.is_file():
             print(f"  {f.name:32} {f.stat().st_size / (1024*1024):6.2f} MB", flush=True)

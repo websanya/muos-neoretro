@@ -2,82 +2,95 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-**NeoRetro** is a paired **Dark & Light** showcase theme and optional on-device **Companion Pack** built natively for **muOS 2606.0 Andromeda+**.
+**NeoRetro** (`v1.0.1`) is a paired **Dark & Light** theme for **muOS 2606.0 Andromeda+**, with an optional on-device **Companion Pack**.
 
-Designed around a strict integer architectural grid, unified 3-layer tactile containers, high-legibility typography (*IBM Plex Sans* & *JetBrains Mono*), and native layouts across **all 5 major muOS screen resolutions** — with zero stretched 4:3 fallbacks.
+Both themes share one parametric integer layout engine across **all 5 muOS screen resolutions** (no stretched `4:3` fallbacks), paired with *IBM Plex Sans* and *JetBrains Mono* typography, 6 palette alternates with matching stick RGB configs, and native 10-step overlay HUD indicators on top of **Pickles** and **RetroArch**.
 
 ---
 
-## Highlights
+## Core Themes (Standalone)
 
-- **Paired Themes (`NeoRetro Dark` & `NeoRetro Light`):**
-  - **NeoRetro Dark:** Deep plum-charcoal canvas, crisp rose-quartz / cyan / amber accent alternates, and tactile elevated borders across every panel and grid tile.
-  - **NeoRetro Light:** Warm archival paper palette with soft stone-taupe borders and toasted-linen focus states — tuned for daytime and outdoor readability without harsh black/blue patches.
-  - **6 Built-In Palette Alternates** (`Dark`, `Dark_Cyan`, `Dark_Amber` and `Light`, `Light_Jade`, `Light_Cobalt`) with unified RGB stick lighting configs (`rgbconf.sh` + native Andromeda `rgb/` descriptors).
-- **Works Out of the Box With Any Box Art:**
-  - `Explore`, `Collection`, and `History` include a built-in universal right showcase frame, so standard raw box art from **Scrappy**, **Artie**, **Boxart Buddy**, or **Skraper** looks framed immediately — while full NeoRetro cards align 1-to-1 over the same frame.
-- **Full Native Media Across All 5 Resolutions:**
-  - Native looping ambient wallpaper (`muxlaunch.mp4`), 14-second 7-console gallery screensaver (`screensaver.mp4`), warm FM-marimba UI micro-clicks, and calm studio BGM.
-- **100% Standalone Core Themes:**
-  - Both `.muxthm` packages require **zero scripts** and work directly from on-device **Theme Download** (`theme.muos.dev`).
+- **Two standalone `.muxthm` packages (`NeoRetro-Dark.muxthm` & `NeoRetro-Light.muxthm`):**
+  - Contain standard muOS theme files and `rgb/` (`rgbconf.sh`) configs only. No Companion scripts or background daemons are bundled or required.
+  - **NeoRetro Dark:** Deep plum-charcoal canvas (`#141122`), `#201B36` panels, crisp 3-layer borders, and rose, cyan, or amber accent options.
+  - **NeoRetro Light:** Warm off-white paper canvas (`#F4EDE0`), `#FFFDF7` panels, muted taupe borders, and terracotta, jade, or cobalt accents tuned for daytime readability.
+- **6 Built-In Palette Alternates:** `Dark`, `Dark_Cyan`, `Dark_Amber` and `Light`, `Light_Jade`, `Light_Cobalt` under `alternate/`, each paired with matching `rgbconf.sh` stick lighting configs.
+- **Native Pickles Support & Built-In Box-Art Frame:**
+  - **Pickles** inherits the active muOS theme natively (`Explore Content` lists `Pickles • RA • Standalone`).
+  - `Explore`, `Collection`, and `History` include a built-in right-hand box-art frame on the wallpaper (`wall/muxplore.png`), so standard scraped covers from **Scrappy**, **Artie**, **Boxart Buddy**, or **Skraper** sit inside a clean frame alongside pre-framed NeoRetro cards.
+- **Native 10-Step Andromeda Overlay HUDs:**
+  - Complete `0..9` PNG indicator sets under `<W>x<H>/overlay/{volume,bright,battery}/` for both Dark and Light across all 5 resolutions, rendering natively over both **Pickles** and **RetroArch**.
+- **Media & Background Loop:**
+  - `muxlaunch.mp4` is a lightweight 6-second 24fps ambient background loop (~54 KB at `640×480`) paired with a static `muxlaunch.png` fallback. `ANIMATED_BACKGROUND = 0` is kept off on all other screens so navigation stays responsive without extra video decoding.
+  - Includes a 14-second 24fps 7-console `screensaver.mp4` reel (`screensaver.png` fallback), short synthesized WAV UI clicks, and a calm OGG background track (`music/neoretro_studio.ogg`).
 
-![NeoRetro Native 5-Resolution Architectural Grid](assets/previews/multi-res-gallery.png)
+![NeoRetro Native 5-Resolution Layouts](assets/previews/multi-res-gallery.png)
 
-### Live Hardware Showcase (Anbernic RG 40XX H • `640×480`)
+### Hardware Captures (Anbernic RG 40XX H, `640×480`)
 
 ![NeoRetro Live Captures on Anbernic RG 40XX H](assets/previews/live-rg40xxh-overview.png)
+
+![Pickles, HUD Overlay & Companion Wizard on Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
+
+> **Hardware testing:** Verified live on an Anbernic RG 40XX H (`640×480`), including Pickles Pause menus in Dark and Light, native 10-step volume HUD overlays over gameplay, the `Lite / Full / Custom` Companion setup wizard, and all 5 resolution layouts checked on-device via muOS FAQ #48 folder switching (real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are still welcome).
 
 ---
 
 ## Supported Devices & Native Resolutions
 
-| Resolution | Aspect | Supported muOS Handhelds | Layout Notes |
+| Resolution | Aspect | Supported muOS Handhelds | Layout Geometry |
 | :--- | :---: | :--- | :--- |
-| **`640×480`** | `4:3` | Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX | Unified `12px` outer rail, `8px` gutters, `148×95` grid |
-| **`720×480`** | `3:2` | **Anbernic RG SP**, RG34XX SP, RG34XX | Unified `12px` outer rail, `168×95` tiles, `344/344` split |
-| **`720×720`** | `1:1` | **Anbernic RG CubeXX** | Square `168×168` grid tiles, 11-row lists |
-| **`1024×768`** | `4:3` | **TrimUI Brick** | Native `1.6×` HiDPI typography & sharp icons |
-| **`1280×720`** | `16:9` | **TrimUI Smart Pro** & Mini-HDMI TV output | True native widescreen `304×150` grid & `620/620` split |
+| **`640×480`** | `4:3` | Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX | `12px` outer margin, `8px` gutter, `148×95` grid tiles, 8-row lists |
+| **`720×480`** | `3:2` | Anbernic RG34XX, RG34XX SP (and RG SP) | `12px` outer margin, `8px` gutter, `168×95` grid tiles, `344/344` dual-column split |
+| **`720×720`** | `1:1` | Anbernic RG CubeXX | `12px` outer margin, `8px` gutter, `168×168` square tiles, 11-row lists |
+| **`1024×768`** | `4:3` | TrimUI Brick | `14px` outer margin, `12px` gutter, `240×154` grid tiles, `1.6×` HiDPI fonts and icons |
+| **`1280×720`** | `16:9` | TrimUI Smart Pro & Mini-HDMI TV output | `14px` outer margin, `12px` gutter, `304×150` grid tiles, `620/620` dual-column split |
 
 ---
 
 ## Installation
 
-### 1. Core Themes (Recommended — No Companion Required)
+### 1. Core Themes (Standalone, Recommended Starting Point)
 
-**Option A — Install from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) (Available Now):**
+**Option A: Install from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases)**
 1. Download `NeoRetro-Dark.muxthm` and/or `NeoRetro-Light.muxthm`.
 2. Copy to `SD1/ARCHIVE/` (or `SD2/ARCHIVE/`).
-3. On your handheld, open **Applications → Archive Manager** and install.
-4. Select the theme under **Configuration → Customisation → Theme Picker** *(pick accent variants under **Alternative Theme**)*.
+3. On your handheld, open **Applications -> Archive Manager** and install.
+4. Select the theme under **Configuration -> Customisation -> Theme Picker** (accent variants are under **Alternative Theme**).
 
-**Option B — On-device via Theme Download** *(coming soon — pending `theme.muos.dev` catalog submission)*:
-1. Open **Configuration → Customisation → Theme Picker → Theme Download**.
-2. Download **`NeoRetro Dark`** and/or **`NeoRetro Light`**.
+**Option B: On-device via Theme Download** *(pending `theme.muos.dev` catalog approval)*
+1. Open **Configuration -> Customisation -> Theme Picker -> Theme Download**.
+2. Download **NeoRetro Dark** and/or **NeoRetro Light**.
 
 ---
 
 ### 2. Optional: `NeoRetro Companion` (`NeoRetro-Companion.muxzip`)
 
-Zero-SSH, zero compiled ARM64 binaries, 100% native muOS **Task Toolkit** (`TASK_PROMPT`) wizard, and **100% reversible** with automatic backups before changing a single file.
+Built with POSIX `#!/bin/sh` scripts and the Python that ships with muOS (3.11 on Andromeda), standard library only: no pip packages, no compiled binaries, no SSH. It uses muOS's native **Task Toolkit** (`TASK_PROMPT`) and on-device ImageMagick (`/usr/bin/magick`). Every file modification creates a one-time backup first.
 
-**Install in 2 taps:**
+**Install:**
 1. Download `NeoRetro-Companion.muxzip` from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) and copy to `ARCHIVE/`.
-2. Install via **Applications → Archive Manager**, then run **Applications → Task Toolkit → `NeoRetro - Setup & Personalize`**.
+2. Install via **Applications -> Archive Manager**, then run **Applications -> Task Toolkit -> `NeoRetro - Setup & Personalize`**.
 
-#### What Companion Adds (All Features Opt-In)
+#### Interactive `Lite / Full / Custom` Setup Wizard (`v1.0.1`)
 
-| Feature | What It Does |
+`NeoRetro - Setup & Personalize` starts with three profiles and can be re-run anytime to change options:
+- **`Lite (Art Only, No Daemons)`:** Installs static hardware personalization and 33 console folder cards only, leaves `user_init` untouched (or restores your backed-up `user_init`), and stops any running collection watcher.
+- **`Full (All Modules)`:** Enables all modules below.
+- **`Custom (Pick Modules)`:** Individual ON/OFF toggles per module, plus Day/Night schedule selection (`07:00-20:00`, `06:00-19:00`, `08:00-21:00`, `Manual Only`, or `Off`), Dark/Light accent pair selection (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`), night stick LED mode (`Dim 7% Glow`, `Turn LEDs Off`, or `Keep Theme / External RGB`), optional night screen warmth sync, and Visual Polish / scraper template choices.
+
+#### Companion Modules
+
+| Module / Task | What It Does |
 | :--- | :--- |
-| **Hardware-Aware Device Personalizer** | Reads `/opt/muos/device/config/` and personalizes `bootlogo`, charging screen, splash footers, screensaver, the **Main Menu `Explore Content` hero & grid icon**, and the **`PortMaster`** folder card with a studio render & real hardware specs of **your exact handheld** (12+ popular Anbernic & TrimUI models supported). |
-| **Live Collection Art Daemon (`inotify`)** | Sleeps at `0.0%` idle CPU via Linux kernel `inotify` and automatically generates Variant B mosaic collage covers (`0 / 1 / 2 / 3 / 4+` titles) in ~1–1.5s whenever you add or remove a game — works with both NeoRetro cards and raw **Scrappy / Artie / Boxart Buddy** box art. |
-| **On-Device Collection Customizer** | Native `Task Toolkit` workflow (`NeoRetro - Customize Collection`): choose accent color, `1..4` tile layout, pin specific games to tiles, and pick a footer tag (saved in `.neoretro.json`, preserved across auto-updates). |
-| **Smart Folder Art Auto-Matcher** | Reads your actual `core.cfg` system mappings and matches 33+ timeless hardware-spec console cards (`CPU • Video • Audio • Year`) to **any** ROM folder naming convention (`FC`, `NES`, `01_Nintendo`, etc.) — backing up existing art first. |
-| **Circadian Day/Night + Night Stealth RGB** | Instant `<5ms` Dark/Light switching on schedule + manual 1-click toggle Task (`NeoRetro - Toggle Dark & Light`) for offline/no-RTC devices. On RGB-stick devices, automatically dims or turns off LEDs during quiet night hours (`23:00–07:00`) and optionally syncs muOS night warmth. |
-| **1-Click Visual Polish Preset** | Sets `boxarttransition = 13` (eliminates the 350ms blank-screen flicker during fast scrolling) and `savescreenshot = 0` (keeps History clean) — backed up and restored cleanly on uninstall. |
-| **Scrappy XML, Artie Masks & Per-System Framer** | Installs matching 5-resolution XML templates for **Scrappy** and PNG masks for **Artie**, plus an optional `NeoRetro - Frame System Boxart` Task to frame existing raw covers per system. |
+| **Device Personalizer** | Reads `/opt/muos/device/config/` and tailors `bootlogo`, charging screen, transition splashes, `screensaver.png`, the Main Menu `Explore Content` hero/grid icon, and the `PortMaster` folder card using renders and hardware specs for 12 supported Anbernic & TrimUI handhelds (with a generic fallback for other boards). |
+| **Smart Folder Art** | Reads `core.cfg` mappings and ROM directories on SD1/SD2 to match 33 console spec cards (`CPU`, `Video`, `Audio`, `Year`) to any folder naming convention (`FC`, `NES`, `01_Nintendo`, etc.), backing up existing `Folder/box*` PNGs first. |
+| **Live Collection Daemon (`inotify`)** | Sleeps at `0%` idle CPU via blocking Linux `inotify` + `select()`, pauses automatically while **Pickles**, **RetroArch**, or standalone emulators are running, and renders `1-4` tile collage cards in ~1-1.5s when collections change. Works with both NeoRetro-framed cards (`NRV_Card` PNG chunk) and raw **Scrappy / Artie / Boxart Buddy** box art. |
+| **Collection Customizer** | Native `Task Toolkit` editor (`NeoRetro - Customize Collection`): override accent color, `1..4` tile layout, pinned games, and subtitle text per collection via `.neoretro.json`. |
+| **Day/Night Switcher & Night RGB** | Switches between Dark and Light themes (and swaps `box_dark` / `box_light` catalogue folders) on schedule or via `NeoRetro - Toggle Dark & Light` for offline/no-RTC handhelds. Preserves your chosen accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`) in `active.txt` and tints stick LEDs to match. During quiet night hours (`23:00-07:00`), dims or turns off stick LEDs, automatically yielding to **RGB Suite** when `Lights Mode = External`. |
+| **Visual Polish & Scraper Templates** | Optionally sets `boxarttransition = 13` (removes blanking during fast scrolling) and `savescreenshot = 0`, installs 5-resolution **Scrappy** XML templates and **Artie** PNG masks (also compatible with **Boxart Buddy**), and provides `NeoRetro - Frame System Boxart` with a live `TASK_STATUS` progress counter to frame raw covers per system. |
 
-> **Safe Uninstall:** Run **Applications → Task Toolkit → `NeoRetro - Uninstall & Restore`** at any time to stop all background daemons, restore all backed-up original artwork/splashes/visual settings, and remove Companion files cleanly. Companion **never** modifies RetroArch configs, core overrides, or Pickles settings.
+> **Safe Teardown & Uninstall:** Re-running Setup to disable daemons stops the watcher and restores original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro - Uninstall & Restore`** stops all daemons, removes Companion files, and restores all backed-up splashes, folder art, raw box art, RGB settings, and visual settings. Companion never modifies RetroArch configs, core overrides, or Pickles settings.
 
 ---
 
@@ -85,7 +98,7 @@ Zero-SSH, zero compiled ARM64 binaries, 100% native muOS **Task Toolkit** (`TASK
 
 [![Validate](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml/badge.svg)](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml)
 
-Requires Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional for `.mp4` loops & `.ogg` BGM).
+Requires Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional, for `.mp4` loops and `.ogg` BGM).
 
 ```bash
 # Build all 5 resolutions, validate (--strict-rgb), and package dist/*.muxthm + dist/*.muxzip

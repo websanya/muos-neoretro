@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2606.0_ANDROMEDA"
-RELEASE_SEMVER = "1.0.0"
+RELEASE_SEMVER = "1.0.1"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -231,7 +231,7 @@ LAUNCH_ITEMS = [
         "specs": [
             ("STORAGE", "Unified ROM Library"),
             ("CATALOGUE", "MUOS/info/catalogue"),
-            ("RUNNERS", "RetroArch • Standalone"),
+            ("RUNNERS", "Pickles • RA • Standalone"),
             ("VIEW MODES", "List • Grid • Boxart"),
         ],
         "keys": "[A] OPEN   [X] CORE   [Y] COLLECT",
@@ -290,7 +290,7 @@ LAUNCH_ITEMS = [
         "path": "System Telemetry  •  muOS Andromeda",
         "specs": [
             ("FIRMWARE", "muOS 2606.0 Andromeda"),
-            ("THEME", "NeoRetro v1.0.0"),
+            ("THEME", f"NeoRetro v{RELEASE_SEMVER}"),
             ("TELEMETRY", "Battery • Storage • Temp"),
             ("NETWORK", "Wi-Fi • Diagnostics"),
         ],
@@ -2421,6 +2421,200 @@ def write_transition_jsons(pal_name: str, alt_dir: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Native Andromeda Overlay HUD Indicators (volume / bright / battery, 0..9)
+# ---------------------------------------------------------------------------
+def render_overlay_hud_pill(pal_name: str, kind: str, step: int, spec: ResolutionSpec) -> Image.Image:
+    """Render one crisp 10-step NeoRetro HUD indicator pill for muOS Overlay System.
+
+    Works natively on top of both Pickles and RetroArch in 2601.0 Jacaranda / 2606.0 Andromeda.
+    Drawn at 2x supersampling and downsampled via Lanczos for smooth vector edges.
+    """
+    p = PALETTES[pal_name]
+    is_light = p["mode"] == "light"
+    sc = spec.scale_min
+
+    # Even 1x dimensions with ~6px transparent safe margin matching stock 140x50 Andromeda HUDs
+    w1 = max(156, round(164 * sc / 2) * 2)
+    h1 = max(40, round(42 * sc / 2) * 2)
+    W, H = w1 * 2, h1 * 2
+
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    pad = max(12, round(12 * sc))
+    x0, y0, x1, y1 = pad, pad, W - pad, H - pad
+    rad = max(14, round(16 * sc))
+
+    # Soft studio drop shadow (subtle so it floats cleanly over bright or dark games)
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sh, "RGBA")
+    sh_col = (46, 36, 26, 80) if is_light else (6, 4, 14, 125)
+    sd.rounded_rectangle([x0 + 2, y0 + 4, x1 + 2, y1 + 4], radius=rad, fill=sh_col)
+    canvas.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(3, round(3.5 * sc)))))
+
+    # 3-layer NeoRetro tactile capsule
+    d = ImageDraw.Draw(canvas, "RGBA")
+    fill_col = h2rgba(p["panel"], 242)
+    outer_bdr = h2rgba(p["border"], 245) if not is_light else (164, 148, 124, 245)
+    inner_hi = h2rgba(p["hi"], 230) if not is_light else (255, 255, 255, 235)
+    if kind == "battery" and step <= 1:
+        # Subtle alert rim when battery is critical (steps 0..1)
+        inner_hi = h2rgba(p["accent"], 235)
+
+    bw = max(2, round(2.5 * sc))
+    d.rounded_rectangle([x0, y0, x1, y1], radius=rad, fill=fill_col, outline=outer_bdr, width=bw)
+    inset = max(2, round(2.5 * sc))
+    d.rounded_rectangle(
+        [x0 + inset, y0 + inset, x1 - inset, y1 - inset],
+        radius=max(6, rad - inset),
+        outline=inner_hi,
+        width=max(2, round(2 * sc)),
+    )
+
+    # Semantic accent color per indicator kind & level
+    if kind == "volume":
+        lit_col = h2rgba(p["accent"], 255)
+    elif kind == "bright":
+        lit_col = h2rgba(p["gold"], 255)
+    else:  # battery
+        if step <= 2:
+            lit_col = h2rgba(p["accent"], 255)
+        elif step <= 4:
+            lit_col = h2rgba(p["gold"], 255)
+        else:
+            lit_col = h2rgba(p["accent2"], 255)
+
+    ink_col = h2rgba(p["ink"], 255)
+    muted_col = h2rgba(p["muted"], 255)
+    cy = (y0 + y1) // 2
+
+    # Left vector icon zone
+    ic_cx = x0 + max(28, round(30 * sc))
+    sw_line = max(3, round(3.2 * sc))
+
+    if kind == "volume":
+        # Speaker box + cone
+        sp_x = ic_cx - round(12 * sc)
+        d.rounded_rectangle(
+            [sp_x, cy - round(5.5 * sc), sp_x + round(6.5 * sc), cy + round(5.5 * sc)],
+            radius=max(2, round(2 * sc)),
+            fill=ink_col,
+        )
+        d.polygon(
+            [
+                (sp_x + round(5 * sc), cy - round(5.5 * sc)),
+                (sp_x + round(14 * sc), cy - round(11.5 * sc)),
+                (sp_x + round(14 * sc), cy + round(11.5 * sc)),
+                (sp_x + round(5 * sc), cy + round(5.5 * sc)),
+            ],
+            fill=ink_col,
+        )
+        if step == 0:
+            # Crisp rose mute cross
+            mx0 = sp_x + round(17 * sc)
+            mx1 = sp_x + round(26 * sc)
+            my0 = cy - round(5 * sc)
+            my1 = cy + round(5 * sc)
+            d.line([(mx0, my0), (mx1, my1)], fill=lit_col, width=sw_line)
+            d.line([(mx0, my1), (mx1, my0)], fill=lit_col, width=sw_line)
+        else:
+            ax = sp_x + round(11 * sc)
+            r1 = round(9 * sc)
+            d.arc([ax - r1, cy - r1, ax + r1, cy + r1], start=-46, end=46, fill=lit_col, width=sw_line)
+            if step >= 5:
+                r2 = round(14.5 * sc)
+                d.arc([ax - r2, cy - r2, ax + r2, cy + r2], start=-48, end=48, fill=lit_col, width=sw_line)
+
+    elif kind == "bright":
+        # Retro sun glyph: center disc + 8 radial rays
+        sun_col = muted_col if step == 0 else lit_col
+        cr = round((5.5 if step == 0 else 6.2) * sc)
+        d.ellipse([ic_cx - cr, cy - cr, ic_cx + cr, cy + cr], fill=sun_col)
+        r_in = round(9.5 * sc)
+        r_out = round((12.5 + (step / 9.0) * 3.0) * sc)
+        for deg in range(0, 360, 45):
+            ang = math.radians(deg)
+            rx0 = ic_cx + round(math.cos(ang) * r_in)
+            ry0 = cy + round(math.sin(ang) * r_in)
+            rx1 = ic_cx + round(math.cos(ang) * r_out)
+            ry1 = cy + round(math.sin(ang) * r_out)
+            d.line([(rx0, ry0), (rx1, ry1)], fill=sun_col, width=max(3, round(3.0 * sc)))
+
+    else:  # battery
+        bw_ic = round(26 * sc)
+        bh_ic = round(16 * sc)
+        bx0 = ic_cx - bw_ic // 2 - round(2 * sc)
+        by0 = cy - bh_ic // 2
+        bx1 = bx0 + bw_ic
+        by1 = by0 + bh_ic
+        frame_col = lit_col if step <= 1 else ink_col
+        d.rounded_rectangle([bx0, by0, bx1, by1], radius=max(3, round(3.5 * sc)), outline=frame_col, width=sw_line)
+        # Positive battery terminal nub
+        nub_w = max(3, round(3.5 * sc))
+        nub_h = round(7 * sc)
+        d.rounded_rectangle(
+            [bx1 + 1, cy - nub_h // 2, bx1 + 1 + nub_w, cy + nub_h // 2],
+            radius=max(1, round(1.5 * sc)),
+            fill=frame_col,
+        )
+        # Inner charge fill
+        if step > 0:
+            fi = max(4, round(4.5 * sc))
+            max_fw = (bx1 - fi) - (bx0 + fi)
+            fw = max(round(3 * sc), round(max_fw * (step / 9.0)))
+            d.rounded_rectangle(
+                [bx0 + fi, by0 + fi, bx0 + fi + fw, by1 - fi],
+                radius=max(1, round(1.5 * sc)),
+                fill=lit_col,
+            )
+
+    # Right segmented 9-bar meter inside a recessed NeoRetro trough
+    tr_x0 = x0 + max(56, round(58 * sc))
+    tr_x1 = x1 - max(14, round(15 * sc))
+    tr_h = max(24, round(24 * sc))
+    tr_y0 = cy - tr_h // 2
+    tr_y1 = tr_y0 + tr_h
+    trough_bg = h2rgba(p["recess"], 235)
+    trough_bdr = (65, 56, 107, 175) if not is_light else (206, 192, 170, 235)
+    d.rounded_rectangle(
+        [tr_x0, tr_y0, tr_x1, tr_y1],
+        radius=max(6, round(7 * sc)),
+        fill=trough_bg,
+        outline=trough_bdr,
+        width=max(2, round(1.5 * sc)),
+    )
+
+    n_segs = 9
+    seg_pad_x = max(6, round(6 * sc))
+    seg_pad_y = max(5, round(5 * sc))
+    seg_gap = max(4, round(4 * sc))
+    avail_w = (tr_x1 - tr_x0) - 2 * seg_pad_x - seg_gap * (n_segs - 1)
+    seg_w = max(8, avail_w // n_segs)
+    total_segs_w = seg_w * n_segs + seg_gap * (n_segs - 1)
+    sx = tr_x0 + ((tr_x1 - tr_x0) - total_segs_w) // 2
+    sy0 = tr_y0 + seg_pad_y
+    sy1 = tr_y1 - seg_pad_y
+    unlit_col = h2rgba(p["panel2"], 220) if not is_light else (228, 218, 200, 235)
+    seg_r = max(2, round(2.5 * sc))
+
+    for i in range(1, n_segs + 1):
+        col = lit_col if i <= step else unlit_col
+        d.rounded_rectangle([sx, sy0, sx + seg_w, sy1], radius=seg_r, fill=col)
+        sx += seg_w + seg_gap
+
+    return canvas.resize((w1, h1), Image.Resampling.LANCZOS)
+
+
+def build_overlay_indicators(pal_name: str, spec: ResolutionSpec, res_dir: Path) -> None:
+    """Build complete 10-step (0..9) Andromeda native overlay HUD sets for volume, bright, battery."""
+    ov_root = res_dir / "overlay"
+    for kind in ("volume", "bright", "battery"):
+        kdir = ov_root / kind
+        kdir.mkdir(parents=True, exist_ok=True)
+        for step in range(10):
+            im = render_overlay_hud_pill(pal_name, kind, step, spec)
+            im.save(kdir / f"{kind}_{step}.png", optimize=True)
+
+
+# ---------------------------------------------------------------------------
 # Build Resolution Tree & Full Theme Directory
 # ---------------------------------------------------------------------------
 def build_resolution_tree(
@@ -2525,6 +2719,9 @@ def build_resolution_tree(
     save_png_opt(p0_sm, res_dir / "preview.0.png")
     save_png_opt(p1_sm, res_dir / "preview.1.png")
 
+    # Native Andromeda 10-step HUD Overlays (volume / bright / battery, works over Pickles & RetroArch)
+    build_overlay_indicators(default_pal, spec, res_dir)
+
     print(f"  [{spec.name}] built OK")
     return prev0, prev1
 
@@ -2591,7 +2788,6 @@ def build_theme_dir(
     for pal_k in palette_family:
         write_alternate_ini(pal_k, alt_dir / f"{pal_k}.ini")
         write_rgbconf(pal_k, alt_dir / "rgb" / pal_k / "rgbconf.sh")
-        write_transition_jsons(pal_k, alt_dir)
     (target_dir / "active.txt").write_text(default_pal + "\n", encoding="utf-8")
     write_rgbconf(default_pal, target_dir / "rgb/rgbconf.sh")
 

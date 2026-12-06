@@ -164,7 +164,7 @@ def main() -> None:
         pass
 
     raws = [p for p in sorted(box_dir.glob("*.png")) if not has_nrv_tag(p)]
-    print(f"Framing {len(raws)} raw covers in '{args.system}' ({res})...")
+    print(f"Framing {len(raws)} covers in {args.system} ({res})...", flush=True)
     bk_dir = BACKUP_ROOT / args.system
     bk_dir.mkdir(parents=True, exist_ok=True)
 
@@ -180,9 +180,9 @@ def main() -> None:
             shutil.copy2(active_src, raw_p)
         if ok_d or ok_l:
             done += 1
-        if idx % 10 == 0 or idx == len(raws):
-            print(f"  [{idx}/{len(raws)}] framed")
-    print(f"Done: framed {done}/{len(raws)} covers for '{args.system}'.")
+        if idx == 1 or idx % 5 == 0 or idx == len(raws):
+            print(f"Framing {args.system}: {idx}/{len(raws)}", flush=True)
+    print(f"Done: framed {done}/{len(raws)} covers for {args.system}.", flush=True)
 
 
 if __name__ == "__main__":

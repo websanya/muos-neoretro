@@ -701,7 +701,25 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
             if c is not None and not HEX6_RE.match(c):
                 err("INVALID_RGB_COLOR", f"RGB {side} color '{c}' is not 6-digit hex", rel)
 
-    notes.append(f"Scanned {len(ini_files)} INI files, {len(svg_files)} SVGs, {len(ttf_files)} TTFs, {len(alternates)} alternates.")
+    # Native Andromeda Overlay Indicator checks (each volume/bright/battery folder requires complete 0..9 set)
+    overlay_sets = 0
+    for ov_dir in sorted(theme_dir.rglob("overlay")):
+        if not ov_dir.is_dir():
+            continue
+        for kind in ("volume", "bright", "battery"):
+            kdir = ov_dir / kind
+            if not kdir.is_dir():
+                continue
+            overlay_sets += 1
+            missing = [f"{kind}_{i}.png" for i in range(10) if not (kdir / f"{kind}_{i}.png").is_file()]
+            if missing:
+                err(
+                    "INCOMPLETE_OVERLAY_SET",
+                    f"Overlay indicator '{kind}' requires complete 0..9 PNG set (missing: {', '.join(missing)})",
+                    str(kdir.relative_to(theme_dir)),
+                )
+
+    notes.append(f"Scanned {len(ini_files)} INI files, {len(svg_files)} SVGs, {len(ttf_files)} TTFs, {len(alternates)} alternates, {overlay_sets} overlay sets.")
     return {
         "ok": len(errors) == 0,
         "theme": (theme_dir / "name.txt").read_text(encoding="utf-8").strip() if (theme_dir / "name.txt").is_file() else theme_dir.name,

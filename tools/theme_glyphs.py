@@ -106,12 +106,12 @@ def build_all_glyphs(glyph_root: Path) -> int:
         lead_in=36,
     )
     files["footer/lr.svg"] = footer_pill_svg(
-        f'<path d="M56 25.5L49.5 32L56 38.5M68 25.5L74.5 32L68 38.5" stroke="{C}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
-        lead_in=36,
+        f'<path d="M20 25.5L13.5 32L20 38.5M32 25.5L38.5 32L32 38.5" stroke="{C}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        lead_in=0,
     )
     files["footer/ud.svg"] = footer_pill_svg(
-        f'<path d="M55 29L62 23L69 29M55 35L62 41L69 35" stroke="{C}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
-        lead_in=36,
+        f'<path d="M19 29L26 23L33 29M19 35L26 41L33 35" stroke="{C}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        lead_in=0,
     )
 
     # 2. Header status glyphs ([BT]--[Wi-Fi]   [XX%]-[BAT] clear visual grouping)
