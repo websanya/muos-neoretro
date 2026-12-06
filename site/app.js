@@ -102,8 +102,10 @@
           battery: "Battery"
         },
         hudStepFmt: "step {step}/9 • alpha=255",
-        hint: "Use ← / → or side buttons in Carousel mode. Press Vol+/Vol− to test the compact menu bar or step through real opaque 0..9 in-game HUD PNGs.",
-        hintStatic: "Accent switches the analog stick RGB rings and compact menu bar here. Switch to Main Menu or Carousel to preview all 6 on-screen accent palettes live."
+        hint: "Use the D-Pad, A/B/X/Y, Menu (M), and top Vol−/Vol+ rocker just like on the RG 40XX H. In Carousel, alternate accents update the stick LEDs, footer (A), and compact bar while baked pedestals keep primary Rose/Terracotta.",
+        hintMain: "All 6 built-in accents update the focused tile, footer (A), compact volume bar, and RGB stick LEDs live. Press A to enter Carousel or Vol−/Vol+ on the top edge.",
+        hintHud: "In-game HUD colors are semantic (Volume = Rose/Terracotta, Brightness = Amber, Battery = Teal/Amber/Rose) while Accent & Stick RGB controls the stick LEDs. Press Vol−/Vol+ to step 0..9 or M for Pickles Pause.",
+        hintStatic: "Accent updates the RGB stick rings and compact menu bar on this hardware capture. Switch to Main Menu to preview all 6 focused accent palettes live."
       },
       exploreModes: {
         eyebrow: "New in v1.1.0",
@@ -264,7 +266,7 @@
             badge: "Task Toolkit",
             title: "Lite / Full / Custom Setup",
             desc: "Choose art-only Lite with zero daemons, Full, or per-module Custom setup on-device.",
-            dark: "assets/screens/wizard.png",
+            dark: "assets/screens/dark_wizard.png",
             light: "assets/screens/wizard.png"
           }
         ]
@@ -384,8 +386,10 @@
           battery: "Батарея"
         },
         hudStepFmt: "шаг {step}/9 • alpha=255",
-        hint: "Листайте карусель кнопками ← / → или стрелками клавиатуры. Кнопки Vol+/Vol− показывают компактный бар в меню или реальные непрозрачные PNG-индикаторы 0..9 поверх игры.",
-        hintStatic: "На этом скриншоте с железа акцент меняет RGB-кольца стиков и компактный бар. Откройте «Меню» или «Карусель», чтобы посмотреть все 6 палитр экрана вживую."
+        hint: "Работают крестовина, A/B/X/Y, кнопка M и верхняя качелька Vol−/Vol+ как на RG 40XX H. В карусели акцент меняет RGB стиков, кнопку (A) и бар, а рамка витрины остается фирменной Розой/Терракотой.",
+        hintMain: "Все 6 встроенных акцентов вживую меняют активную плитку, кнопку (A), компактный бар громкости и RGB-кольца стиков. Нажмите A для входа в карусель или Vol−/Vol+ сверху.",
+        hintHud: "Цвета HUD в игре семантические (Громкость = Роза/Терракота, Яркость = Янтарь, Батарея = Бирюза/Янтарь/Роза), а переключатель акцента управляет RGB стиков. Vol−/Vol+ меняет шаги 0..9, M открывает паузу Pickles.",
+        hintStatic: "На этом кадре с консоли акцент меняет RGB-кольца стиков и компактный бар. Откройте «Меню», чтобы посмотреть все 6 палитр фокуса вживую."
       },
       exploreModes: {
         eyebrow: "Новое в v1.1.0",
@@ -546,7 +550,7 @@
             badge: "Task Toolkit",
             title: "Мастер Lite / Full / Custom",
             desc: "Выбор профиля Lite без фоновых процессов, Full или ручная настройка по модулям на консоли.",
-            dark: "assets/screens/wizard.png",
+            dark: "assets/screens/dark_wizard.png",
             light: "assets/screens/wizard.png"
           }
         ]
@@ -699,12 +703,97 @@
     renderHandheldScreen();
   }
 
+  function hdrBluetoothSvg(color) {
+    return (
+      '<svg class="sim-hdr-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+        '<path d="M26 20L48 42L36 54V10L48 22L26 44" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>' +
+      '</svg>'
+    );
+  }
+
+  function hdrWifiSvg(color) {
+    return (
+      '<svg class="sim-hdr-svg" viewBox="0 0 50 64" fill="none" aria-hidden="true">' +
+        '<path d="M3 26C14 16 32 16 43 26" stroke="' + color + '" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<path d="M10 34.5C17 28 29 28 36 34.5" stroke="' + color + '" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<path d="M16.5 42C20 38.8 26 38.8 29.5 42" stroke="' + color + '" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<circle cx="23" cy="48.5" r="3.2" fill="' + color + '"/>' +
+      '</svg>'
+    );
+  }
+
+  function hdrBattery80Svg(color) {
+    return (
+      '<svg class="sim-hdr-bat" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+        '<rect x="6" y="18" width="46" height="28" rx="6" stroke="' + color + '" stroke-width="4"/>' +
+        '<rect x="54" y="26" width="6" height="12" rx="2.5" fill="' + color + '"/>' +
+        '<rect x="12" y="24" width="27" height="16" rx="2.5" fill="' + color + '"/>' +
+      '</svg>'
+    );
+  }
+
+  function ftrCircleSvg(letter, color) {
+    const inner = letter === "A"
+      ? '<path d="M14.3 40.8L21.5 22.2L28.7 40.8M16.9 35H26.1" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>'
+      : (letter === "B"
+        ? '<path d="M15.3 22.2V41.8H23.5C26.8 41.8 28.8 39.8 28.8 36.7C28.8 34.2 27.1 32.4 24.3 32C26.5 31.4 27.9 29.7 27.9 27.2C27.9 24.2 25.9 22.2 22.9 22.2H15.3Z" stroke="' + color + '" stroke-width="3.9" stroke-linejoin="round"/><line x1="15.3" y1="32" x2="23.9" y2="32" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>'
+        : '<path d="M14.3 23.2L28.7 40.8M28.7 23.2L14.3 40.8" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>');
+    return (
+      '<svg class="sim-ftr-svg" viewBox="0 0 46 64" fill="none" aria-hidden="true">' +
+        '<circle cx="21.5" cy="32" r="19.5" stroke="' + color + '" stroke-width="4"/>' +
+        inner +
+      '</svg>'
+    );
+  }
+
+  function ftrMenuPillSvg(color) {
+    return (
+      '<svg class="sim-ftr-svg" viewBox="0 0 54 64" fill="none" aria-hidden="true">' +
+        '<rect x="3" y="19" width="48" height="26" rx="13" stroke="' + color + '" stroke-width="4"/>' +
+        '<path d="M17 27H37M17 32H37M17 37H37" stroke="' + color + '" stroke-width="3.8" stroke-linecap="round"/>' +
+      '</svg>'
+    );
+  }
+
+  function pedestalBracketsSvg(color) {
+    /* Exact 4 solid L-shaped corner brackets from build-companion.py (196x274 pedestal, inset=11, arm=11) */
+    return (
+      '<svg class="sim-ped-brackets" viewBox="0 0 196 274" preserveAspectRatio="none" fill="none" aria-hidden="true">' +
+        '<path d="M11 22V11H22M174 11H185V22M11 252V263H22M174 263H185V252" stroke="' + color + '" stroke-width="2" stroke-linecap="square"/>' +
+      '</svg>'
+    );
+  }
+
+  function barSpeakerSvg(step, color) {
+    const level = step === 0 ? 0 : (step <= 3 ? 1 : (step <= 6 ? 2 : 3));
+    const spk = '<path d="M10 25H20L33 14V50L20 39H10V25Z" stroke="' + color + '" stroke-width="4" stroke-linejoin="round" fill="' + color + '"/>';
+    let waves = "";
+    if (level === 0) {
+      waves = '<path d="M42 24L54 40M54 24L42 40" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round"/>';
+    } else {
+      if (level >= 1) waves += '<path d="M41 25C44.5 28.5 44.5 35.5 41 39" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
+      if (level >= 2) waves += '<path d="M47 19C53 25 53 39 47 45" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
+      if (level >= 3) waves += '<path d="M53 14C60.5 22 60.5 42 53 50" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
+    }
+    return '<svg class="hh-vol-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">' + spk + waves + '</svg>';
+  }
+
   function updateDemoHint() {
     const hint = document.getElementById("demo-hint");
     if (!hint) return;
     const d = I18N[currentLang].demo;
-    const isStaticCapture = (currentScreen === "list" || currentScreen === "collection" || currentScreen === "pickles" || currentScreen === "wizard");
-    hint.textContent = isStaticCapture ? d.hintStatic : d.hint;
+    if (currentScreen === "carousel") hint.textContent = d.hint;
+    else if (currentScreen === "main") hint.textContent = d.hintMain;
+    else if (currentScreen === "hud") hint.textContent = d.hintHud;
+    else hint.textContent = d.hintStatic;
+  }
+
+  function setScreen(scr) {
+    currentScreen = scr;
+    document.querySelectorAll("[data-demo-screen]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-screen") === scr));
+    });
+    renderHandheldScreen();
   }
 
   function renderHandheldScreen() {
@@ -715,6 +804,7 @@
     if (!host || !shell) return;
     shell.setAttribute("data-accent", currentAccent);
     const mode = getResolvedTheme();
+    const isLight = (mode === "light");
 
     if (hudBar) hudBar.hidden = (currentScreen !== "hud");
     if (volOverlay && (currentScreen === "hud" || currentScreen === "screensaver")) {
@@ -726,16 +816,38 @@
       const prev = CONSOLES[(consoleIdx - 1 + n) % n];
       const cur = CONSOLES[consoleIdx];
       const next = CONSOLES[(consoleIdx + 1) % n];
+      const btCol = isLight ? "#786d84" : "#7c89a6";
+      const netCol = isLight ? "#26756a" : "#56d4ca";
+      const mutedNav = isLight ? "#6c6076" : "#aca3ce";
+      const bracketCol = isLight ? "rgba(166, 61, 54, 0.73)" : "rgba(226, 121, 150, 0.69)";
       host.innerHTML =
         '<div class="sim-carousel">' +
-          '<div class="sim-hdr"><span>09:20 PM</span><span>Explore</span><span class="sim-hdr-right"><span>82%</span><span class="sim-bat" aria-hidden="true"></span></span></div>' +
+          '<div class="sim-hdr">' +
+            '<span>09:20 PM</span>' +
+            '<span class="sim-hdr-title">Explore</span>' +
+            '<span class="sim-hdr-right">' +
+              hdrBluetoothSvg(btCol) +
+              hdrWifiSvg(netCol) +
+              '<span class="sim-hdr-pct">82%</span>' +
+              hdrBattery80Svg(netCol) +
+            '</span>' +
+          '</div>' +
           '<div class="sim-stage">' +
             '<button type="button" class="sim-neighbor" data-step="-1" aria-label="' + prev.name + '"><img src="' + prev.img + '" alt="' + prev.name + '"></button>' +
-            '<div class="sim-pedestal"><span class="sim-ped-tag">' + cur.tag + '</span><img src="' + cur.img + '" alt="' + cur.name + '"></div>' +
+            '<div class="sim-pedestal">' +
+              pedestalBracketsSvg(bracketCol) +
+              '<span class="sim-ped-tag">' + cur.tag + '</span>' +
+              '<img src="' + cur.img + '" alt="' + cur.name + '">' +
+            '</div>' +
             '<button type="button" class="sim-neighbor" data-step="1" aria-label="' + next.name + '"><img src="' + next.img + '" alt="' + next.name + '"></button>' +
           '</div>' +
           '<div class="sim-label">' + cur.name + '</div>' +
-          '<div class="sim-ftr"><span>(A) Open</span><span>(B) Back</span><span>(X) Options</span></div>' +
+          '<div class="sim-ftr">' +
+            '<span class="sim-ftr-item">' + ftrCircleSvg("A", "var(--hh-accent)") + '<span>Open</span></span>' +
+            '<span class="sim-ftr-item">' + ftrCircleSvg("B", mutedNav) + '<span>Back</span></span>' +
+            '<span class="sim-ftr-item">' + ftrCircleSvg("X", mutedNav) + '<span>Options</span></span>' +
+            '<span class="sim-ftr-item">' + ftrMenuPillSvg(mutedNav) + '<span>More</span></span>' +
+          '</div>' +
         '</div>';
       host.querySelectorAll("[data-step]").forEach((b) => {
         b.addEventListener("click", () => stepConsole(Number(b.getAttribute("data-step"))));
@@ -782,7 +894,7 @@
       list: mode === "dark" ? "assets/screens/dark_list.png" : "assets/screens/light_list.png",
       collection: mode === "dark" ? "assets/screens/dark_collection.png" : "assets/screens/light_collection.png",
       pickles: mode === "dark" ? "assets/screens/dark_pickles.png" : "assets/screens/light_pickles.png",
-      wizard: "assets/screens/wizard.png"
+      wizard: mode === "dark" ? "assets/screens/dark_wizard.png" : "assets/screens/wizard.png"
     };
     const src = map[currentScreen] || map.list;
     host.innerHTML = '<img class="hh-real-shot" src="' + src + '" alt="NeoRetro ' + currentScreen + ' hardware capture">';
@@ -790,11 +902,18 @@
   }
 
   function stepConsole(delta) {
+    if (currentScreen === "hud") {
+      const kinds = ["volume", "bright", "battery"];
+      const idx = (kinds.indexOf(currentHudKind) + delta + kinds.length) % kinds.length;
+      currentHudKind = kinds[idx];
+      renderHandheldScreen();
+      return;
+    }
     if (currentScreen !== "carousel") {
-      currentScreen = "carousel";
-      document.querySelectorAll("[data-demo-screen]").forEach((b) => {
-        b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-screen") === "carousel"));
-      });
+      const order = ["carousel", "main", "list", "collection", "pickles", "wizard", "hud", "screensaver"];
+      const idx = (order.indexOf(currentScreen) + delta + order.length) % order.length;
+      setScreen(order[idx]);
+      return;
     }
     consoleIdx = (consoleIdx + delta + CONSOLES.length) % CONSOLES.length;
     renderHandheldScreen();
@@ -809,10 +928,10 @@
     const ov = document.getElementById("hh-vol-overlay");
     if (!ov) return;
     const pct = Math.round((volStep / 9) * 100);
+    const iconCol = getResolvedTheme() === "light" ? "#241d2e" : "#f6f1e6";
     ov.innerHTML =
-      '<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;min-width:30px;">' + (volStep === 0 ? "MUTE" : "VOL") + '</span>' +
-      '<div class="hh-vol-track"><div class="hh-vol-fill" style="width:' + pct + '%"></div></div>' +
-      '<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;min-width:26px;text-align:right;">' + pct + '%</span>';
+      barSpeakerSvg(volStep, iconCol) +
+      '<div class="hh-vol-track"><div class="hh-vol-fill" style="width:' + pct + '%"></div></div>';
     ov.hidden = false;
     if (volTimer) clearTimeout(volTimer);
     volTimer = setTimeout(() => { ov.hidden = true; }, 1900);
@@ -1004,7 +1123,7 @@
       "assets/screens/dark_list.png", "assets/screens/light_list.png",
       "assets/screens/dark_collection.png", "assets/screens/light_collection.png",
       "assets/screens/dark_pickles.png", "assets/screens/light_pickles.png",
-      "assets/screens/wizard.png", "assets/screens/gameplay_bg.png",
+      "assets/screens/wizard.png", "assets/screens/dark_wizard.png", "assets/screens/gameplay_bg.png",
       "assets/hud/dark/volume_6.png", "assets/hud/light/volume_6.png"
     ];
     const run = () => {
@@ -1066,12 +1185,43 @@
 
     const prevBtn = document.getElementById("btn-prev-console");
     const nextBtn = document.getElementById("btn-next-console");
+    const upBtn = document.getElementById("btn-dpad-up");
+    const downBtn = document.getElementById("btn-dpad-down");
     const vuBtn = document.getElementById("btn-vol-up");
     const vdBtn = document.getElementById("btn-vol-down");
+    const aBtn = document.getElementById("btn-a");
+    const bBtn = document.getElementById("btn-b");
+    const xBtn = document.getElementById("btn-x");
+    const yBtn = document.getElementById("btn-y");
+    const mBtn = document.getElementById("btn-menu");
+
     if (prevBtn) prevBtn.addEventListener("click", () => stepConsole(-1));
     if (nextBtn) nextBtn.addEventListener("click", () => stepConsole(1));
+    if (upBtn) upBtn.addEventListener("click", () => triggerVolume(1));
+    if (downBtn) downBtn.addEventListener("click", () => triggerVolume(-1));
     if (vuBtn) vuBtn.addEventListener("click", () => triggerVolume(1));
     if (vdBtn) vdBtn.addEventListener("click", () => triggerVolume(-1));
+    if (aBtn) aBtn.addEventListener("click", () => {
+      const flow = { main: "carousel", carousel: "list", list: "hud", collection: "hud", pickles: "hud", wizard: "main", screensaver: "main", hud: "pickles" };
+      setScreen(flow[currentScreen] || "carousel");
+    });
+    if (bBtn) bBtn.addEventListener("click", () => {
+      const back = { hud: "list", pickles: "hud", list: "carousel", carousel: "main", collection: "main", wizard: "main", screensaver: "main", main: "carousel" };
+      setScreen(back[currentScreen] || "main");
+    });
+    if (xBtn) xBtn.addEventListener("click", () => {
+      if (currentScreen === "hud") {
+        stepConsole(1);
+      } else {
+        setScreen(currentScreen === "collection" ? "wizard" : "collection");
+      }
+    });
+    if (yBtn) yBtn.addEventListener("click", () => {
+      setScreen(currentScreen === "screensaver" ? "carousel" : "screensaver");
+    });
+    if (mBtn) mBtn.addEventListener("click", () => {
+      setScreen(currentScreen === "hud" ? "pickles" : "main");
+    });
 
     const screen = document.getElementById("hh-screen");
     if (screen) {

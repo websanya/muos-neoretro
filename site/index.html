@@ -221,28 +221,49 @@ python3 tools/build-release.py</code></pre>
               </div>
             </div>
 
-            <!-- Simulated Anbernic RG 40XX H Bezel with Glowing RGB Stick Rings -->
-            <div class="handheld-shell" id="handheld-shell" data-accent="primary">
-              <div class="hh-side hh-left">
-                <div class="hh-dpad" aria-label="D-Pad navigation">
-                  <button type="button" class="hh-dpad-btn dpad-left" id="btn-prev-console" title="Previous console (←)" aria-label="Previous">&#9664;</button>
-                  <button type="button" class="hh-dpad-btn dpad-right" id="btn-next-console" title="Next console (→)" aria-label="Next">&#9654;</button>
+            <!-- Simulated Anbernic RG 40XX H Chassis with Top Vol Rocker, Cross D-Pad, ABXY & Glowing RGB Stick Rings -->
+            <div class="handheld-wrap">
+              <div class="hh-top-rail" aria-label="Top hardware buttons">
+                <span class="hh-shoulder hh-l" aria-hidden="true">L1 / L2</span>
+                <div class="hh-vol-rocker" role="group" aria-label="Volume rocker">
+                  <button type="button" class="hh-vol-key" id="btn-vol-down" title="Volume / HUD Down">Vol−</button>
+                  <button type="button" class="hh-vol-key" id="btn-vol-up" title="Volume / HUD Up">Vol+</button>
                 </div>
-                <div class="hh-stick" aria-hidden="true"><span class="hh-stick-cap"></span></div>
+                <span class="hh-shoulder hh-r" aria-hidden="true">R1 / R2</span>
               </div>
 
-              <div class="hh-screen-frame">
-                <div class="hh-screen" id="hh-screen" tabindex="0" aria-live="polite"></div>
-                <!-- Compact Menu Volume Bar ([bar], hidden until Vol+/Vol- pressed on menus) -->
-                <div class="hh-vol-overlay" id="hh-vol-overlay" hidden></div>
-              </div>
-
-              <div class="hh-side hh-right">
-                <div class="hh-abxy" aria-label="Volume and HUD step controls">
-                  <button type="button" class="hh-btn-round" id="btn-vol-up" title="Step Up">Vol+</button>
-                  <button type="button" class="hh-btn-round" id="btn-vol-down" title="Step Down">Vol−</button>
+              <div class="handheld-shell" id="handheld-shell" data-accent="primary">
+                <div class="hh-side hh-left">
+                  <div class="hh-dpad-well" role="group" aria-label="D-Pad navigation">
+                    <button type="button" class="hh-dpad-arm dpad-up" id="btn-dpad-up" title="Up (↑)" aria-label="Up"></button>
+                    <button type="button" class="hh-dpad-arm dpad-down" id="btn-dpad-down" title="Down (↓)" aria-label="Down"></button>
+                    <button type="button" class="hh-dpad-arm dpad-left" id="btn-prev-console" title="Left (←)" aria-label="Left"></button>
+                    <button type="button" class="hh-dpad-arm dpad-right" id="btn-next-console" title="Right (→)" aria-label="Right"></button>
+                    <span class="hh-dpad-center" aria-hidden="true"></span>
+                  </div>
+                  <div class="hh-stick" aria-hidden="true"><span class="hh-stick-cap"></span></div>
+                  <button type="button" class="hh-menu-btn" id="btn-menu" title="Menu (Main Menu / Pickles Pause)" aria-label="Menu">M</button>
                 </div>
-                <div class="hh-stick" aria-hidden="true"><span class="hh-stick-cap"></span></div>
+
+                <div class="hh-screen-frame">
+                  <div class="hh-screen" id="hh-screen" tabindex="0" aria-live="polite"></div>
+                  <!-- Compact Menu Volume Bar ([bar], 320x40 proportional, hidden until Vol+/Vol- pressed) -->
+                  <div class="hh-vol-overlay" id="hh-vol-overlay" hidden></div>
+                </div>
+
+                <div class="hh-side hh-right">
+                  <div class="hh-abxy-diamond" role="group" aria-label="ABXY buttons">
+                    <button type="button" class="hh-face-btn face-x" id="btn-x" title="X: Options / Cycle HUD">X</button>
+                    <button type="button" class="hh-face-btn face-y" id="btn-y" title="Y: Screensaver">Y</button>
+                    <button type="button" class="hh-face-btn face-a" id="btn-a" title="A: Open / Advance">A</button>
+                    <button type="button" class="hh-face-btn face-b" id="btn-b" title="B: Back">B</button>
+                  </div>
+                  <div class="hh-stick" aria-hidden="true"><span class="hh-stick-cap"></span></div>
+                  <div class="hh-sel-sta" aria-hidden="true">
+                    <span class="hh-pill-mini"></span>
+                    <span class="hh-pill-mini"></span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -257,7 +278,7 @@ python3 tools/build-release.py</code></pre>
             </div>
 
             <div class="demo-bar-actions">
-              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">Use ← / → or side buttons in Carousel mode. Press Vol+/Vol− to test the compact menu bar or step through real opaque 0..9 in-game HUD PNGs.</span>
+              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">Use the D-Pad, A/B/X/Y, Menu (M), and top Vol−/Vol+ rocker just like on the RG 40XX H. In Carousel, alternate accents update the stick LEDs, footer (A), and compact bar while baked pedestals keep primary Rose/Terracotta.</span>
             </div>
           </div>
         </aside>
