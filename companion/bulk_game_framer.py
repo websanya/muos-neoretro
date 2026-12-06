@@ -143,7 +143,7 @@ def main() -> None:
         if CAT_ROOT.is_dir():
             for d in sorted(CAT_ROOT.iterdir()):
                 if d.is_dir() and d.name not in ("Folder", "Collection", "Application", "Archive") and (d / "box").is_dir():
-                    cnt = sum(1 for p in (d / "box").glob("*.png") if not has_nrv_tag(p))
+                    cnt = sum(1 for p in (d / "box").glob("*.png") if not p.name.startswith(".") and not has_nrv_tag(p))
                     if cnt > 0:
                         print(f"{d.name}|{cnt}")
         return
@@ -163,7 +163,7 @@ def main() -> None:
     except Exception:
         pass
 
-    raws = [p for p in sorted(box_dir.glob("*.png")) if not has_nrv_tag(p)]
+    raws = [p for p in sorted(box_dir.glob("*.png")) if not p.name.startswith(".") and not has_nrv_tag(p)]
     print(f"Framing {len(raws)} covers in {args.system} ({res})...", flush=True)
     bk_dir = BACKUP_ROOT / args.system
     bk_dir.mkdir(parents=True, exist_ok=True)

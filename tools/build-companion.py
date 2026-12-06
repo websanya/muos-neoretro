@@ -23,7 +23,7 @@ import stat
 import sys
 import zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 TOOLS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TOOLS_DIR.parent
@@ -33,6 +33,7 @@ from layout_spec import ALL_RESOLUTIONS, SPECS
 
 COMP_SRC = REPO_ROOT / "companion"
 DEVICES_SRC = REPO_ROOT / "assets/devices"
+CONSOLES_SRC = REPO_ROOT / "assets/consoles"
 FONTS_SRC = REPO_ROOT / "fonts"
 
 
@@ -83,6 +84,7 @@ if [ "$TARGET_MODE" = "light" ]; then
     SRC_LEGACY="box_daylight"
     ALT_BOX="box_dark"
     ALT_LEGACY="box_midnight"
+    SRC_GRID="grid_light"
 else
     TARGET_THEME="$DARK_NAME"
     TARGET_ALT="${DARK_ALT:-Dark}"
@@ -90,6 +92,7 @@ else
     SRC_LEGACY="box_midnight"
     ALT_BOX="box_light"
     ALT_LEGACY="box_daylight"
+    SRC_GRID="grid_dark"
 fi
 
 # Preserve chosen accent variant (e.g. Dark_Cyan / Light_Jade) inside theme active.txt
@@ -128,8 +131,23 @@ if [ "$CUR_THEME" != "$TARGET_THEME" ] || [ "$LAST_CAT" != "$TARGET_MODE" ]; the
         # Non-destructive overlay preserves any freshly scraped raw covers not yet mirrored
         cp -rf "$SRC_DIR/." "$SYS_D/box/" 2>/dev/null || true
     done
+    # Also sync Direction A v3 carousel grid art (grid_dark / grid_light -> grid)
+    for SYS_D in "$CAT_ROOT"/*; do
+        [ -d "$SYS_D/$SRC_GRID" ] || continue
+        mkdir -p "$SYS_D/grid" 2>/dev/null || true
+        cp -rf "$SYS_D/$SRC_GRID/." "$SYS_D/grid/" 2>/dev/null || true
+    done
     printf "%s" "$TARGET_MODE" > "$CAT_STAMP" 2>/dev/null || true
 fi
+
+# Keep muxplore wallpaper aligned with active EXPLORE_MODE (list / hybrid / carousel)
+case "${EXPLORE_MODE:-list}" in
+    hybrid|carousel) _NR_WALL="muxplore_carousel.png" ;;
+    *)               _NR_WALL="muxplore_list.png" ;;
+esac
+for _RES_D in "$THEME_DIR/$TARGET_THEME"/*; do
+    [ -f "$_RES_D/image/wall/$_NR_WALL" ] && cp "$_RES_D/image/wall/$_NR_WALL" "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
+done
 
 # Night Stealth & Day/Night Persistent RGB
 # Only runs on devices with RGB LEDs; respects user Off (mode=0) and External RGB modes!
@@ -278,6 +296,7 @@ NIGHT_RGB_MODE="${NIGHT_RGB_MODE:-stealth}"
 WARMTH_SYNC="${WARMTH_SYNC:-0}"
 DARK_ALT="${DARK_ALT:-Dark}"
 LIGHT_ALT="${LIGHT_ALT:-Light}"
+EXPLORE_MODE="${EXPLORE_MODE:-list}"
 
 HAS_BOTH_THEMES=0
 if [ -d "/run/muos/storage/theme/NeoRetro Dark" ] && [ -d "/run/muos/storage/theme/NeoRetro Light" ]; then
@@ -351,12 +370,19 @@ case "$MODE_PICK" in
             fi
         fi
 
-        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/5 Visual Polish & Templates" "Apply instant boxart transitions (13) / clean History, and stage Scrappy XML + Artie masks?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/6 Visual Polish & Templates" "Apply instant boxart transitions (13) / clean History, and stage Scrappy XML + Artie masks?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
         case "$EXTRA_PICK" in
             "Both (Polish + Templates)") DO_VISUAL=1; DO_SCRAPPY=1 ;;
             "Visual Polish Only")        DO_VISUAL=1; DO_SCRAPPY=0 ;;
             "Scraper Templates Only")    DO_VISUAL=0; DO_SCRAPPY=1 ;;
             *)                           DO_VISUAL=0; DO_SCRAPPY=0 ;;
+        esac
+
+        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/6 Explore View Mode" "Choose how Explore displays consoles & games (changeable anytime via Explore View Mode task):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)" "List (Classic Dual-Pane)") || EXP_PICK="List (Classic Dual-Pane)"
+        case "$EXP_PICK" in
+            "Hybrid (Consoles Carousel + Games List)") EXPLORE_MODE="hybrid" ;;
+            "Full Carousel (Consoles + Games)")        EXPLORE_MODE="carousel" ;;
+            *)                                         EXPLORE_MODE="list" ;;
         esac
         ;;
 esac
@@ -377,6 +403,7 @@ THEME_DARK="NeoRetro Dark"
 THEME_LIGHT="NeoRetro Light"
 DARK_ALT="$DARK_ALT"
 LIGHT_ALT="$LIGHT_ALT"
+EXPLORE_MODE="$EXPLORE_MODE"
 EOF
 
 UI_FILE="/opt/muos/config/settings/advanced/user_init"
@@ -407,6 +434,13 @@ fi
 if [ "$DO_FOLDERS" -eq 1 ]; then
     TASK_STATUS "Matching console Folder art to your ROM folders..."
     python3 "$COMP_DIR/smart_folder_matcher.py"
+fi
+
+if [ "$EXPLORE_MODE" != "list" ] || [ -f "$BK_DIR/gridmodecontent.orig" ]; then
+    TASK_STATUS "Applying Explore View Mode ($EXPLORE_MODE)..."
+    python3 -u "$COMP_DIR/carousel_grid_builder.py" --mode "$EXPLORE_MODE" | while IFS= read -r LINE; do
+        [ -n "$LINE" ] && TASK_STATUS "$LINE"
+    done
 fi
 
 if [ "$DO_PERSONALIZE" -eq 1 ]; then
@@ -632,6 +666,65 @@ TASK_COMPLETE "Finished framing $SYS_NAME!"
 exit 0
 '''
 
+TASK_EXPLORE_MODE_SH = r'''#!/bin/sh
+# HELP: Switch Explore View Mode (List / Hybrid Console Carousel / Full Carousel)
+# ICON: custom
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 1
+# PROTOCOL_VERSION: 1
+
+. /opt/muos/script/var/config.sh 2>/dev/null || true
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+CFG="$COMP_DIR/config.env"
+
+TASK_BEGIN "neoretro_explore_mode" "NeoRetro Explore View Mode"
+
+if ! command -v python3 >/dev/null 2>&1 || ! command -v magick >/dev/null 2>&1; then
+    TASK_ERROR "missing_deps" "python3 or ImageMagick (magick) not found."
+    TASK_COMPLETE "Aborted."
+    exit 1
+fi
+
+PICK=$(TASK_PROMPT "nrv_expm" "choice" "Explore View Mode" "Choose how Explore displays consoles and games:" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)|Cancel" "Hybrid (Consoles Carousel + Games List)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+
+case "$PICK" in
+    "List (Classic Dual-Pane)")
+        TARGET="list"
+        ;;
+    "Hybrid (Consoles Carousel + Games List)")
+        TARGET="hybrid"
+        ;;
+    "Full Carousel (Consoles + Games)")
+        TARGET="carousel"
+        ;;
+    *)
+        TASK_COMPLETE "Cancelled"
+        exit 0
+        ;;
+esac
+
+if [ -f "$CFG" ]; then
+    if grep -q '^EXPLORE_MODE=' "$CFG" 2>/dev/null; then
+        sed "s/^EXPLORE_MODE=.*/EXPLORE_MODE=\"$TARGET\"/" "$CFG" > "$CFG.tmp" && mv "$CFG.tmp" "$CFG"
+    else
+        printf 'EXPLORE_MODE="%s"\n' "$TARGET" >> "$CFG"
+    fi
+else
+    [ -f "$COMP_DIR/config.env.default" ] && cp "$COMP_DIR/config.env.default" "$CFG"
+    printf 'EXPLORE_MODE="%s"\n' "$TARGET" >> "$CFG"
+fi
+
+TASK_STATUS "Applying Explore mode: $TARGET..."
+python3 -u "$COMP_DIR/carousel_grid_builder.py" --mode "$TARGET" | while IFS= read -r LINE; do
+    [ -n "$LINE" ] && TASK_STATUS "$LINE"
+done
+sync
+TASK_COMPLETE "Explore View Mode set to $TARGET!"
+exit 0
+'''
+
 TASK_UNINSTALL_SH = r'''#!/bin/sh
 # HELP: Uninstall NeoRetro Companion & Restore All Backups Cleanly
 # ICON: backup
@@ -699,11 +792,22 @@ if [ -d "$BK_DIR/game-box" ]; then
     done
 fi
 
-for K in boxarttransition savescreenshot; do
+for K in boxarttransition savescreenshot gridmodecontent; do
     if [ -f "$BK_DIR/$K.orig" ]; then
         VAL=$(cat "$BK_DIR/$K.orig")
         SET_VAR "config" "visual/$K" "$VAL" 2>/dev/null || cp "$BK_DIR/$K.orig" "/opt/muos/config/visual/$K" 2>/dev/null || true
     fi
+done
+if [ -f "$BK_DIR/nogrid_manifest.txt" ]; then
+    while IFS= read -r NG; do
+        [ -f "$NG" ] && rm -f "$NG" 2>/dev/null || true
+    done < "$BK_DIR/nogrid_manifest.txt"
+    rm -f "$BK_DIR/nogrid_manifest.txt"
+fi
+for TN in "NeoRetro Dark" "NeoRetro Light" "active"; do
+    for RD in "/run/muos/storage/theme/$TN"/*; do
+        [ -f "$RD/image/wall/muxplore_list.png" ] && cp "$RD/image/wall/muxplore_list.png" "$RD/image/wall/muxplore.png" 2>/dev/null || true
+    done
 done
 if [ -f "$BK_DIR/user_init.orig" ]; then
     VAL=$(cat "$BK_DIR/user_init.orig")
@@ -773,6 +877,97 @@ def write_scrappy_and_artie_assets(stage_comp: Path) -> None:
             (sdir / f"NeoRetro-{rname}-{mode.title()}.xml").write_text(xml, encoding="utf-8")
 
 
+def write_carousel_assets(stage_comp: Path) -> None:
+    """Generate Direction A v3 Vitrine Pedestal templates + metrics for all 5 resolutions & 33 console PNGs."""
+    # 1. Quantized/resized 33 isometric console renders (max 280x280 -> crisp even on 1280x720, ~1.8 MB total)
+    c_out = stage_comp / "consoles"
+    c_out.mkdir(parents=True, exist_ok=True)
+    for png in sorted(CONSOLES_SRC.glob("console_*.png")):
+        aid = png.stem.replace("console_", "", 1)
+        im = Image.open(png).convert("RGBA")
+        im.thumbnail((280, 280), Image.Resampling.LANCZOS)
+        im.save(c_out / f"{aid}.png", optimize=True)
+
+    # 2. Direction A v3 Vitrine Pedestals (Dark = layered glow, Light = pure sunlit #FFFDF7 + 2px crisp shadow)
+    for rname in ALL_RESOLUTIONS:
+        spec = SPECS[rname]
+        cm = spec.carousel_metrics()
+        cw, ch = cm["cell_w"], cm["cell_h"]
+        m = cm["ped_margin"]
+        rad = cm["ped_r"]
+        sc = spec.scale_min
+        x0, y0, x1, y1 = m, m, cw - m - 1, ch - m - 1
+        pw, ph = x1 - x0 + 1, y1 - y0 + 1
+
+        rdir = stage_comp / "carousel" / rname
+        rdir.mkdir(parents=True, exist_ok=True)
+        (rdir / "metrics.json").write_text(json.dumps(cm, indent=2) + "\n", encoding="utf-8")
+
+        for mode in ("dark", "light"):
+            is_light = (mode == "light")
+            accent = (166, 61, 54) if is_light else (226, 121, 150)
+            canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+
+            # Shadow
+            sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+            if is_light:
+                ox, oy = max(2, round(2 * sc)), max(3, round(3 * sc))
+                ImageDraw.Draw(sh).rounded_rectangle([x0 + ox, y0 + oy, x1 + ox, y1 + oy], radius=rad, fill=(39, 32, 56, 34))
+                canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(2.0, 2.5 * sc))))
+            else:
+                ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + max(3, round(4 * sc)), x1, y1 + max(4, round(5 * sc))], radius=rad, fill=(0, 0, 0, 145))
+                canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(3.5, 4.5 * sc))))
+
+            # Opaque card interior
+            card_fill = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+            cfd = ImageDraw.Draw(card_fill)
+            if is_light:
+                for y in range(ph):
+                    t = max(0.0, (y / max(1, ph - 1) - 0.72) / 0.28)
+                    c = (
+                        int(255 * (1 - t) + 250 * t),
+                        int(253 * (1 - t) + 244 * t),
+                        int(247 * (1 - t) + 232 * t),
+                    )
+                    cfd.line([(0, y), (pw, y)], fill=(*c, 255))
+            else:
+                c1, c2 = (33, 27, 56), (24, 19, 43)
+                for y in range(ph):
+                    t = y / max(1, ph - 1)
+                    c = tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
+                    cfd.line([(0, y), (pw, y)], fill=(*c, 255))
+                ig = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+                ImageDraw.Draw(ig).ellipse([round(pw * 0.08), round(ph * 0.16), round(pw * 0.92), round(ph * 0.88)], fill=(*accent, 48))
+                card_fill = Image.alpha_composite(card_fill, ig.filter(ImageFilter.GaussianBlur(max(16, round(28 * sc)))))
+
+            mask = Image.new("L", (pw, ph), 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw - 1, ph - 1], radius=rad, fill=255)
+            rounded = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+            rounded.paste(card_fill, (0, 0), mask)
+            canvas.alpha_composite(rounded, (x0, y0))
+
+            # Crisp 3-layer rim + inner corner brackets
+            ov = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+            d = ImageDraw.Draw(ov)
+            bw = max(2, round(2 * sc))
+            d.rounded_rectangle([x0, y0, x1, y1], radius=rad, outline=(*accent, 255), width=bw)
+            hi_c = (255, 255, 255, 240) if is_light else (75, 65, 120, 175)
+            d.rounded_rectangle([x0 + bw, y0 + bw, x1 - bw, y1 - bw], radius=max(4, rad - bw), outline=hi_c, width=1)
+            bm = max(10, round(11 * sc))
+            bl = max(10, round(11 * sc))
+            bc = (*accent, 185 if is_light else 175)
+            for (px, py, dx, dy) in [
+                (x0 + bm, y0 + bm, bl, bl),
+                (x1 - bm, y0 + bm, -bl, bl),
+                (x0 + bm, y1 - bm, bl, -bl),
+                (x1 - bm, y1 - bm, -bl, -bl),
+            ]:
+                d.line([(px, py), (px + dx, py)], fill=bc, width=bw)
+                d.line([(px, py), (px, py + dy)], fill=bc, width=bw)
+            canvas = Image.alpha_composite(canvas, ov)
+            canvas.save(rdir / f"pedestal_{mode}.png", optimize=True)
+
+
 def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_dir: Path) -> Path:
     stage = REPO_ROOT / "build/companion-stage"
     if stage.exists():
@@ -787,6 +982,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     # 1. Task Toolkit scripts (executable)
     tasks = {
         "NeoRetro - Setup & Personalize.sh": TASK_SETUP_SH,
+        "NeoRetro - Explore View Mode.sh": TASK_EXPLORE_MODE_SH,
         "NeoRetro - Customize Collection.sh": TASK_CUSTOMIZE_COLL_SH,
         "NeoRetro - Toggle Dark & Light.sh": TASK_TOGGLE_DN_SH,
         "NeoRetro - Frame System Boxart.sh": TASK_FRAME_GAMES_SH,
@@ -811,6 +1007,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     shutil.copy2(COMP_SRC / "device_personalizer.py", comp_dir / "device_personalizer.py")
     shutil.copy2(COMP_SRC / "smart_folder_matcher.py", comp_dir / "smart_folder_matcher.py")
     shutil.copy2(COMP_SRC / "bulk_game_framer.py", comp_dir / "bulk_game_framer.py")
+    shutil.copy2(COMP_SRC / "carousel_grid_builder.py", comp_dir / "carousel_grid_builder.py")
     for pyf in comp_dir.glob("*.py"):
         pyf.chmod(0o755)
 
@@ -829,8 +1026,9 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     shutil.copytree(templates_dir, comp_dir / "templates")
     shutil.copytree(folder_cards_dir, comp_dir / "folder-cards")
 
-    # 7. Scrappy XML templates & Artie frame masks
+    # 7. Scrappy XML templates, Artie frame masks & Direction A v3 Carousel pedestals/consoles
     write_scrappy_and_artie_assets(comp_dir)
+    write_carousel_assets(comp_dir)
 
     # 8. Default disabled config.env.default (never overwrites an existing user config.env on upgrades!)
     (comp_dir / "config.env.default").write_text(
@@ -838,7 +1036,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         "STEALTH_START=23\nSTEALTH_END=7\nNIGHT_RGB_MODE=\"stealth\"\n"
         "STEALTH_BRI=18\nDARK_BRI=45\nLIGHT_BRI=95\nWARMTH_SYNC=0\n"
         "THEME_DARK=\"NeoRetro Dark\"\nTHEME_LIGHT=\"NeoRetro Light\"\n"
-        "DARK_ALT=\"Dark\"\nLIGHT_ALT=\"Light\"\n",
+        "DARK_ALT=\"Dark\"\nLIGHT_ALT=\"Light\"\nEXPLORE_MODE=\"list\"\n",
         encoding="utf-8",
     )
 

@@ -179,6 +179,80 @@ class ResolutionSpec:
     def scale_min(self) -> float:
         return min(self.scale_x, self.scale_y)
 
+    # ---- Compact [bar] (Volume/Brightness overlay in Frontend menus) ----
+    @property
+    def bar_w(self) -> int:
+        return round(320 * self.scale_min / 2) * 2
+
+    @property
+    def bar_h(self) -> int:
+        return max(38, round(40 * self.scale_min / 2) * 2)
+
+    @property
+    def bar_prog_w(self) -> int:
+        return round(self.bar_w * 0.74 / 2) * 2
+
+    @property
+    def bar_prog_h(self) -> int:
+        return max(10, round(12 * self.scale_min / 2) * 2)
+
+    @property
+    def bar_y_pos(self) -> int:
+        return self.hdr_h + max(8, round(10 * self.scale_min))
+
+    # ---- Direction A v3 Horizontal Explore Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3) ----
+    def carousel_metrics(self) -> dict[str, Any]:
+        label_zone_h = max(62, round(74 * self.scale_y))
+        top_pad = max(6, round(8 * self.scale_y))
+        max_col_w = ((self.w - max(10, round(10 * self.scale_x))) // 3 // 2) * 2
+        avail_h = self.stage_h - label_zone_h - top_pad
+        raw_cell_h = min(round(286 * self.scale_y / 2) * 2, (avail_h // 2) * 2)
+        cell_h = min(raw_cell_h, (round(max_col_w * 1.48) // 2) * 2)
+        row_h = cell_h + 2
+        cap_col_w = (round(cell_h * 0.96) // 2) * 2
+        col_w = min(max_col_w, cap_col_w) if self.w / self.h > 1.55 else max_col_w
+        cell_w = col_w - max(2, round(2 * self.scale_min / 2) * 2)
+
+        loc_x = (self.w - 3 * col_w) // 2
+        loc_y = self.stage_y0 + top_pad + max(0, (avail_h - cell_h) // 2)
+
+        # Pedestal card sits inside focused cell with safe shadow margin
+        ped_margin = max(6, round(6 * self.scale_min))
+        ped_w = cell_w - 2 * ped_margin
+        ped_h = cell_h - 2 * ped_margin
+        ped_r = max(14, round(18 * self.scale_min))
+
+        # CURRENT_ITEM_LABEL centered cleanly below pedestal
+        lbl_w = min(self.w - 2 * self.margin, round(560 * self.scale_x))
+        lbl_h = max(36, round(42 * self.scale_y))
+        # Offset from bottom of screen (LV_ALIGN_BOTTOM_MID = 5, negative Y moves UP above footer)
+        lbl_y_center = loc_y + row_h + (self.y_ftr_div - (loc_y + row_h)) // 2
+        lbl_bottom_offset = -(self.h - (lbl_y_center + lbl_h // 2))
+
+        return {
+            "res": self.name,
+            "w": self.w,
+            "h": self.h,
+            "scale_min": round(self.scale_min, 4),
+            "col_count": 3,
+            "row_count": 1,
+            "col_w": col_w,
+            "row_h": row_h,
+            "cell_w": cell_w,
+            "cell_h": cell_h,
+            "loc_x": loc_x,
+            "loc_y": loc_y,
+            "ped_margin": ped_margin,
+            "ped_w": ped_w,
+            "ped_h": ped_h,
+            "ped_r": ped_r,
+            "lbl_w": lbl_w,
+            "lbl_h": lbl_h,
+            "lbl_offset_y": lbl_bottom_offset,
+            "accent_rule_y": loc_y + row_h + max(10, round(14 * self.scale_y)),
+            "accent_rule_w": max(32, round(36 * self.scale_min)),
+        }
+
     # ---- Right Vitrine Card Internal Geometry (Unified Variant B for Games & Collections!) ----
     def card_metrics(self) -> dict[str, Any]:
         rx0, ry0, rx1, ry1 = self.right_box
@@ -253,6 +327,7 @@ class ResolutionSpec:
                 "left_box": list(self.left_box),
                 "right_box": list(self.right_box),
                 "card_metrics": self.card_metrics(),
+                "carousel_metrics": self.carousel_metrics(),
             }
         )
         return d

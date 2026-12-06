@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeoRetro for muOS | Dark &amp; Light theme pair for 5 native resolutions</title>
+  <meta name="description" content="Paired Dark &amp; Light muOS 2606.0 Andromeda+ theme across all 5 native resolutions, with Direction A Horizontal Explore Carousel, opaque Pickles/RA HUD overlays, and optional Companion Pack.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
+
+  <link rel="canonical" href="https://websanya.github.io/muos-neoretro/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://websanya.github.io/muos-neoretro/">
+  <meta property="og:title" content="NeoRetro for muOS | Dark &amp; Light theme pair for 5 native resolutions">
+  <meta property="og:description" content="Paired Dark &amp; Light muOS 2606.0 Andromeda+ theme across all 5 native resolutions, with Horizontal Explore Carousel, opaque HUD overlays, and optional Companion Pack.">
+  <meta property="og:image" content="https://websanya.github.io/muos-neoretro/og-image.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NeoRetro for muOS | Dark &amp; Light theme pair for 5 native resolutions">
+  <meta name="twitter:description" content="Paired Dark &amp; Light muOS 2606.0 Andromeda+ theme across all 5 native resolutions, with Horizontal Explore Carousel and optional Companion Pack.">
+  <meta name="twitter:image" content="https://websanya.github.io/muos-neoretro/og-image.png">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='24' rx='4' fill='%23141122'/%3E%3Crect x='4' y='6' width='24' height='20' rx='2' fill='%23201b36'/%3E%3Crect x='7' y='9' width='18' height='10' rx='1' fill='%23141122'/%3E%3Crect x='9' y='11' width='6' height='6' fill='%23e27996'/%3E%3Crect x='17' y='13' width='6' height='4' fill='%2356d4ca'/%3E%3Crect x='7' y='21' width='5' height='3' fill='%23f6f1e6'/%3E%3Crect x='20' y='21' width='2' height='3' fill='%23e27996'/%3E%3Crect x='23' y='21' width='2' height='3' fill='%23ebc25e'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var urlTheme = params.get("theme");
+        var storedTheme = localStorage.getItem("muos-neoretro-theme");
+        var pref = (urlTheme === "light" || urlTheme === "dark" || urlTheme === "system")
+          ? urlTheme
+          : (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system" ? storedTheme : "system");
+        var dark = pref === "dark" || (pref === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var resolved = dark ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", resolved);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+        var meta = document.getElementById("meta-theme-color");
+        if (meta) meta.setAttribute("content", dark ? "#141122" : "#f4ede0");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- 1. Top Ecosystem Strip -->
+  <div class="ecosystem-strip">
+    <div class="container ecosystem-inner">
+      <div class="ecosystem-left">
+        <span class="eco-kicker" data-i18n="ecosystemStrip.label">Companion telemetry</span>
+        <a class="eco-link" data-eco-link="observerUrl" href="https://websanya.github.io/muos-observer/" target="_blank" rel="noopener noreferrer">
+          <span data-i18n="ecosystemStrip.linkText">muos-observer for muOS</span>
+          <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M5 11L11 5M6 5h5v5"/>
+          </svg>
+        </a>
+      </div>
+      <div class="ecosystem-badges" aria-label="Project metadata">
+        <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">v1.1.0</span>
+        <span class="mono-pill" data-i18n="ecosystemStrip.licenseBadge">MIT / GPL-3.0</span>
+        <span class="mono-pill pill-jade" data-i18n="ecosystemStrip.resBadge">5 native resolutions</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="NeoRetro home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="1" y="3" width="26" height="22" rx="3" fill="var(--hdr-bg)" stroke="var(--border)" stroke-width="2"/>
+            <rect x="4" y="6" width="20" height="11" rx="1" fill="var(--panel)"/>
+            <rect x="6" y="8" width="6" height="7" fill="var(--accent)"/>
+            <rect x="14" y="10" width="8" height="2" fill="var(--accent-2)"/>
+            <rect x="14" y="13" width="5" height="2" fill="var(--jade)"/>
+            <rect x="5" y="19" width="5" height="3" fill="var(--hdr-ink)"/>
+            <rect x="18" y="19" width="2" height="3" fill="var(--accent)"/>
+            <rect x="21" y="19" width="2" height="3" fill="var(--gold)"/>
+          </svg>
+        </span>
+        <span class="brand-name">NeoRetro</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#live-demo" data-i18n="nav.links.demo">Live Demo</a>
+        <a href="#explore-modes" data-i18n="nav.links.explore">Explore Modes</a>
+        <a href="#companion" data-i18n="nav.links.companion">Companion</a>
+        <a href="#install" data-i18n="nav.links.install">Install</a>
+      </nav>
+
+      <div class="header-controls">
+        <div class="segmented" role="group" aria-label="Language">
+          <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true" data-i18n="nav.langOptions.en">EN</button>
+          <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false" data-i18n="nav.langOptions.ru">RU</button>
+        </div>
+
+        <div class="segmented theme-switch" role="group" aria-label="Theme">
+          <button type="button" class="seg-btn" data-theme-btn="system" aria-pressed="true" title="System">
+            <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="8" rx="1"/>
+              <path d="M5 13h6M8 11v2"/>
+            </svg>
+            <span class="seg-label" data-i18n="nav.themeOptions.system">System</span>
+          </button>
+          <button type="button" class="seg-btn" data-theme-btn="light" aria-pressed="false" title="Light">
+            <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+              <circle cx="8" cy="8" r="3"/>
+              <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/>
+            </svg>
+            <span class="seg-label" data-i18n="nav.themeOptions.light">Light</span>
+          </button>
+          <button type="button" class="seg-btn" data-theme-btn="dark" aria-pressed="false" title="Dark">
+            <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+              <path d="M12.8 10.2A5.5 5.5 0 0 1 5.8 3.2a5.5 5.5 0 1 0 7 7Z"/>
+            </svg>
+            <span class="seg-label" data-i18n="nav.themeOptions.dark">Dark</span>
+          </button>
+        </div>
+
+        <a class="btn btn-icon" data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <svg class="icon-16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0.5a7.5 7.5 0 0 0-2.37 14.62c.38.07.52-.16.52-.36v-1.27c-2.1.46-2.54-1.01-2.54-1.01-.34-.87-.84-1.1-.84-1.1-.69-.47.05-.46.05-.46.76.05 1.16.78 1.16.78.68 1.16 1.78.83 2.21.63.07-.49.27-.83.49-1.02-1.68-.19-3.44-.84-3.44-3.73 0-.82.3-1.5.78-2.03-.08-.19-.34-.96.07-2 0 0 .64-.2 2.09.78a7.2 7.2 0 0 1 3.8 0c1.45-.98 2.09-.78 2.09-.78.41 1.04.15 1.81.07 2 .49.53.78 1.21.78 2.03 0 2.9-1.76 3.54-3.45 3.73.28.24.52.71.52 1.43v2.12c0 .2.14.44.52.36A7.5 7.5 0 0 0 8 0.5Z"/>
+          </svg>
+          <span class="gh-label" data-i18n="nav.githubLabel">GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- 3. Hero + Interactive Handheld Live Demo -->
+    <section id="top" class="section hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="kicker-pill" data-i18n="hero.kicker">muOS 2606.0 Andromeda+, 5 native resolutions</p>
+          <h1 class="hero-title" data-i18n="hero.headline">Paired Dark &amp; Light themes engineered for every muOS screen.</h1>
+          <p class="hero-lead" data-i18n="hero.subhead">NeoRetro ships two standalone .muxthm themes built from one parametric integer layout engine across 640×480 to 1280×720, paired with opaque Pickles &amp; RetroArch HUD overlays, a 3-slot Horizontal Explore Carousel, and an optional zero-SSH Companion Pack.</p>
+
+          <ul class="fact-chips" aria-label="Key technical specs">
+            <li class="fact-chip" data-i18n="hero.facts.0">5 native resolutions</li>
+            <li class="fact-chip chip-jade" data-i18n="hero.facts.1">6 accents + stick RGB</li>
+            <li class="fact-chip" data-i18n="hero.facts.2">Opaque Pickles &amp; RA HUDs</li>
+          </ul>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaPrimary">Download v1.1.0</a>
+            <a href="#explore-modes" class="btn btn-secondary" data-i18n="hero.ctaSecondary">Explore View Modes</a>
+            <a class="text-link" data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="hero.ctaRepo">View on GitHub</span>
+              <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                <path d="M5 11L11 5M6 5h5v5"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="terminal-card">
+            <div class="terminal-header">
+              <span class="terminal-title" data-i18n="hero.buildLabel">Build all 5 resolutions and validate locally from source</span>
+              <button type="button" class="btn-copy" data-copy-key="buildCmd">
+                <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                  <rect x="5" y="5" width="9" height="9" rx="1"/>
+                  <path d="M3 11H2V2h9v1"/>
+                </svg>
+                <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
+              </button>
+            </div>
+            <pre class="terminal-code"><code id="code-buildCmd">git clone https://github.com/websanya/muos-neoretro.git && cd muos-neoretro && python3 tools/build-release.py</code></pre>
+            <p class="terminal-note" data-i18n="hero.buildNote">Outputs dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm, and dist/NeoRetro-Companion.muxzip verified with --strict-rgb.</p>
+          </div>
+        </div>
+
+        <!-- Interactive Handheld Live Demo -->
+        <aside id="live-demo" class="hw-card demo-card" aria-labelledby="demo-heading">
+          <div class="hw-bar">
+            <div class="hw-bar-left">
+              <span class="hw-led led-jade" aria-hidden="true"></span>
+              <span class="hw-bar-eyebrow" data-i18n="demo.eyebrow">Interactive live preview</span>
+            </div>
+            <span class="hw-bar-tag" id="demo-res-tag">640×480 • RG 40XX H</span>
+          </div>
+
+          <div class="hw-body">
+            <h2 id="demo-heading" class="widget-title" data-i18n="demo.title">Click through NeoRetro right in your browser</h2>
+            <p class="widget-subhead" data-i18n="demo.subhead">Switch screens, scroll the live Horizontal Carousel with arrows or buttons, test all 6 accents with matching stick RGB LEDs, and trigger the compact volume bar or opaque in-game HUD.</p>
+
+            <div class="playground-controls">
+              <div class="control-group">
+                <span class="control-label" data-i18n="demo.screenLabel">Screen</span>
+                <div class="segmented seg-wrap" role="group" aria-label="Screen view">
+                  <button type="button" class="seg-btn" data-demo-screen="carousel" aria-pressed="true" data-i18n="demo.screens.carousel">Carousel</button>
+                  <button type="button" class="seg-btn" data-demo-screen="main" aria-pressed="false" data-i18n="demo.screens.main">Main Menu</button>
+                  <button type="button" class="seg-btn" data-demo-screen="list" aria-pressed="false" data-i18n="demo.screens.list">Explore List</button>
+                  <button type="button" class="seg-btn" data-demo-screen="collection" aria-pressed="false" data-i18n="demo.screens.collection">Collections</button>
+                  <button type="button" class="seg-btn" data-demo-screen="pickles" aria-pressed="false" data-i18n="demo.screens.pickles">Pickles</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label" data-i18n="demo.accentLabel">Accent &amp; Stick RGB</span>
+                <div class="segmented seg-wrap" role="group" aria-label="Accent palette">
+                  <button type="button" class="seg-btn" data-demo-accent="primary" aria-pressed="true" data-i18n="demo.accents.primary">Rose / Terracotta</button>
+                  <button type="button" class="seg-btn" data-demo-accent="cool" aria-pressed="false" data-i18n="demo.accents.cool">Cyan / Jade</button>
+                  <button type="button" class="seg-btn" data-demo-accent="warm" aria-pressed="false" data-i18n="demo.accents.warm">Amber / Cobalt</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulated Anbernic RG 40XX H Bezel with Glowing RGB Stick Rings -->
+            <div class="handheld-shell" id="handheld-shell" data-accent="primary">
+              <div class="hh-side hh-left">
+                <div class="hh-dpad" aria-label="D-Pad navigation">
+                  <button type="button" class="hh-dpad-btn dpad-left" id="btn-prev-console" title="Previous console (←)" aria-label="Previous">&#9664;</button>
+                  <button type="button" class="hh-dpad-btn dpad-right" id="btn-next-console" title="Next console (→)" aria-label="Next">&#9654;</button>
+                </div>
+                <div class="hh-stick" aria-hidden="true"><span class="hh-stick-cap"></span></div>
+              </div>
+
+              <div class="hh-screen-frame">
+                <div class="hh-screen" id="hh-screen" tabindex="0" aria-live="polite"></div>
+                <!-- Overlay Volume Bar / In-Game HUD -->
+                <div class="hh-vol-overlay" id="hh-vol-overlay" hidden></div>
+              </div>
+
+              <div class="hh-side hh-right">
+                <div class="hh-abxy" aria-label="Action buttons">
+                  <button type="button" class="hh-btn-round" id="btn-vol-up" title="Volume Up">Vol+</button>
+                  <button type="button" class="hh-btn-round" id="btn-vol-down" title="Volume Down">Vol−</button>
+                </div>
+                <div class="hh-stick" aria-hidden="true"><span class="hh-stick-cap"></span></div>
+              </div>
+            </div>
+
+            <div class="demo-bar-actions">
+              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">Use ← / → buttons or keyboard arrows in Carousel mode, and Vol+/Vol− to preview the compact menu bar and opaque HUD.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. Explore View Modes Showcase (List / Hybrid / Full Carousel) -->
+    <section id="explore-modes" class="section band-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="exploreModes.eyebrow">New in v1.1.0</p>
+          <h2 class="section-title" data-i18n="exploreModes.title">Three Explore layouts, switchable right on the handheld</h2>
+          <p class="section-subhead" data-i18n="exploreModes.subhead">Run NeoRetro - Explore View Mode in Task Toolkit anytime to swap between classic dual-column lists, a console-only carousel with fast game lists, or full carousel browsing.</p>
+        </div>
+
+        <div class="stack-tabs" role="tablist" aria-label="Explore view modes">
+          <button type="button" class="stack-tab" role="tab" id="tab-hybrid" aria-selected="true" aria-controls="explore-panel" data-explore-tab="hybrid">
+            <span class="tab-audience" data-i18n="exploreModes.tabs.0.audience">Recommended</span>
+            <span class="tab-label" data-i18n="exploreModes.tabs.0.label">Hybrid Mode</span>
+          </button>
+          <button type="button" class="stack-tab" role="tab" id="tab-carousel" aria-selected="false" aria-controls="explore-panel" tabindex="-1" data-explore-tab="carousel">
+            <span class="tab-audience" data-i18n="exploreModes.tabs.1.audience">Visual browsing</span>
+            <span class="tab-label" data-i18n="exploreModes.tabs.1.label">Full Carousel</span>
+          </button>
+          <button type="button" class="stack-tab" role="tab" id="tab-list" aria-selected="false" aria-controls="explore-panel" tabindex="-1" data-explore-tab="list">
+            <span class="tab-audience" data-i18n="exploreModes.tabs.2.audience">Standalone default</span>
+            <span class="tab-label" data-i18n="exploreModes.tabs.2.label">Classic List</span>
+          </button>
+        </div>
+
+        <div class="hw-card stack-panel" id="explore-panel" role="tabpanel" aria-labelledby="tab-hybrid">
+          <div class="hw-bar">
+            <div class="hw-bar-left">
+              <span class="hw-led led-cobalt" aria-hidden="true"></span>
+              <span class="hw-bar-eyebrow" id="exp-audience">Recommended</span>
+            </div>
+            <span class="hw-bar-tag" id="exp-tag">gridmodecontent=1 + .nogrid</span>
+          </div>
+          <div class="hw-body explore-panel-grid">
+            <div class="stack-details">
+              <h3 class="card-title" id="exp-title">Consoles Carousel + Fast Games List</h3>
+              <p class="card-summary" id="exp-summary">Browse systems horizontally through a 3-slot Vitrine Pedestal carousel with release-year badges, then press A to drop into the fast dual-column game list via tracked .nogrid markers.</p>
+              <ul class="bullet-list" id="exp-bullets"></ul>
+            </div>
+            <div class="explore-shot-wrap">
+              <img id="exp-shot-img" src="assets/screens/dark_carousel.png" alt="NeoRetro Explore live capture on RG 40XX H" loading="lazy">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 5 Native Resolutions & Live Hardware Captures -->
+    <section id="resolutions" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="resolutions.eyebrow">Parametric layout engine</p>
+          <h2 class="section-title" data-i18n="resolutions.title">One integer layout spec across all 5 muOS resolutions</h2>
+          <p class="section-subhead" data-i18n="resolutions.subhead">Every resolution has its own mathematically verified margins, grid cell sizes, font scales, and overlay HUD dimensions — no stretched 4:3 fallbacks.</p>
+        </div>
+
+        <div class="table-frame">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="resolutions.cols.res">Resolution</th>
+                <th scope="col" data-i18n="resolutions.cols.aspect">Aspect</th>
+                <th scope="col" data-i18n="resolutions.cols.devices">Supported muOS Handhelds</th>
+                <th scope="col" data-i18n="resolutions.cols.geometry">Layout Geometry</th>
+              </tr>
+            </thead>
+            <tbody id="res-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="gallery-stack">
+          <figure class="hw-card gallery-card">
+            <div class="hw-bar">
+              <div class="hw-bar-left">
+                <span class="hw-led led-accent" aria-hidden="true"></span>
+                <span class="hw-bar-eyebrow" data-i18n="resolutions.gallery1Title">Live RG 40XX H Captures — v1.1.0 Carousel &amp; Compact Bar</span>
+              </div>
+              <span class="hw-bar-tag">640×480 LIVE</span>
+            </div>
+            <div class="hw-body">
+              <img src="assets/v1.1-carousel-and-bar-live.png" alt="NeoRetro v1.1.0 live RG 40XX H captures" loading="lazy">
+            </div>
+          </figure>
+
+          <figure class="hw-card gallery-card">
+            <div class="hw-bar">
+              <div class="hw-bar-left">
+                <span class="hw-led led-jade" aria-hidden="true"></span>
+                <span class="hw-bar-eyebrow" data-i18n="resolutions.gallery2Title">Live RG 40XX H Captures — Pickles Pause, HUD Overlays &amp; Companion Wizard</span>
+              </div>
+              <span class="hw-bar-tag">2606.0 ANDROMEDA</span>
+            </div>
+            <div class="hw-body">
+              <img src="assets/pickles-and-overlays-live.png" alt="Pickles Pause, HUD overlay and Companion wizard on RG 40XX H" loading="lazy">
+            </div>
+          </figure>
+
+          <figure class="hw-card gallery-card">
+            <div class="hw-bar">
+              <div class="hw-bar-left">
+                <span class="hw-led led-cobalt" aria-hidden="true"></span>
+                <span class="hw-bar-eyebrow" data-i18n="resolutions.gallery3Title">All 5 Native Resolution Layouts</span>
+              </div>
+              <span class="hw-bar-tag">640×480 → 1280×720</span>
+            </div>
+            <div class="hw-body">
+              <img src="assets/multi-res-gallery.png" alt="NeoRetro 5 native resolution layouts" loading="lazy">
+            </div>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Optional NeoRetro Companion Pack -->
+    <section id="companion" class="section band-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="companion.eyebrow">Optional NeoRetro-Companion.muxzip</p>
+          <h2 class="section-title" data-i18n="companion.title">Zero-SSH handheld personalization, live collages &amp; clean uninstall</h2>
+          <p class="section-subhead" data-i18n="companion.subhead">Built strictly with POSIX sh, muOS's built-in Python 3.11 stdlib, and ImageMagick. Choose Lite (art only, zero daemons), Full, or Custom per module.</p>
+        </div>
+
+        <div class="eng-grid" id="companion-grid"></div>
+      </div>
+    </section>
+
+    <!-- 7. Install Steps & FAQ -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="hw-card muxzip-card">
+          <div class="hw-bar">
+            <div class="hw-bar-left">
+              <span class="hw-led led-accent" aria-hidden="true"></span>
+              <span class="hw-bar-eyebrow">Archive Manager</span>
+            </div>
+            <span class="hw-bar-tag">Zero SSH</span>
+          </div>
+          <div class="hw-body muxzip-layout">
+            <div class="muxzip-steps-col">
+              <h2 class="widget-title" data-i18n="install.title">Install on any muOS Andromeda handheld in 3 steps</h2>
+              <p class="widget-subhead" data-i18n="install.subhead">Both .muxthm themes work completely standalone. Add NeoRetro-Companion.muxzip only if you want device personalization, carousel generators, or Day/Night automation.</p>
+
+              <ol class="step-list" id="install-steps"></ol>
+            </div>
+
+            <div class="muxzip-cmd-col">
+              <div class="panel-card download-box">
+                <span class="mono-pill pill-jade">v1.1.0</span>
+                <h3 class="card-title" data-i18n="install.dlTitle">Release Archives</h3>
+                <ul class="bullet-list dl-list">
+                  <li><a data-eco-link="darkUrl" href="https://github.com/websanya/muos-neoretro/releases/download/v1.1.0/NeoRetro-Dark.muxthm">NeoRetro-Dark.muxthm</a> <span class="muted">(5 res, Dark + Cyan + Amber)</span></li>
+                  <li><a data-eco-link="lightUrl" href="https://github.com/websanya/muos-neoretro/releases/download/v1.1.0/NeoRetro-Light.muxthm">NeoRetro-Light.muxthm</a> <span class="muted">(5 res, Light + Jade + Cobalt)</span></li>
+                  <li><a data-eco-link="companionUrl" href="https://github.com/websanya/muos-neoretro/releases/download/v1.1.0/NeoRetro-Companion.muxzip">NeoRetro-Companion.muxzip</a> <span class="muted">(optional Task Toolkit pack)</span></li>
+                </ul>
+                <a class="btn btn-primary btn-sm" data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer" data-i18n="install.dlCta">Open GitHub Release v1.1.0</a>
+              </div>
+
+              <div class="security-callout">
+                <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                  <path d="M8 1.5l5.5 2.5v4c0 3.2-2.2 5.6-5.5 6.5C4.7 13.6 2.5 11.2 2.5 8V4L8 1.5z"/>
+                </svg>
+                <p data-i18n="install.safetyNote">NeoRetro never edits RetroArch configs, core overrides, or Pickles settings. Uninstall &amp; Restore puts back every backed-up file and restores original muOS visual settings.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-section-wrap">
+          <h2 class="section-title faq-heading" data-i18n="faq.title">Common questions</h2>
+          <div class="faq-list" id="faq-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 8. Ecosystem Footer (Cross-linked to muos-observer!) -->
+  <footer class="site-footer band-alt">
+    <div class="container">
+      <div class="hw-card companion-card">
+        <div class="hw-body companion-inner">
+          <div class="companion-copy">
+            <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Companion project</span>
+            <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">muos-observer for muOS</h2>
+            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Track every hour you play and every percent your battery loses in S3 sleep. Self-hosted Gaming Wrapped cards, SQLite history, and Prometheus/Grafana/Zabbix telemetry styled to match NeoRetro.</p>
+          </div>
+          <div class="companion-cta">
+            <a class="btn btn-primary" data-eco-link="observerUrl" href="https://websanya.github.io/muos-observer/" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="footer.ecosystemCard.cta">Explore muos-observer</span>
+              <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                <path d="M5 11L11 5M6 5h5v5"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-grid">
+        <div class="footer-about">
+          <h3 class="footer-brand" data-i18n="footer.repoTitle">NeoRetro v1.1.0</h3>
+          <p class="footer-desc" data-i18n="footer.repoBody">Open source under MIT / GPL-3.0. Built with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1) for muOS 2606.0 Andromeda+.</p>
+        </div>
+
+        <nav class="footer-links" aria-label="Documentation links">
+          <a data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.github">GitHub repository</a>
+          <a data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.release">Release v1.1.0</a>
+          <a data-eco-link="docsReadmeUrl" href="https://github.com/websanya/muos-neoretro/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.readme">Documentation</a>
+          <a data-eco-link="docsChangelogUrl" href="https://github.com/websanya/muos-neoretro/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.changelog">Changelog</a>
+          <a data-eco-link="docsContribUrl" href="https://github.com/websanya/muos-neoretro/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.contributing">Contributing</a>
+          <a data-eco-link="licenseUrl" href="https://github.com/websanya/muos-neoretro/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.license">MIT license</a>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <p data-i18n="footer.bottomNote">NeoRetro for muOS Andromeda 2606.0+. Standalone themes + optional zero-SSH Companion.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

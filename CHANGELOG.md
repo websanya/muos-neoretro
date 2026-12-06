@@ -4,6 +4,17 @@ All notable changes to **NeoRetro** (`NeoRetro Dark`, `NeoRetro Light`, and `Neo
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- **Horizontal Explore Carousel (`Direction A — Vitrine Pedestal Stage`):** Configured `muxplore.ini` `[grid]` (`ROW_COUNT = 1`, `COLUMN_COUNT = 3`, `NAVIGATION_TYPE = 4`) across all 5 resolutions with dedicated `wall/muxplore_carousel.png` backdrops (sunlit archival ivory on Light, layered studio glow on Dark), `wall/muxplore_list.png` backups, and `image/grid/muxplore/default{,_focused}.png` fallbacks.
+- **Companion Explore View Mode Switcher (`NeoRetro - Explore View Mode.sh` & `carousel_grid_builder.py`):** Switch directly on-device between **List** (classic dual-pane), **Hybrid** (horizontal Console Carousel on root + fast Games List inside system folders via tracked `.nogrid` markers), and **Full Carousel** (both consoles and games). Renders paired `<name>.png` (unfocused, pastel-lifted on Light / 0.56-dimmed on Dark) and `<name>_focused.png` (Vitrine Pedestal with generation + release year tag and true-aspect game box art), synced automatically by `neoretro-daynight.sh` and cleanly reverted by `Uninstall & Restore`.
+- **Multilingual Repository Documentation:** Added Russian documentation ([README.ru.md](README.ru.md)) with an `English | Русский` header switcher.
+
+### Fixed
+- **Compact Frontend Volume/Brightness Bar (`[bar]`):** Replaced ignored `BAR_PANEL_WIDTH` / `BAR_PANEL_HEIGHT` keys with the native Andromeda `BAR_WIDTH` and `BAR_HEIGHT` keys scaled per resolution (`320×40` at `640×480`), eliminating the stretched full-width bar in Main Menu and frontend lists.
+- **100% Opaque In-Game Overlay HUDs (`alpha = 255`):** Eliminated gameplay bleed-through on `<W>x<H>/overlay/{volume,bright,battery}/*.png` by rendering solid opaque capsules (`Dark`: solid obsidian `#161224`; `Light`: warm archival stone `#EAE0D0` with a crisp `1px #5C526E` outer hairline and `#DDD2BE` empty notches), leaving only the external drop shadow semi-transparent.
+
 ## [1.0.2] - 2026-12-06
 
 ### Changed

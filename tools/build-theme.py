@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoRetro v1.0.2 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
+"""NeoRetro v1.1.0 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
 
 Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
 all 5 official muOS resolutions:
@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2606.0_ANDROMEDA"
-RELEASE_SEMVER = "1.0.2"
+RELEASE_SEMVER = "1.1.0"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -2252,9 +2252,9 @@ OSK_ITEM_RADIUS = 6
 
 [bar]
 BAR_BACKGROUND = {p['hdr_bg']}
-BAR_BACKGROUND_ALPHA = 248
+BAR_BACKGROUND_ALPHA = 252
 BAR_BORDER = {p['accent']}
-BAR_BORDER_ALPHA = 220
+BAR_BORDER_ALPHA = 240
 BAR_PROGRESS_BACKGROUND = {p['bar_track']}
 BAR_PROGRESS_BACKGROUND_ALPHA = 255
 BAR_PROGRESS_ACTIVE_BACKGROUND = {p['accent']}
@@ -2263,9 +2263,9 @@ BAR_ICON = {p['hdr_ink']}
 BAR_ICON_ALPHA = 255
 BAR_RADIUS = 10
 BAR_PROGRESS_RADIUS = 6
-BAR_PANEL_WIDTH = 360
-BAR_PANEL_HEIGHT = 44
-BAR_PROGRESS_WIDTH = 280
+BAR_WIDTH = 320
+BAR_HEIGHT = 40
+BAR_PROGRESS_WIDTH = 236
 BAR_PROGRESS_HEIGHT = 12
 BAR_Y_POS = 48
 
@@ -2388,6 +2388,13 @@ CHARGER_Y_POS = {spec.charger_y_pos}
 [verbose]
 VERBOSE_BOOT_Y_POS = {spec.verbose_y_pos}
 
+[bar]
+BAR_WIDTH = {spec.bar_w}
+BAR_HEIGHT = {spec.bar_h}
+BAR_PROGRESS_WIDTH = {spec.bar_prog_w}
+BAR_PROGRESS_HEIGHT = {spec.bar_prog_h}
+BAR_Y_POS = {spec.bar_y_pos}
+
 [misc]
 CONTENT_ITEM_COUNT = {spec.full_item_count}
 CONTENT_PADDING_LEFT = {spec.content_pad_left}
@@ -2464,7 +2471,7 @@ CURRENT_ITEM_LABEL_BORDER_ALPHA = 0
         encoding="utf-8",
     )
 
-    # 3. Dual-vitrine content screens (Explore, Collection, History, Activity, Start)
+    # 3. Dual-vitrine content screens (Collection, History, Activity, Start — always List)
     dual_txt = f"""[misc]
 CONTENT_ITEM_COUNT = {spec.list_item_count}
 CONTENT_PADDING_LEFT = {spec.content_pad_left}
@@ -2486,8 +2493,95 @@ ROW_COUNT = 0
 CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
 CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
 """
-    for scr in ("muxplore", "muxcollect", "muxhistory", "muxactivity", "muxstart"):
+    for scr in ("muxcollect", "muxhistory", "muxactivity", "muxstart"):
         (sch_dir / f"{scr}.ini").write_text(dual_txt, encoding="utf-8")
+
+    # 3b. muxplore.ini — supports BOTH List Mode (gridmodecontent=0 / .nogrid)
+    #     AND Direction A v3 Horizontal Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3)
+    cm = spec.carousel_metrics()
+    plore_txt = f"""[misc]
+CONTENT_ITEM_COUNT = {spec.list_item_count}
+CONTENT_PADDING_LEFT = {spec.content_pad_left}
+CONTENT_PADDING_TOP = {spec.content_pad_top}
+CONTENT_WIDTH = {spec.dual_content_w}
+CONTENT_HEIGHT = {spec.content_h}
+
+[image_list]
+IMAGE_LIST_ALPHA = 255
+IMAGE_LIST_RADIUS = 0
+IMAGE_LIST_PAD_LEFT = 0
+IMAGE_LIST_PAD_TOP = 0
+IMAGE_LIST_RECOLOUR = 000000
+IMAGE_LIST_RECOLOUR_ALPHA = 0
+
+[grid]
+NAVIGATION_TYPE = 4
+LOCATION_X = {cm['loc_x']}
+LOCATION_Y = {cm['loc_y']}
+ALIGNMENT_X_OFFSET = 0
+ALIGNMENT_Y_OFFSET = 0
+COLUMN_COUNT = {cm['col_count']}
+ROW_COUNT = {cm['row_count']}
+COLUMN_WIDTH = {cm['col_w']}
+ROW_HEIGHT = {cm['row_h']}
+COLUMN_PADDING = 0
+ROW_PADDING = 0
+CELL_COLUMN_ALIGN = 1
+CELL_ROW_ALIGN = 1
+CELL_WIDTH = {cm['cell_w']}
+CELL_HEIGHT = {cm['cell_h']}
+CELL_RADIUS = 0
+CELL_BORDER_WIDTH = 0
+CELL_SHADOW_WIDTH = 0
+CELL_SHADOW_X_OFFSET = 0
+CELL_SHADOW_Y_OFFSET = 0
+CELL_IMAGE_PADDING_TOP = 0
+CELL_TEXT_PADDING_BOTTOM = 0
+CELL_TEXT_PADDING_SIDE = 0
+CELL_DEFAULT_BACKGROUND = {p['bg']}
+CELL_DEFAULT_BACKGROUND_ALPHA = 0
+CELL_DEFAULT_BORDER = {p['bg']}
+CELL_DEFAULT_BORDER_ALPHA = 0
+CELL_DEFAULT_TEXT = {p['ink']}
+CELL_DEFAULT_TEXT_ALPHA = 0
+CELL_DEFAULT_IMAGE_ALPHA = 255
+CELL_DEFAULT_IMAGE_RECOLOUR = {p['ink']}
+CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
+CELL_FOCUS_BACKGROUND = {p['bg']}
+CELL_FOCUS_BACKGROUND_ALPHA = 0
+CELL_FOCUS_BORDER = {p['accent']}
+CELL_FOCUS_BORDER_ALPHA = 0
+CELL_FOCUS_TEXT = {p['ink']}
+CELL_FOCUS_TEXT_ALPHA = 0
+CELL_FOCUS_IMAGE_ALPHA = 255
+CELL_FOCUS_IMAGE_RECOLOUR = {p['ink']}
+CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
+CURRENT_ITEM_LABEL_ALIGNMENT = 5
+CURRENT_ITEM_LABEL_WIDTH = {cm['lbl_w']}
+CURRENT_ITEM_LABEL_HEIGHT = {cm['lbl_h']}
+CURRENT_ITEM_LABEL_OFFSET_X = 0
+CURRENT_ITEM_LABEL_OFFSET_Y = {cm['lbl_offset_y']}
+CURRENT_ITEM_LABEL_RADIUS = 0
+CURRENT_ITEM_LABEL_BORDER_WIDTH = 0
+CURRENT_ITEM_LABEL_BACKGROUND = {p['bg']}
+CURRENT_ITEM_LABEL_BACKGROUND_ALPHA = 0
+CURRENT_ITEM_LABEL_BORDER = {p['accent']}
+CURRENT_ITEM_LABEL_BORDER_ALPHA = 0
+CURRENT_ITEM_LABEL_SHADOW = 000000
+CURRENT_ITEM_LABEL_SHADOW_WIDTH = 0
+CURRENT_ITEM_LABEL_SHADOW_X_OFFSET = 0
+CURRENT_ITEM_LABEL_SHADOW_Y_OFFSET = 0
+CURRENT_ITEM_LABEL_TEXT = {p['ink']}
+CURRENT_ITEM_LABEL_TEXT_ALPHA = 255
+CURRENT_ITEM_LABEL_TEXT_ALIGNMENT = 2
+CURRENT_ITEM_LABEL_TEXT_LINE_SPACING = 0
+CURRENT_ITEM_LABEL_TEXT_PADDING_TOP = 6
+CURRENT_ITEM_LABEL_TEXT_PADDING_BOTTOM = 4
+CURRENT_ITEM_LABEL_TEXT_PADDING_LEFT = 12
+CURRENT_ITEM_LABEL_TEXT_PADDING_RIGHT = 12
+CURRENT_ITEM_LABEL_LABEL_LONG_MODE = 1
+"""
+    (sch_dir / "muxplore.ini").write_text(plore_txt, encoding="utf-8")
 
     # 4. Theme Picker / Theme Downloader
     rx0 = spec.right_box[0]
@@ -2558,6 +2652,7 @@ CELL_FOCUS_BORDER = {p['cell_foc_bdr']}
 CELL_FOCUS_TEXT = {p['cell_foc_fg']}
 CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
 CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
+CURRENT_ITEM_LABEL_TEXT = {p['ink']}
 
 [navigation]
 NAV_LR_GLYPH = {p['nav_x']}
@@ -2671,30 +2766,42 @@ def render_overlay_hud_pill(pal_name: str, kind: str, step: int, spec: Resolutio
     x0, y0, x1, y1 = pad, pad, W - pad, H - pad
     rad = max(14, round(16 * sc))
 
-    # Soft studio drop shadow (subtle so it floats cleanly over bright or dark games)
+    # Soft external shadow (ONLY outside the 100% opaque capsule!)
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sh, "RGBA")
-    sh_col = (46, 36, 26, 80) if is_light else (6, 4, 14, 125)
-    sd.rounded_rectangle([x0 + 2, y0 + 4, x1 + 2, y1 + 4], radius=rad, fill=sh_col)
-    canvas.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(3, round(3.5 * sc)))))
+    sh_col = (39, 32, 56, 130) if is_light else (4, 3, 10, 165)
+    sd.rounded_rectangle([x0 + 2, y0 + 4, x1 + 2, y1 + 5], radius=rad, fill=sh_col)
+    canvas.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(3, round(3.8 * sc)))))
 
-    # 3-layer NeoRetro tactile capsule
+    # 3-layer NeoRetro tactile capsule — 100% SOLID OPAQUE (alpha=255) so gameplay never bleeds through!
+    # Dark = OPT 2 (Solid Obsidian), Light = L1 (Warm Archival Stone + crisp 1px outer hairline)
     d = ImageDraw.Draw(canvas, "RGBA")
-    fill_col = h2rgba(p["panel"], 242)
-    outer_bdr = h2rgba(p["border"], 245) if not is_light else (164, 148, 124, 245)
-    inner_hi = h2rgba(p["hi"], 230) if not is_light else (255, 255, 255, 235)
+    if is_light:
+        fill_col = (234, 224, 208, 255)        # #EAE0D0 warm archival stone
+        hairline_col = (92, 82, 110, 255)      # #5C526E crisp 1px outer rim for bright sky/game scenes
+        outer_bdr = (138, 122, 100, 255)       # #8A7A64 bronze-taupe structural border
+        inner_hi = (252, 248, 240, 255)        # warm paper inner highlight
+    else:
+        fill_col = (22, 18, 36, 255)           # #161224 solid obsidian
+        hairline_col = None
+        outer_bdr = (8, 6, 16, 255)            # deep dark rim
+        inner_hi = (78, 68, 122, 255)          # crisp cosmic inner highlight
+
     if kind == "battery" and step <= 1:
         # Subtle alert rim when battery is critical (steps 0..1)
-        inner_hi = h2rgba(p["accent"], 235)
+        inner_hi = h2rgba(p["accent"], 255)
 
-    bw = max(2, round(2.5 * sc))
+    bw = max(3, round(3.0 * sc))
     d.rounded_rectangle([x0, y0, x1, y1], radius=rad, fill=fill_col, outline=outer_bdr, width=bw)
-    inset = max(2, round(2.5 * sc))
+    if hairline_col is not None:
+        # Subtle 1px outer hairline on Light so capsule stays sharp even on bright cream/sky scenes
+        d.rounded_rectangle([x0 - 1, y0 - 1, x1 + 1, y1 + 1], radius=rad + 1, outline=hairline_col, width=max(1, round(1.5 * sc)))
+    inset = max(3, round(3.0 * sc))
     d.rounded_rectangle(
         [x0 + inset, y0 + inset, x1 - inset, y1 - inset],
         radius=max(6, rad - inset),
         outline=inner_hi,
-        width=max(2, round(2 * sc)),
+        width=max(2, round(2.0 * sc)),
     )
 
     # Semantic accent color per indicator kind & level
@@ -2794,20 +2901,20 @@ def render_overlay_hud_pill(pal_name: str, kind: str, step: int, spec: Resolutio
                 fill=lit_col,
             )
 
-    # Right segmented 9-bar meter inside a recessed NeoRetro trough
+    # Right segmented 9-bar meter inside a 100% opaque recessed NeoRetro trough
     tr_x0 = x0 + max(56, round(58 * sc))
     tr_x1 = x1 - max(14, round(15 * sc))
     tr_h = max(24, round(24 * sc))
     tr_y0 = cy - tr_h // 2
     tr_y1 = tr_y0 + tr_h
-    trough_bg = h2rgba(p["recess"], 235)
-    trough_bdr = (65, 56, 107, 175) if not is_light else (206, 192, 170, 235)
+    trough_bg = (14, 11, 24, 255) if not is_light else (202, 188, 166, 255)
+    trough_bdr = (68, 59, 108, 255) if not is_light else (152, 136, 114, 255)
     d.rounded_rectangle(
         [tr_x0, tr_y0, tr_x1, tr_y1],
         radius=max(6, round(7 * sc)),
         fill=trough_bg,
         outline=trough_bdr,
-        width=max(2, round(1.5 * sc)),
+        width=max(2, round(1.8 * sc)),
     )
 
     n_segs = 9
@@ -2820,7 +2927,7 @@ def render_overlay_hud_pill(pal_name: str, kind: str, step: int, spec: Resolutio
     sx = tr_x0 + ((tr_x1 - tr_x0) - total_segs_w) // 2
     sy0 = tr_y0 + seg_pad_y
     sy1 = tr_y1 - seg_pad_y
-    unlit_col = h2rgba(p["panel2"], 220) if not is_light else (228, 218, 200, 235)
+    unlit_col = (48, 41, 78, 255) if not is_light else (221, 210, 190, 255)
     seg_r = max(2, round(2.5 * sc))
 
     for i in range(1, n_segs + 1):
@@ -2840,6 +2947,172 @@ def build_overlay_indicators(pal_name: str, spec: ResolutionSpec, res_dir: Path)
         for step in range(10):
             im = render_overlay_hud_pill(pal_name, kind, step, spec)
             im.save(kdir / f"{kind}_{step}.png", optimize=True)
+
+
+# ---------------------------------------------------------------------------
+# Direction A v3 Horizontal Explore Carousel Stage Wall & Fallback Tiles
+# ---------------------------------------------------------------------------
+def _round_rgba_mask(img: Image.Image, radius: int) -> Image.Image:
+    rgba = img.convert("RGBA")
+    mask = Image.new("L", rgba.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, rgba.width - 1, rgba.height - 1], radius=radius, fill=255)
+    out = Image.new("RGBA", rgba.size, (0, 0, 0, 0))
+    out.paste(rgba, (0, 0), mask)
+    return out
+
+
+def render_carousel_stage_wall(pal_name: str, spec: ResolutionSpec) -> Image.Image:
+    """Render Direction A v3 Explore Carousel backdrop (Sunlit Ivory on Light, Layered Studio Glow on Dark)."""
+    p = PALETTES[pal_name]
+    is_light = p["mode"] == "light"
+    W, H = spec.w, spec.h
+    cm = spec.carousel_metrics()
+
+    if is_light:
+        bg_top = (250, 244, 232)   # #FAF4E8 luminous archival paper
+        bg_bot = (239, 230, 214)   # #EFE6D6 crisp warm ivory
+        accent = (166, 61, 54)     # #A63D36 terracotta
+    else:
+        bg_top = (20, 17, 34)      # #141122
+        bg_bot = (12, 10, 23)      # #0C0A17
+        accent = tuple(h2rgb(p["accent"]))
+
+    canvas = Image.new("RGBA", (W, H), (*bg_top, 255))
+    grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(grad)
+    y_top, y_bot = spec.y_hdr_div + 1, spec.y_ftr_div - 1
+    span = max(1, y_bot - y_top)
+    for y in range(y_top, y_bot + 1):
+        t = (y - y_top) / span
+        c = tuple(int(bg_top[i] * (1 - t) + bg_bot[i] * t) for i in range(3))
+        gd.line([(0, y), (W, y)], fill=(*c, 255))
+    canvas = Image.alpha_composite(canvas, grad)
+
+    # Center spotlight (ADD light on both Light & Dark — use RGB-matched alpha=0 to avoid dark blur fringes!)
+    cx = W // 2
+    cy = cm["loc_y"] + cm["row_h"] // 2
+    if is_light:
+        glow = Image.new("RGBA", (W, H), (255, 253, 247, 0))
+        gdr = ImageDraw.Draw(glow)
+        rx = round(250 * spec.scale_x)
+        ry = round(210 * spec.scale_y)
+        gdr.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(255, 253, 247, 150))
+        glow = glow.filter(ImageFilter.GaussianBlur(max(24, round(54 * spec.scale_min))))
+    else:
+        g1 = Image.new("RGBA", (W, H), (86, 212, 202, 0))
+        rx1, ry1 = round(200 * spec.scale_x), round(175 * spec.scale_y)
+        ImageDraw.Draw(g1).ellipse([cx - rx1, cy - ry1, cx + rx1, cy + ry1], fill=(86, 212, 202, 26))
+        g1 = g1.filter(ImageFilter.GaussianBlur(max(24, round(52 * spec.scale_min))))
+        canvas = Image.alpha_composite(canvas, g1)
+
+        glow = Image.new("RGBA", (W, H), (*accent, 0))
+        rx2, ry2 = round(160 * spec.scale_x), round(152 * spec.scale_y)
+        ImageDraw.Draw(glow).ellipse([cx - rx2, cy - ry2, cx + rx2, cy + ry2], fill=(*accent, 64))
+        glow = glow.filter(ImageFilter.GaussianBlur(max(24, round(52 * spec.scale_min))))
+    canvas = Image.alpha_composite(canvas, glow)
+
+    return draw_wall_chrome_dividers(canvas, pal_name, spec)
+
+
+def render_carousel_default_tile(
+    pal_name: str,
+    spec: ResolutionSpec,
+    icon: Image.Image,
+    focused: bool,
+) -> Image.Image:
+    """Render Direction A v3 fallback tile (default.png / default_focused.png) for muxplore grid."""
+    from PIL import ImageEnhance
+
+    p = PALETTES[pal_name]
+    is_light = p["mode"] == "light"
+    cm = spec.carousel_metrics()
+    cw, ch = cm["cell_w"], cm["cell_h"]
+    sc = spec.scale_min
+
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    accent = (166, 61, 54) if is_light else tuple(h2rgb(p["accent"]))
+
+    if focused:
+        m = cm["ped_margin"]
+        x0, y0, x1, y1 = m, m, cw - m - 1, ch - m - 1
+        rad = cm["ped_r"]
+        pw, ph = x1 - x0 + 1, y1 - y0 + 1
+
+        # Shadow
+        sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        if is_light:
+            off_x, off_y = max(2, round(2 * sc)), max(3, round(3 * sc))
+            ImageDraw.Draw(sh).rounded_rectangle([x0 + off_x, y0 + off_y, x1 + off_x, y1 + off_y], radius=rad, fill=(39, 32, 56, 34))
+            canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(2.0, 2.5 * sc))))
+        else:
+            ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + max(3, round(4 * sc)), x1, y1 + max(4, round(5 * sc))], radius=rad, fill=(0, 0, 0, 145))
+            canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(3.5, 4.5 * sc))))
+
+        # 100% opaque pedestal interior
+        card_fill = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+        cfd = ImageDraw.Draw(card_fill)
+        if is_light:
+            for y in range(ph):
+                t = max(0.0, (y / max(1, ph - 1) - 0.72) / 0.28)
+                c = (
+                    int(255 * (1 - t) + 250 * t),
+                    int(253 * (1 - t) + 244 * t),
+                    int(247 * (1 - t) + 232 * t),
+                )
+                cfd.line([(0, y), (pw, y)], fill=(*c, 255))
+        else:
+            c1, c2 = (33, 27, 56), (24, 19, 43)
+            for y in range(ph):
+                t = y / max(1, ph - 1)
+                c = tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
+                cfd.line([(0, y), (pw, y)], fill=(*c, 255))
+            ig = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+            ImageDraw.Draw(ig).ellipse([round(pw * 0.08), round(ph * 0.16), round(pw * 0.92), round(ph * 0.88)], fill=(*accent, 48))
+            card_fill = Image.alpha_composite(card_fill, ig.filter(ImageFilter.GaussianBlur(max(16, round(28 * sc)))))
+        canvas.alpha_composite(_round_rgba_mask(card_fill, rad), (x0, y0))
+
+        # Crisp 3-layer rim + inner corner brackets
+        ov = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        d = ImageDraw.Draw(ov)
+        bw = max(2, round(2 * sc))
+        d.rounded_rectangle([x0, y0, x1, y1], radius=rad, outline=(*accent, 255), width=bw)
+        hi_c = (255, 255, 255, 240) if is_light else (75, 65, 120, 175)
+        d.rounded_rectangle([x0 + bw, y0 + bw, x1 - bw, y1 - bw], radius=max(4, rad - bw), outline=hi_c, width=1)
+        bm = max(10, round(11 * sc))
+        bl = max(10, round(11 * sc))
+        bc = (*accent, 185 if is_light else 175)
+        for (px, py, dx, dy) in [
+            (x0 + bm, y0 + bm, bl, bl),
+            (x1 - bm, y0 + bm, -bl, bl),
+            (x0 + bm, y1 - bm, bl, -bl),
+            (x1 - bm, y1 - bm, -bl, -bl),
+        ]:
+            d.line([(px, py), (px + dx, py)], fill=bc, width=bw)
+            d.line([(px, py), (px, py + dy)], fill=bc, width=bw)
+        canvas = Image.alpha_composite(canvas, ov)
+
+        max_s = round(min(pw * 0.72, ph * 0.56))
+    else:
+        max_s = round(min(cw * 0.56, ch * 0.44))
+
+    ic = icon.convert("RGBA")
+    scale = min(max_s / ic.width, max_s / ic.height)
+    fitted = ic.resize((max(1, round(ic.width * scale)), max(1, round(ic.height * scale))), Image.Resampling.LANCZOS)
+    if not focused:
+        if is_light:
+            rgb = ImageEnhance.Color(fitted.convert("RGB")).enhance(0.78)
+            lifted = Image.blend(rgb, Image.new("RGB", rgb.size, (252, 248, 240)), 0.40)
+            _, _, _, a = fitted.split()
+            a = a.point(lambda v: int(v * 0.90))
+            r, g, b = lifted.split()
+            fitted = Image.merge("RGBA", (r, g, b, a))
+        else:
+            r, g, b, a = fitted.split()
+            a = a.point(lambda v: int(v * 0.56))
+            fitted = Image.merge("RGBA", (r, g, b, a))
+
+    canvas.alpha_composite(fitted, ((cw - fitted.width) // 2, (ch - fitted.height) // 2))
+    return canvas
 
 
 # ---------------------------------------------------------------------------
@@ -2888,8 +3161,20 @@ def build_resolution_tree(
 
     dual_wall = render_dual_vitrine_wall(default_pal, base_bg, spec)
     dual_rgb = dual_wall.convert("RGB")
-    for wname in ("muxplore.png", "muxcollect.png", "muxhistory.png", "muxactivity.png", "muxstart.png", "muxpicker.png", "muxthemedown.png"):
+    for wname in ("muxplore.png", "muxplore_list.png", "muxcollect.png", "muxhistory.png", "muxactivity.png", "muxstart.png", "muxpicker.png", "muxthemedown.png"):
         save_png_opt(dual_rgb, wall_dir / wname, quantize_opaque=False)
+
+    # Direction A v3 Horizontal Carousel Explore wall + default/default_focused fallback tiles
+    carousel_wall = render_carousel_stage_wall(default_pal, spec)
+    save_png_opt(carousel_wall.convert("RGB"), wall_dir / "muxplore_carousel.png", quantize_opaque=False)
+    plore_grid_dir = img_dir / "grid/muxplore"
+    plore_grid_dir.mkdir(parents=True, exist_ok=True)
+    render_carousel_default_tile(default_pal, spec, icons_cache["explore"], focused=False).save(
+        plore_grid_dir / "default.png", optimize=True
+    )
+    render_carousel_default_tile(default_pal, spec, icons_cache["explore"], focused=True).save(
+        plore_grid_dir / "default_focused.png", optimize=True
+    )
 
     for mkind in ("muxconfig", "muxapp", "muxinfo", "muxcharge", "muxmessage"):
         mw = render_module_wall(default_pal, mkind, base_bg, spec)
