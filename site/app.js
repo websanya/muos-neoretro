@@ -177,7 +177,7 @@
         widgetEyebrow: "Hardware telemetry & live clips",
         metrics: [
           { label: "video_decode CPU" },
-          { label: "muxfrontend CPU" },
+          { label: "muxfrontend CPU", delta: "from 59.6%" },
           { label: "Idle SoC Temp" },
           { label: "muxlaunch.mp4" }
         ],
@@ -459,7 +459,7 @@
         widgetEyebrow: "Замеры на железе и видео",
         metrics: [
           { label: "CPU video_decode" },
-          { label: "CPU muxfrontend" },
+          { label: "CPU muxfrontend", delta: "было 59.6%" },
           { label: "Температура SoC" },
           { label: "muxlaunch.mp4" }
         ],
@@ -827,7 +827,12 @@
     document.getElementById("exp-title").textContent = p.title;
     document.getElementById("exp-summary").textContent = p.summary;
     const ul = document.getElementById("exp-bullets");
-    ul.innerHTML = p.bullets.map((b) => "<li>" + b + "</li>").join("");
+    ul.innerHTML = "";
+    p.bullets.forEach((b) => {
+      const li = document.createElement("li");
+      li.textContent = b;
+      ul.appendChild(li);
+    });
 
     const stage = document.getElementById("exp-shot-stage");
     if (stage) {
