@@ -2,7 +2,7 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-**NeoRetro** (`v1.0.1`) is a paired **Dark & Light** theme for **muOS 2606.0 Andromeda+**, with an optional on-device **Companion Pack**.
+**NeoRetro** (`v1.0.2`) is a paired **Dark & Light** theme for **muOS 2606.0 Andromeda+**, with an optional on-device **Companion Pack**.
 
 Both themes share one parametric integer layout engine across **all 5 muOS screen resolutions** (no stretched `4:3` fallbacks), paired with *IBM Plex Sans* and *JetBrains Mono* typography, 6 palette alternates with matching stick RGB configs, and native 10-step overlay HUD indicators on top of **Pickles** and **RetroArch**.
 
@@ -21,8 +21,8 @@ Both themes share one parametric integer layout engine across **all 5 muOS scree
 - **Native 10-Step Andromeda Overlay HUDs:**
   - Complete `0..9` PNG indicator sets under `<W>x<H>/overlay/{volume,bright,battery}/` for both Dark and Light across all 5 resolutions, rendering natively over both **Pickles** and **RetroArch**.
 - **Media & Background Loop:**
-  - `muxlaunch.mp4` is a lightweight 6-second 24fps ambient background loop (~54 KB at `640×480`) paired with a static `muxlaunch.png` fallback. `ANIMATED_BACKGROUND = 0` is kept off on all other screens so navigation stays responsive without extra video decoding.
-  - Includes a 14-second 24fps 7-console `screensaver.mp4` reel (`screensaver.png` fallback), short synthesized WAV UI clicks, and a calm OGG background track (`music/neoretro_studio.ogg`).
+  - `muxlaunch.mp4` is a lightweight 6-second 10fps MPEG-4 ASP ambient background loop (~49 KB at `640×480`) tuned for low CPU software decoding on handheld SoCs, paired with a static `muxlaunch.png` fallback. `ANIMATED_BACKGROUND = 0` is kept off on all other screens so navigation stays responsive without extra video decoding.
+  - Includes a 21-second 12fps MPEG-4 ASP 7-console `screensaver.mp4` gallery reel with clean `out-in` transitions (`screensaver.png` fallback), short synthesized WAV UI clicks, and a calm OGG background track (`music/neoretro_studio.ogg`).
 
 ![NeoRetro Native 5-Resolution Layouts](assets/previews/multi-res-gallery.png)
 

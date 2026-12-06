@@ -4,6 +4,13 @@ All notable changes to **NeoRetro** (`NeoRetro Dark`, `NeoRetro Light`, and `Neo
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-06
+
+### Changed
+- **Redesigned `screensaver.mp4` with clean `out-in` transitions:** Replaced the overlapping cross-dissolve in `render_screensaver_mp4` with a 21-second, 12fps `in -> hold -> out -> gap` gallery reel (`3.0s` per console across all 7 specimens and all 5 resolutions). The archival canvas and 2px even-aligned corner brackets stay persistent while smoothly morphing accent colors across the gap; each console, contact shadow, radial halo, sparkle set, and staggered typography block exits cleanly before the next appears, eliminating silhouette ghosting and caption overlap.
+- **CPU-friendly MPEG-4 ASP video encoding (`muxlaunch.mp4` & `screensaver.mp4`):** Switched `encode_mp4_loop` from `H.264 High @ 24fps` to native-resolution `MPEG-4 ASP` (`-c:v mpeg4 -bf 0` with aligned GOP `-g 60` / `-g 36`, encoder-only `-mbd rd -trellis 1`, and explicit BT.601 limited-range scaling matching LVGL's `sws_scale`). Keeps native resolution to avoid LVGL CPU upscaling while reducing `video_decode` CPU usage in `muxlaunch` by ~85% (`33.8% -> 5.0%` on Anbernic RG 40XX H, cutting total `muxfrontend` CPU from `59.6%` to `21.6%` and lowering idle SoC temperature by ~5°C, with `640×480` `muxlaunch.mp4` shrinking to `48–49 KB`).
+- **Dark-mode halo & alpha compositing polish:** Applied stationary 4×4 Bayer ordered dithering to the screensaver radial halo to eliminate dark-mode `mpeg4` contour banding, and switched RGBA sprite/text fades to tight-bbox RGB+mask compositing to avoid Pillow transparent-buffer dark fringes.
+
 ## [1.0.1] - 2026-12-04
 
 ### Added

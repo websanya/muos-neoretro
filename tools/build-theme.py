@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoRetro v1.0.0 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
+"""NeoRetro v1.0.2 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
 
 Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
 all 5 official muOS resolutions:
@@ -35,7 +35,7 @@ import sys
 import tempfile
 import wave
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 TOOLS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TOOLS_DIR.parent
@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2606.0_ANDROMEDA"
-RELEASE_SEMVER = "1.0.1"
+RELEASE_SEMVER = "1.0.2"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -828,7 +828,88 @@ def render_showcase_banner(
 # ---------------------------------------------------------------------------
 # Ambient Video Wallpaper & Console Gallery Screensaver (All 5 Resolutions!)
 # ---------------------------------------------------------------------------
-def encode_mp4_loop(frames_dir: Path, out_mp4: Path, fps: int = 24, crf: int = 23) -> None:
+_BAYER_4X4 = (
+    (0, 8, 2, 10),
+    (12, 4, 14, 6),
+    (3, 11, 1, 9),
+    (15, 7, 13, 5),
+)
+
+
+def _clamp01(x: float) -> float:
+    return 0.0 if x <= 0.0 else (1.0 if x >= 1.0 else x)
+
+
+def _smoothstep(u: float) -> float:
+    u = _clamp01(u)
+    return u * u * (3.0 - 2.0 * u)
+
+
+def _ease_out_cubic(u: float) -> float:
+    u = _clamp01(u)
+    return 1.0 - (1.0 - u) ** 3
+
+
+def _ease_in_quad(u: float) -> float:
+    u = _clamp01(u)
+    return u * u
+
+
+def _lerp_rgb(c0: tuple[int, int, int], c1: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    return (
+        int(round(c0[0] + (c1[0] - c0[0]) * t)),
+        int(round(c0[1] + (c1[1] - c0[1]) * t)),
+        int(round(c0[2] + (c1[2] - c0[2]) * t)),
+    )
+
+
+def _paste_faded(
+    frame_rgb: Image.Image,
+    rgb: Image.Image,
+    alpha: Image.Image,
+    pos: tuple[int, int],
+    factor: float,
+) -> None:
+    """Composite tight-bbox RGB+Alpha layer onto opaque RGB without dark-fringe premult bugs."""
+    if factor <= 0.001:
+        return
+    if factor >= 0.999:
+        frame_rgb.paste(rgb, pos, mask=alpha)
+    else:
+        lut = [round(i * factor) for i in range(256)]
+        frame_rgb.paste(rgb, pos, mask=alpha.point(lut))
+
+
+def _make_bayer_tiles(size: tuple[int, int], amp: float = 10.0) -> tuple[Image.Image, Image.Image]:
+    """Return stationary 4x4 Bayer positive/negative offset L-images tiled to `size`."""
+    add4 = Image.new("L", (4, 4), 0)
+    sub4 = Image.new("L", (4, 4), 0)
+    apx, spx = add4.load(), sub4.load()
+    for y in range(4):
+        for x in range(4):
+            d = int(round(((_BAYER_4X4[y][x] / 15.0) - 0.5) * amp))
+            if d > 0:
+                apx[x, y] = d
+            elif d < 0:
+                spx[x, y] = -d
+    w, h = size
+    add_full = Image.new("L", size, 0)
+    sub_full = Image.new("L", size, 0)
+    for ty in range(0, h, 4):
+        for tx in range(0, w, 4):
+            add_full.paste(add4, (tx, ty))
+            sub_full.paste(sub4, (tx, ty))
+    return add_full, sub_full
+
+
+def encode_mp4_loop(
+    frames_dir: Path,
+    out_mp4: Path,
+    fps: int = 10,
+    q: int = 3,
+    gop: int = 60,
+) -> None:
+    """Encode looping MP4 using lightweight MPEG-4 ASP for CPU-only muOS FFmpeg decode."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return
@@ -837,8 +918,20 @@ def encode_mp4_loop(frames_dir: Path, out_mp4: Path, fps: int = 24, crf: int = 2
         ffmpeg, "-y", "-loglevel", "error",
         "-framerate", str(fps),
         "-i", str(frames_dir / "f_%04d.png"),
-        "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
-        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        "-vf", (
+            "scale=in_range=full:out_color_matrix=bt601:out_range=tv:"
+            "flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p"
+        ),
+        "-c:v", "mpeg4",
+        "-q:v", str(q),
+        "-bf", "0",
+        "-g", str(gop),
+        "-mbd", "rd",
+        "-trellis", "1",
+        "-cmp", "2", "-subcmp", "2",
+        "-mpv_flags", "+mv0+cbp_rd",
+        "-an",
+        "-movflags", "+faststart",
         str(out_mp4),
     ]
     subprocess.run(cmd, check=True)
@@ -913,15 +1006,20 @@ def render_ambient_wall_frame(
 
 
 def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -> None:
-    """Render native full-quality 16s 24fps Console Gallery Reel MP4 for `spec`."""
+    """Render native 21s 12fps out-in Console Gallery Reel MP4 for `spec` (MPEG-4 ASP)."""
     if not shutil.which("ffmpeg"):
         return
     p = PALETTES[pal_name]
     is_dark = p["mode"] == "dark"
-    fps = 24
-    per_slide = 48
-    fade_f = 10
-    total = len(SCREENSAVER_REEL) * per_slide
+    fps = 12
+    in_f = 6
+    hold_f = 22
+    out_f = 5
+    gap_f = 3
+    per_slide = in_f + hold_f + out_f + gap_f  # 36 frames = 3.00s per specimen
+    t_tr = out_f + gap_f + in_f  # 14 frames for smooth corner-bracket accent morph
+    n_slides = len(SCREENSAVER_REEL)
+    total = n_slides * per_slide
     sc = spec.scale_min
 
     f_title = load_font(FONT_SANS_BOLD, max(16, round(17 * sc)))
@@ -929,26 +1027,79 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
     if is_dark:
         base_bg = draw_dither_bg(spec.w, spec.h, "0B0916", "06050D", (255, 255, 255, 8)).convert("RGB")
         bg_ref = (8, 7, 16)
-        title_col = (246, 241, 230, 255)
+        title_rgb_col = (246, 241, 230)
         spark_rgb = (255, 210, 77)
         sh_rgba = (0, 0, 0, 145)
+        bracket_alpha = 145
+        halo_peak = 36
     else:
         base_bg = draw_dither_bg(spec.w, spec.h, "F4EDE0", "EAE0D0", (92, 76, 56, 12)).convert("RGB")
         bg_ref = (238, 229, 215)
-        title_col = (36, 29, 46, 255)
+        title_rgb_col = (36, 29, 46)
         spark_rgb = (176, 108, 24)
         sh_rgba = (92, 76, 56, 42)
+        bracket_alpha = 135
+        halo_peak = 20
 
     cx = spec.w // 2
     cy_art = int(spec.h * 0.43)
     max_art_w = int(spec.w * 0.46)
     max_art_h = int(spec.h * 0.46)
+    y_title = int(spec.h * 0.775)
+    y_rule = int(spec.h * 0.818) & ~1
+    y_sub = int(spec.h * 0.855)
+    r_thick = max(2, round(2 * sc))
 
-    slides: list[tuple[Image.Image, Image.Image, int, int]] = []
+    # Even-aligned corner bracket geometry (avoids 2x2 yuv420p chroma bleed)
+    m_off = round(28 * sc) & ~1
+    b_len = max(8, round(18 * sc) & ~1)
+    b_thick = max(2, round(2 * sc))
+    x_right = (spec.w - m_off - b_thick) & ~1
+    y_bot = (spec.h - m_off - b_thick) & ~1
+    bracket_rects = (
+        (m_off, m_off, m_off + b_len - 1, m_off + b_thick - 1),
+        (m_off, m_off, m_off + b_thick - 1, m_off + b_len - 1),
+        (x_right + b_thick - b_len, m_off, x_right + b_thick - 1, m_off + b_thick - 1),
+        (x_right, m_off, x_right + b_thick - 1, m_off + b_len - 1),
+        (m_off, y_bot, m_off + b_len - 1, y_bot + b_thick - 1),
+        (m_off, y_bot + b_thick - b_len, m_off + b_thick - 1, y_bot + b_thick - 1),
+        (x_right + b_thick - b_len, y_bot, x_right + b_thick - 1, y_bot + b_thick - 1),
+        (x_right, y_bot + b_thick - b_len, x_right + b_thick - 1, y_bot + b_thick - 1),
+    )
+
+    # Pre-build stationary radial halo alpha mask with 4x4 Bayer ordered dither
+    halo_r = int(min(spec.w, spec.h) * 0.34)
+    halo_pad = max(12, round(halo_r * 0.14))
+    halo_sz = (halo_r + halo_pad) * 2
+    halo_c = halo_r + halo_pad
+    halo_mask_raw = Image.new("L", (halo_sz, halo_sz), 0)
+    hd = ImageDraw.Draw(halo_mask_raw)
+    for rad in range(halo_r, 8, -max(6, halo_r // 18)):
+        al = int(round((1.0 - rad / (halo_r + 8)) * halo_peak))
+        hd.ellipse([halo_c - rad, halo_c - rad, halo_c + rad, halo_c + rad], fill=al)
+    halo_mask_raw = halo_mask_raw.filter(ImageFilter.GaussianBlur(radius=max(6.0, halo_r / 14.0)))
+    bayer_add, bayer_sub = _make_bayer_tiles((halo_sz, halo_sz), amp=10.0 if is_dark else 6.0)
+    halo_nonzero = halo_mask_raw.point(lambda v: 255 if v > 0 else 0)
+    halo_dithered = ImageChops.subtract(ImageChops.add(halo_mask_raw, bayer_add), bayer_sub)
+    halo_alpha_base = Image.composite(halo_dithered, halo_mask_raw, halo_nonzero)
+    hx0, hy0 = cx - halo_c, cy_art - halo_c
+
+    def _text_layer(text: str, font: ImageFont.FreeTypeFont, rgb_col: tuple[int, int, int], y_mid: int):
+        mask = Image.new("L", (spec.w, spec.h), 0)
+        ImageDraw.Draw(mask).text((cx, y_mid), text, font=font, fill=255, anchor="mm")
+        bb = mask.getbbox()
+        if not bb:
+            empty = Image.new("RGB", (1, 1), rgb_col)
+            return empty, Image.new("L", (1, 1), 0), cx, y_mid
+        m_crop = mask.crop(bb)
+        return Image.new("RGB", m_crop.size, rgb_col), m_crop, bb[0], bb[1]
+
+    slides = []
+    accents_rgb: list[tuple[int, int, int]] = []
     for cid, title, sub, acc_hex in SCREENSAVER_REEL:
-        bg_im = base_bg.copy()
-        d = ImageDraw.Draw(bg_im, "RGBA")
-        ar, ag, ab = h2rgb(acc_hex)
+        acc_rgb = h2rgb(acc_hex)
+        accents_rgb.append(acc_rgb)
+        ar, ag, ab = acc_rgb
         if is_dark:
             lr = int(round(ar + (246 - ar) * 0.42))
             lg = int(round(ag + (241 - ag) * 0.42))
@@ -957,21 +1108,7 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
         else:
             sub_rgb = ensure_contrast_against(acc_hex, bg_ref, min_cr=5.4)
 
-        halo_r = int(min(spec.w, spec.h) * 0.34)
-        for rad in range(halo_r, 16, -max(12, halo_r // 10)):
-            al = int((1.0 - rad / (halo_r + 8)) * (36 if is_dark else 20))
-            d.ellipse([cx - rad, cy_art - rad, cx + rad, cy_art + rad], fill=(ar, ag, ab, al))
-
-        m_off = round(28 * sc)
-        b_len = round(18 * sc)
-        for x, y, dx, dy in (
-            (m_off, m_off, b_len, b_len),
-            (spec.w - m_off, m_off, -b_len, b_len),
-            (m_off, spec.h - m_off, b_len, -b_len),
-            (spec.w - m_off, spec.h - m_off, -b_len, -b_len),
-        ):
-            d.line([(x, y), (x + dx, y)], fill=(ar, ag, ab, 145 if is_dark else 135), width=2)
-            d.line([(x, y), (x, y + dy)], fill=(ar, ag, ab, 145 if is_dark else 135), width=2)
+        halo_rgb_im = Image.new("RGB", halo_alpha_base.size, acc_rgb)
 
         art_path = (DEVICES_DIR / "neoretro_emblem.png") if cid == "emblem" else (CONSOLES_DIR / f"console_{cid}.png")
         art = Image.open(art_path).convert("RGBA")
@@ -981,53 +1118,144 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
         iw, ih = art.size
         fsc = min(max_art_w / iw, max_art_h / ih)
         nw, nh = max(1, int(round(iw * fsc))), max(1, int(round(ih * fsc)))
-        art_r = art.resize((nw, nh), Image.Resampling.LANCZOS)
+        art_r = art.convert("RGBa").resize((nw, nh), Image.Resampling.LANCZOS).convert("RGBA")
+        art_rgb = art_r.convert("RGB")
+        art_a = art_r.getchannel("A")
         ax0, ay0 = (spec.w - nw) // 2, cy_art - nh // 2
 
-        bg_im = draw_soft_contact_shadow(
-            bg_im, cx, ay0 + nh + round(4 * sc), int(nw * 0.42), max(6, round(8 * sc)), sh_rgba, blur_radius=7.0 * sc
-        )
-        d = ImageDraw.Draw(bg_im, "RGBA")
-        y_title = int(spec.h * 0.775)
-        y_rule = int(spec.h * 0.818)
-        y_sub = int(spec.h * 0.855)
-        d.text((cx, y_title), title, font=f_title, fill=title_col, anchor="mm")
-        d.rectangle([cx - round(54 * sc), y_rule, cx + round(54 * sc), y_rule + 2], fill=(*sub_rgb, 235))
-        d.text((cx, y_sub), sub, font=f_sub, fill=(*sub_rgb, 255), anchor="mm")
-        slides.append((bg_im, art_r, ax0, ay0))
+        # Detached contact shadow on tight bbox
+        sh_mask = Image.new("L", (spec.w, spec.h), 0)
+        sh_rx, sh_ry = int(nw * 0.42), max(6, round(8 * sc))
+        sh_cy = ay0 + nh + round(4 * sc)
+        ImageDraw.Draw(sh_mask).ellipse([cx - sh_rx, sh_cy - sh_ry, cx + sh_rx, sh_cy + sh_ry], fill=sh_rgba[3])
+        sh_mask = sh_mask.filter(ImageFilter.GaussianBlur(radius=7.0 * sc))
+        sbb = sh_mask.getbbox() or (0, 0, 1, 1)
+        sh_a = sh_mask.crop(sbb)
+        sh_rgb_im = Image.new("RGB", sh_a.size, sh_rgba[:3])
+        sx0, sy0 = sbb[0], sbb[1]
 
-    def compose_slide(s_idx: int, local_f: int) -> Image.Image:
-        bg_im, art_r, ax0, ay0 = slides[s_idx]
-        bob = int(round(math.sin((local_f / per_slide) * 2.0 * math.pi) * 4.0 * sc))
-        fr = bg_im.convert("RGBA")
-        fr.alpha_composite(art_r, (ax0, ay0 + bob))
-        d = ImageDraw.Draw(fr, "RGBA")
-        sp_pts = [
-            (int(spec.w * 0.24), int(spec.h * 0.26), 0.0),
-            (int(spec.w * 0.76), int(spec.h * 0.29), 1.8),
-            (int(spec.w * 0.27), int(spec.h * 0.59), 3.4),
-            (int(spec.w * 0.74), int(spec.h * 0.56), 4.9),
-        ]
-        for sx, sy, ph in sp_pts:
-            tw = 0.5 + 0.5 * math.sin((local_f / per_slide) * 2.0 * math.pi + ph)
-            al = int(20 + 145 * (tw ** 2))
-            arm = max(2, round((4 if tw > 0.6 else 2) * sc))
-            d.line([(sx - arm, sy), (sx + arm, sy)], fill=(*spark_rgb, al), width=1)
-            d.line([(sx, sy - arm), (sx, sy + arm)], fill=(*spark_rgb, al), width=1)
-        return fr.convert("RGB")
+        t_rgb, t_a, tx0, ty0 = _text_layer(title, f_title, title_rgb_col, y_title)
+        u_rgb, u_a, ux0, uy0 = _text_layer(sub, f_sub, sub_rgb, y_sub)
 
+        slides.append({
+            "halo_rgb": halo_rgb_im,
+            "art_rgb": art_rgb,
+            "art_a": art_a,
+            "ax0": ax0,
+            "ay0": ay0,
+            "sh_rgb": sh_rgb_im,
+            "sh_a": sh_a,
+            "sx0": sx0,
+            "sy0": sy0,
+            "t_rgb": t_rgb,
+            "t_a": t_a,
+            "tx0": tx0,
+            "ty0": ty0,
+            "u_rgb": u_rgb,
+            "u_a": u_a,
+            "ux0": ux0,
+            "uy0": uy0,
+            "sub_rgb": sub_rgb,
+        })
+
+    sp_pts = (
+        (int(spec.w * 0.24), int(spec.h * 0.26), 0.0),
+        (int(spec.w * 0.76), int(spec.h * 0.29), 1.8),
+        (int(spec.w * 0.27), int(spec.h * 0.59), 3.4),
+        (int(spec.w * 0.74), int(spec.h * 0.56), 4.9),
+    )
+
+    q = 3 if (spec.w * spec.h <= 720 * 720 or is_dark) else 4
     with tempfile.TemporaryDirectory() as td:
         td_p = Path(td)
         for fi in range(total):
             s_idx = fi // per_slide
             local_f = fi % per_slide
-            cur = compose_slide(s_idx, local_f)
-            if local_f >= per_slide - fade_f:
-                alpha = (local_f - (per_slide - fade_f) + 1) / (fade_f + 1)
-                nxt = compose_slide((s_idx + 1) % len(slides), 0)
-                cur = Image.blend(cur, nxt, alpha)
-            cur.save(td_p / f"f_{fi:04d}.png")
-        encode_mp4_loop(td_p, out_mp4, fps=fps, crf=23)
+            sl = slides[s_idx]
+
+            # Determine lifecycle stage: in -> hold -> out -> gap
+            if local_f < in_f:
+                k = local_f
+                u = (k + 1) / (in_f + 1)
+                halo_a = _smoothstep(u)
+                art_a_f = _smoothstep(u)
+                dy_art = round(12.0 * sc * (1.0 - _ease_out_cubic(u)))
+                sh_a_f = art_a_f ** 1.35
+                u_txt = k / in_f
+                txt_a_f = _smoothstep(u_txt)
+                dy_txt = round(6.0 * sc * (1.0 - _ease_out_cubic(u_txt)))
+                rule_w_scale = 0.20 + 0.80 * _ease_out_cubic(u_txt)
+                sparkle_a_f = _smoothstep(_clamp01((k - 1) / in_f))
+                t_idx = out_f + gap_f + k
+                p_tr = _smoothstep((t_idx + 1) / (t_tr + 1))
+                b_col = _lerp_rgb(accents_rgb[(s_idx - 1) % n_slides], accents_rgb[s_idx], p_tr)
+            elif local_f < in_f + hold_f:
+                bob_t = (local_f - in_f) / hold_f
+                halo_a = 1.0
+                art_a_f = 1.0
+                dy_art = round(-4.0 * sc * math.sin(2.0 * math.pi * bob_t))
+                sh_a_f = 1.0
+                txt_a_f = 1.0
+                dy_txt = 0
+                rule_w_scale = 1.0
+                sparkle_a_f = 1.0
+                b_col = accents_rgb[s_idx]
+            elif local_f < in_f + hold_f + out_f:
+                k = local_f - (in_f + hold_f)
+                u = (k + 1) / (out_f + 1)
+                art_a_f = 1.0 - _smoothstep(u)
+                halo_a = art_a_f
+                sh_a_f = art_a_f ** 1.35
+                sparkle_a_f = art_a_f ** 1.5
+                bob_cont = -4.0 * sc * math.sin(2.0 * math.pi * (local_f - in_f) / hold_f)
+                dy_art = round(bob_cont * (1.0 - _smoothstep(u)) - 10.0 * sc * _ease_in_quad(u))
+                u_txt = _clamp01((k + 1) / out_f)
+                txt_a_f = 1.0 - _smoothstep(u_txt)
+                dy_txt = round(-6.0 * sc * _ease_in_quad(u_txt))
+                rule_w_scale = 1.0 - 0.75 * _ease_in_quad(u_txt)
+                p_tr = _smoothstep((k + 1) / (t_tr + 1))
+                b_col = _lerp_rgb(accents_rgb[s_idx], accents_rgb[(s_idx + 1) % n_slides], p_tr)
+            else:
+                k = local_f - (in_f + hold_f + out_f)
+                halo_a = art_a_f = sh_a_f = txt_a_f = sparkle_a_f = 0.0
+                dy_art = dy_txt = 0
+                rule_w_scale = 0.0
+                t_idx = out_f + k
+                p_tr = _smoothstep((t_idx + 1) / (t_tr + 1))
+                b_col = _lerp_rgb(accents_rgb[s_idx], accents_rgb[(s_idx + 1) % n_slides], p_tr)
+
+            frame = base_bg.copy()
+            _paste_faded(frame, sl["halo_rgb"], halo_alpha_base, (hx0, hy0), halo_a)
+            _paste_faded(frame, sl["sh_rgb"], sl["sh_a"], (sl["sx0"], sl["sy0"]), sh_a_f)
+            _paste_faded(frame, sl["art_rgb"], sl["art_a"], (sl["ax0"], sl["ay0"] + dy_art), art_a_f)
+            _paste_faded(frame, sl["t_rgb"], sl["t_a"], (sl["tx0"], sl["ty0"] + dy_txt), txt_a_f)
+            _paste_faded(frame, sl["u_rgb"], sl["u_a"], (sl["ux0"], sl["uy0"] + dy_txt), txt_a_f)
+
+            d = ImageDraw.Draw(frame, "RGBA")
+            if txt_a_f > 0.005:
+                half_w = max(2, round(54 * sc * rule_w_scale))
+                ry = y_rule + dy_txt
+                d.rectangle(
+                    [cx - half_w, ry, cx + half_w, ry + r_thick - 1],
+                    fill=(*sl["sub_rgb"], int(round(235 * txt_a_f))),
+                )
+
+            if sparkle_a_f > 0.005:
+                tw_t = (local_f - in_f) / hold_f
+                for sx, sy, ph in sp_pts:
+                    tw = 0.5 + 0.5 * math.sin(tw_t * 2.0 * math.pi + ph)
+                    al = int(round((20 + 145 * (tw ** 2)) * sparkle_a_f))
+                    if al > 1:
+                        arm = max(2, round((4 if tw > 0.6 else 2) * sc))
+                        d.line([(sx - arm, sy), (sx + arm, sy)], fill=(*spark_rgb, al), width=1)
+                        d.line([(sx, sy - arm), (sx, sy + arm)], fill=(*spark_rgb, al), width=1)
+
+            b_rgba = (*b_col, bracket_alpha)
+            for rect in bracket_rects:
+                d.rectangle(rect, fill=b_rgba)
+
+            frame.save(td_p / f"f_{fi:04d}.png")
+        encode_mp4_loop(td_p, out_mp4, fps=fps, q=q, gop=per_slide)
 
 
 # ---------------------------------------------------------------------------
@@ -2675,16 +2903,17 @@ def build_resolution_tree(
         if idx == 0:
             explore_overlay = ov
 
-    # Full-quality native ambient muxlaunch.mp4 (6s 24fps)
+    # Lightweight native ambient muxlaunch.mp4 (6s 10fps MPEG-4 ASP for low CPU decode on H700)
     if with_mp4 and shutil.which("ffmpeg"):
-        fps = 24
+        fps = 10
         total = 6 * fps
+        q = 3 if (spec.w * spec.h <= 720 * 720 or PALETTES[default_pal]["mode"] == "dark") else 4
         with tempfile.TemporaryDirectory() as td:
             td_p = Path(td)
             for fi in range(total):
                 fr = render_ambient_wall_frame(default_pal, fi / total, base_bg, spec, grid_overlay)
                 fr.save(td_p / f"f_{fi:04d}.png")
-            encode_mp4_loop(td_p, wall_dir / "muxlaunch.mp4", fps=fps, crf=23)
+            encode_mp4_loop(td_p, wall_dir / "muxlaunch.mp4", fps=fps, q=q, gop=total)
 
     # Full generic Splash Suite (keep full 24-bit RGB for silky banding-free radial halos & gradients!)
     boot = render_transition_screen(default_pal, "bootlogo", spec)
