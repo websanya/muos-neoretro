@@ -1,8 +1,8 @@
 # Contributing to NeoRetro
 
-Contributions to **NeoRetro** are welcome. Keep PRs focused and validate themes before opening one.
+Pull requests and bug reports are welcome. Keep PRs focused on one change and validate the themes before opening one.
 
-## Repository Layout
+## Repository layout
 
 ```text
 muos-neoretro/
@@ -16,11 +16,11 @@ muos-neoretro/
 │   └── previews/                   # README & Social Preview renders
 ├── companion/                      # On-device Python 3.11 stdlib modules (no pip deps)
 │   ├── bulk_game_framer.py         # Per-system box-art framing task
-│   ├── carousel_grid_builder.py    # 3-mode Explore view switcher & Vitrine tile builder
+│   ├── carousel_grid_builder.py    # 3-mode Explore view switcher & carousel tile builder
 │   ├── device_personalizer.py      # 12-handheld bootlogo/splash/Explore personalizer
 │   └── smart_folder_matcher.py     # core.cfg ROM folder to 33-console card matcher
 ├── fonts/                          # IBM Plex Sans + JetBrains Mono + SIL OFL 1.1 (OFL.txt)
-├── site/                           # Bilingual (EN/RU) GitHub Pages landing & interactive preview
+├── site/                           # Bilingual (EN/RU) GitHub Pages landing & preview site
 │   ├── index.html
 │   ├── styles.css
 │   ├── app.js
@@ -44,9 +44,9 @@ muos-neoretro/
 └── README.ru.md
 ```
 
-## Local Build & Validation
+## Local build & validation
 
-Requirements: **Python 3.10+**, **Pillow (`pip install pillow`)**, **`rsvg-convert` (`librsvg2-bin` / `librsvg`)**, and **`ffmpeg`** (optional, for `.mp4` loops and `.ogg` BGM).
+Requires Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional, for `.mp4` loops and `.ogg` BGM).
 
 ```bash
 # Fast no-MP4 iteration build
@@ -57,14 +57,14 @@ python3 tools/build-release.py
 ```
 
 Before opening a pull request:
-1. Run `./tools/control-muos-theme validate --theme "build/themes/NeoRetro Dark" --strict-rgb` and the same for `NeoRetro Light` (checks INI files, SVGs, fonts, RGB configs, and complete `0..9` overlay indicator sets).
-2. Verify all shell scripts in Companion pass `sh -n` syntax checks (`#!/bin/sh`, BusyBox-compatible).
-3. On-device code in `companion/` and `tools/neoretro_coll_daemon.py` runs on the Python that ships with muOS (3.11.8 on Andromeda 2606.0), so use only the standard library and nothing newer than Python 3.11 (plus `/usr/bin/magick` for image compositing). Target `/run/muos/storage/...` rather than hardcoded `/mnt/mmc` or `/mnt/sdcard`. Build tools in `tools/` run on your computer and only need Python 3.10+.
-4. Never commit copyrighted scraped game box art or personal RetroArch/device configs.
-5. If you change `site/` or theme palettes, run `node --check site/app.js`, check `EN` / `RU` and `Light` / `Dark` in a browser, and keep shared visual design tokens synced with [`muos-observer`](https://github.com/websanya/muos-observer).
+1. Run `./tools/control-muos-theme validate --theme "build/themes/NeoRetro Dark" --strict-rgb` and the same for `NeoRetro Light` to check INI files, SVGs, fonts, RGB configs, and complete `0..9` overlay indicator sets.
+2. Check that every Companion shell script passes `sh -n` syntax checks (`#!/bin/sh`, BusyBox-compatible).
+3. Keep on-device code in `companion/` and `tools/neoretro_coll_daemon.py` restricted to the Python 3.11.8 standard library shipped with muOS Andromeda 2606.0 (plus `/usr/bin/magick` for image compositing). Target `/run/muos/storage/...` instead of hardcoding `/mnt/mmc` or `/mnt/sdcard`. Desktop build tools in `tools/` only need Python 3.10+.
+4. Do not commit copyrighted scraped game box art or personal RetroArch/device configs.
+5. If you edit `site/` or theme palettes, run `node --check site/app.js`, check `EN` / `RU` and `Light` / `Dark` in a browser, and keep shared visual design tokens aligned with [`muos-observer`](https://github.com/websanya/muos-observer).
 
-## Adding a New Handheld to Device Personalizer
+## Adding a new handheld to Device Personalizer
 
 1. Add the device's `/opt/muos/device/config/board/name` entry to `DEVICE_DB` in `companion/device_personalizer.py`.
 2. Add a transparent RGBA render (`<= 512×512`) as `assets/devices/<board-id>.png`.
-3. If the handheld introduces a new muOS screen resolution, add a `ResolutionSpec` entry to `tools/layout_spec.py` and run `python3 tools/layout_spec.py` so all grid and dual-column assertions in `verify_all_specs()` pass.
+3. If the handheld introduces a new muOS screen resolution, add a `ResolutionSpec` entry to `tools/layout_spec.py` and run `python3 tools/layout_spec.py` so every assertion in `verify_all_specs()` passes.
