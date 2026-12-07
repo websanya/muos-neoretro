@@ -122,128 +122,163 @@
   </header>
 
   <main id="main-content">
-    <!-- 3. Hero + Interactive Handheld Live Demo -->
+    <!-- 3. Compact Hero + Full-Width Interactive Handheld Showcase -->
     <section id="top" class="section hero-section">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <p class="kicker-pill" data-i18n="hero.kicker">muOS 2606.0 Andromeda+ • 5 resolutions</p>
-          <h1 class="hero-title" data-i18n="hero.headline">Dark &amp; Light themes for all 5 muOS resolutions.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">Two standalone .muxthm themes built per resolution from 640×480 to 1280×720. Both include opaque in-game HUDs for Pickles and RetroArch, a horizontal Explore carousel, and an optional Companion pack.</p>
-
-          <ul class="fact-chips" aria-label="Key technical specs">
-            <li class="fact-chip" data-i18n="hero.facts.0">6 accents + stick RGB</li>
-            <li class="fact-chip chip-jade" data-i18n="hero.facts.1">-85% video decode CPU</li>
-            <li class="fact-chip" data-i18n="hero.facts.2">No-SSH Companion</li>
-          </ul>
-
-          <div class="cta-row">
-            <a class="btn btn-primary" data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaPrimary">Download v1.1.0</a>
-            <a href="#efficiency" class="btn btn-secondary" data-i18n="hero.ctaSecondary">CPU &amp; Video</a>
-            <a class="text-link" data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="hero.ctaRepo">View on GitHub</span>
-              <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
-                <path d="M5 11L11 5M6 5h5v5"/>
-              </svg>
-            </a>
+      <div class="container">
+        <div class="hero-header">
+          <div class="hero-copy">
+            <p class="kicker-pill" data-i18n="hero.kicker">muOS 2606.0 Andromeda+ • 5 resolutions</p>
+            <h1 class="hero-title" data-i18n="hero.headline">Dark &amp; Light themes for all 5 muOS resolutions.</h1>
+            <p class="hero-lead" data-i18n="hero.subhead">Two standalone .muxthm themes built per resolution from 640×480 to 1280×720. Both include opaque in-game HUDs for Pickles and RetroArch, a horizontal Explore carousel, and an optional Companion pack.</p>
           </div>
 
-          <div class="terminal-card">
-            <div class="terminal-header">
-              <span class="terminal-title" data-i18n="hero.buildLabel">Build and validate all 5 resolutions locally</span>
-              <button type="button" class="btn-copy" data-copy-key="buildCmd">
-                <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
-                  <rect x="5" y="5" width="9" height="9" rx="1"/>
-                  <path d="M3 11H2V2h9v1"/>
+          <div class="hero-actions">
+            <div class="cta-row">
+              <a class="btn btn-primary" data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaPrimary">Download v1.1.0</a>
+              <a href="#efficiency" class="btn btn-secondary" data-i18n="hero.ctaSecondary">CPU &amp; Video</a>
+              <a class="text-link" data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="hero.ctaRepo">View on GitHub</span>
+                <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                  <path d="M5 11L11 5M6 5h5v5"/>
                 </svg>
-                <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
-              </button>
+              </a>
             </div>
-            <pre class="terminal-code"><code id="code-buildCmd">git clone https://github.com/websanya/muos-neoretro.git
-cd muos-neoretro
-python3 tools/build-release.py</code></pre>
-            <p class="terminal-note" data-i18n="hero.buildNote">Builds dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm, and dist/NeoRetro-Companion.muxzip, and validates with --strict-rgb.</p>
+
+            <ul class="fact-chips" aria-label="Key technical specs">
+              <li class="fact-chip" data-i18n="hero.facts.0">6 accents + stick RGB</li>
+              <li class="fact-chip chip-jade" data-i18n="hero.facts.1">-85% video decode CPU</li>
+              <li class="fact-chip" data-i18n="hero.facts.2">No-SSH Companion</li>
+            </ul>
           </div>
         </div>
 
-        <!-- Interactive Handheld Live Demo -->
-        <aside id="live-demo" class="hw-card demo-card" aria-labelledby="demo-heading">
-          <div class="hw-bar">
+        <!-- Full-Width Interactive Handheld Live Demo (+ Theater Fullscreen) -->
+        <section id="live-demo" class="hw-card demo-card" aria-label="Interactive NeoRetro handheld simulator">
+          <div class="hw-bar demo-hw-bar">
             <div class="hw-bar-left">
               <span class="hw-led led-jade" aria-hidden="true"></span>
               <span class="hw-bar-eyebrow" data-i18n="demo.eyebrow">Handheld preview</span>
+              <span class="hw-bar-tag demo-res-badge" id="demo-res-tag">640×480 • RG 40XX H</span>
             </div>
-            <span class="hw-bar-tag" id="demo-res-tag">640×480 • RG 40XX H</span>
+
+            <div class="demo-bar-tools">
+              <div class="demo-bar-seg" role="group" aria-label="Display mode">
+                <button type="button" class="demo-bar-btn" data-demo-view="chassis" aria-pressed="true" data-i18n="demo.views.chassis">RG 40XX H</button>
+                <button type="button" class="demo-bar-btn" data-demo-view="screen" aria-pressed="false" data-i18n="demo.views.screen">Screen 4:3</button>
+              </div>
+
+              <div class="demo-bar-seg demo-bar-theme" role="group" aria-label="Preview theme">
+                <button type="button" class="demo-bar-btn" data-theme-quick="light" aria-pressed="false" data-i18n="nav.themeOptions.light">Light</button>
+                <button type="button" class="demo-bar-btn" data-theme-quick="dark" aria-pressed="false" data-i18n="nav.themeOptions.dark">Dark</button>
+              </div>
+
+              <button type="button" class="demo-fs-btn" id="btn-demo-fullscreen" aria-pressed="false" title="Toggle fullscreen (F)">
+                <svg class="icon-14 fs-icon-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                  <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>
+                </svg>
+                <svg class="icon-14 fs-icon-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                  <path d="M6 2v4H2M10 2v4h4M14 10h-4v4M2 10h4v4"/>
+                </svg>
+                <span id="demo-fs-label" data-i18n="demo.fullscreenEnter">Fullscreen</span>
+                <kbd class="demo-fs-kbd" id="demo-fs-kbd">F</kbd>
+              </button>
+            </div>
           </div>
 
-          <div class="hw-body">
-            <h2 id="demo-heading" class="widget-title" data-i18n="demo.title">Try NeoRetro screens in your browser</h2>
-            <p class="widget-subhead" data-i18n="demo.subhead">Switch between 8 screens, cycle all 6 accent and stick RGB pairs, watch the 21s screensaver, and test the volume bar and 0..9 in-game HUDs.</p>
-
-            <div class="playground-controls">
-              <div class="control-group">
-                <span class="control-label" data-i18n="demo.screenLabel">Screen</span>
-                <div class="segmented seg-grid-4" role="group" aria-label="Screen view">
-                  <button type="button" class="seg-btn" data-demo-screen="carousel" aria-pressed="true" data-i18n="demo.screens.carousel">Carousel</button>
-                  <button type="button" class="seg-btn" data-demo-screen="main" aria-pressed="false" data-i18n="demo.screens.main">Main Menu</button>
-                  <button type="button" class="seg-btn" data-demo-screen="list" aria-pressed="false" data-i18n="demo.screens.list">Explore List</button>
-                  <button type="button" class="seg-btn" data-demo-screen="collection" aria-pressed="false" data-i18n="demo.screens.collection">Collections</button>
-                  <button type="button" class="seg-btn" data-demo-screen="pickles" aria-pressed="false" data-i18n="demo.screens.pickles">Pickles</button>
-                  <button type="button" class="seg-btn" data-demo-screen="wizard" aria-pressed="false" data-i18n="demo.screens.wizard">Setup</button>
-                  <button type="button" class="seg-btn" data-demo-screen="hud" aria-pressed="false" data-i18n="demo.screens.hud">In-Game HUD</button>
-                  <button type="button" class="seg-btn" data-demo-screen="screensaver" aria-pressed="false" data-i18n="demo.screens.screensaver">Screensaver</button>
-                </div>
+          <div class="hw-body demo-hw-body">
+            <div class="demo-toolbar">
+              <div class="demo-tool-screens" role="group" aria-label="Screen view">
+                <button type="button" class="seg-btn" data-demo-screen="carousel" aria-pressed="true" data-i18n="demo.screens.carousel">Carousel</button>
+                <button type="button" class="seg-btn" data-demo-screen="main" aria-pressed="false" data-i18n="demo.screens.main">Main Menu</button>
+                <button type="button" class="seg-btn" data-demo-screen="list" aria-pressed="false" data-i18n="demo.screens.list">Explore List</button>
+                <button type="button" class="seg-btn" data-demo-screen="collection" aria-pressed="false" data-i18n="demo.screens.collection">Collections</button>
+                <button type="button" class="seg-btn" data-demo-screen="pickles" aria-pressed="false" data-i18n="demo.screens.pickles">Pickles</button>
+                <button type="button" class="seg-btn" data-demo-screen="wizard" aria-pressed="false" data-i18n="demo.screens.wizard">Setup</button>
+                <button type="button" class="seg-btn" data-demo-screen="hud" aria-pressed="false" data-i18n="demo.screens.hud">In-Game HUD</button>
+                <button type="button" class="seg-btn" data-demo-screen="screensaver" aria-pressed="false" data-i18n="demo.screens.screensaver">Screensaver</button>
               </div>
 
-              <div class="control-group">
-                <span class="control-label" data-i18n="demo.accentLabel">Accent &amp; Stick RGB</span>
-                <div class="segmented seg-grid-3" role="group" aria-label="Accent palette">
-                  <button type="button" class="seg-btn" data-demo-accent="primary" aria-pressed="true" data-i18n="demo.accents.primary">Rose / Terracotta</button>
-                  <button type="button" class="seg-btn" data-demo-accent="cool" aria-pressed="false" data-i18n="demo.accents.cool">Cyan / Jade</button>
-                  <button type="button" class="seg-btn" data-demo-accent="warm" aria-pressed="false" data-i18n="demo.accents.warm">Amber / Cobalt</button>
-                </div>
+              <div class="demo-tool-accents segmented" role="group" aria-label="Accent palette">
+                <button type="button" class="seg-btn" data-demo-accent="primary" aria-pressed="true">
+                  <span class="accent-swatch swatch-primary" aria-hidden="true"></span>
+                  <span data-i18n="demo.accents.primary">Rose / Terracotta</span>
+                </button>
+                <button type="button" class="seg-btn" data-demo-accent="cool" aria-pressed="false">
+                  <span class="accent-swatch swatch-cool" aria-hidden="true"></span>
+                  <span data-i18n="demo.accents.cool">Cyan / Jade</span>
+                </button>
+                <button type="button" class="seg-btn" data-demo-accent="warm" aria-pressed="false">
+                  <span class="accent-swatch swatch-warm" aria-hidden="true"></span>
+                  <span data-i18n="demo.accents.warm">Amber / Cobalt</span>
+                </button>
               </div>
             </div>
 
-            <!-- Photorealistic Anbernic RG 40XX H Chassis with Live 4:3 Screen, RGB Stick Rings & Interactive Buttons -->
-            <div class="handheld-wrap">
-              <div class="hh-top-controls" role="group" aria-label="Top-edge volume rocker">
-                <div class="hh-vol-rocker">
-                  <button type="button" class="hh-vol-key" id="btn-vol-down" title="Volume / HUD Down">Vol−</button>
-                  <button type="button" class="hh-vol-key" id="btn-vol-up" title="Volume / HUD Up">Vol+</button>
-                </div>
-              </div>
-
-              <div class="handheld-shell" id="handheld-shell" data-accent="primary" tabindex="0">
-                <!-- Layer 1: Exact 4:3 live screen, compact menu bar & non-blocking toast behind bezel cutout -->
-                <div class="hh-screen-frame">
-                  <div class="hh-screen" id="hh-screen" aria-live="polite"></div>
-                  <div class="hh-vol-overlay" id="hh-vol-overlay" hidden></div>
-                  <div class="hh-toast" id="hh-toast" hidden></div>
+            <!-- Photorealistic Anbernic RG 40XX H Chassis + Screen-Only 4:3 Stage -->
+            <div class="handheld-stage">
+              <div class="handheld-wrap" id="handheld-wrap" data-view="chassis">
+                <div class="hh-top-controls" role="group" aria-label="Top-edge volume rocker">
+                  <div class="hh-vol-rocker">
+                    <button type="button" class="hh-vol-key" id="btn-vol-down" title="Volume / HUD Down (-)">Vol−</button>
+                    <button type="button" class="hh-vol-key" id="btn-vol-up" title="Volume / HUD Up (=)">Vol+</button>
+                  </div>
                 </div>
 
-                <!-- Layer 2: Photorealistic Matte Black RG 40XX H front chassis (transparent 4:3 cutout) -->
-                <img class="hh-chassis-img" src="assets/rg40xxh-chassis.webp" width="1200" height="612" alt="Anbernic RG 40XX H matte black handheld shell">
+                <div class="handheld-shell" id="handheld-shell" data-accent="primary" data-view="chassis" tabindex="0">
+                  <!-- Layer 1: Exact 4:3 live screen, compact menu bar & non-blocking toast -->
+                  <div class="hh-screen-frame">
+                    <div class="hh-screen" id="hh-screen" aria-live="polite"></div>
+                    <div class="hh-vol-overlay" id="hh-vol-overlay" aria-hidden="true"></div>
+                    <div class="hh-toast" id="hh-toast" aria-live="polite"></div>
+                  </div>
 
-                <!-- Layer 3: Live glowing RGB LED light rings mapped onto the physical frosted stick collars -->
-                <span class="hh-rgb-ring ring-left" aria-hidden="true"></span>
-                <span class="hh-rgb-ring ring-right" aria-hidden="true"></span>
+                  <!-- Layer 2: Photorealistic Matte Black RG 40XX H front chassis (transparent 4:3 cutout) -->
+                  <img class="hh-chassis-img" src="assets/rg40xxh-chassis.webp" width="1200" height="612" alt="Anbernic RG 40XX H matte black handheld shell">
 
-                <!-- Layer 4: Precision interactive hit zones mapped onto real physical buttons -->
-                <div class="hh-hit-layer">
-                  <button type="button" class="hh-hit hit-dpad-u" id="btn-dpad-up" title="D-Pad Up (↑): Move / HUD +" aria-label="D-Pad Up"></button>
-                  <button type="button" class="hh-hit hit-dpad-d" id="btn-dpad-down" title="D-Pad Down (↓): Move / HUD −" aria-label="D-Pad Down"></button>
-                  <button type="button" class="hh-hit hit-dpad-l" id="btn-prev-console" title="D-Pad Left (←): Previous" aria-label="D-Pad Left"></button>
-                  <button type="button" class="hh-hit hit-dpad-r" id="btn-next-console" title="D-Pad Right (→): Next" aria-label="D-Pad Right"></button>
+                  <!-- Layer 3: Live glowing RGB LED light rings mapped onto the physical frosted stick collars -->
+                  <span class="hh-rgb-ring ring-left" aria-hidden="true"></span>
+                  <span class="hh-rgb-ring ring-right" aria-hidden="true"></span>
 
-                  <button type="button" class="hh-hit hit-round hit-menu" id="btn-menu" title="Menu (M): Main Menu / Pickles Pause" aria-label="Menu"></button>
+                  <!-- Layer 4: Precision interactive hit zones mapped onto real physical buttons -->
+                  <div class="hh-hit-layer">
+                    <button type="button" class="hh-hit hit-dpad-u" id="btn-dpad-up" title="D-Pad Up (↑): Move / HUD +" aria-label="D-Pad Up"></button>
+                    <button type="button" class="hh-hit hit-dpad-d" id="btn-dpad-down" title="D-Pad Down (↓): Move / HUD −" aria-label="D-Pad Down"></button>
+                    <button type="button" class="hh-hit hit-dpad-l" id="btn-prev-console" title="D-Pad Left (←): Previous" aria-label="D-Pad Left"></button>
+                    <button type="button" class="hh-hit hit-dpad-r" id="btn-next-console" title="D-Pad Right (→): Next" aria-label="D-Pad Right"></button>
 
-                  <button type="button" class="hh-hit hit-round hit-x" id="btn-x" title="X: View Mode / Layout / Options" aria-label="Button X"></button>
-                  <button type="button" class="hh-hit hit-round hit-y" id="btn-y" title="Y: Collect / Screensaver" aria-label="Button Y"></button>
-                  <button type="button" class="hh-hit hit-round hit-a" id="btn-a" title="A (Enter): Open / Select" aria-label="Button A"></button>
-                  <button type="button" class="hh-hit hit-round hit-b" id="btn-b" title="B (Esc): Back / Resume" aria-label="Button B"></button>
+                    <button type="button" class="hh-hit hit-round hit-menu" id="btn-menu" title="Menu (M): Main Menu / Pickles Pause" aria-label="Menu"></button>
 
-                  <button type="button" class="hh-hit hit-pill hit-se" id="btn-select" title="SELECT: Collections" aria-label="Select"></button>
-                  <button type="button" class="hh-hit hit-pill hit-st" id="btn-start" title="START: Companion Setup" aria-label="Start"></button>
+                    <button type="button" class="hh-hit hit-round hit-x" id="btn-x" title="X: View Mode / Layout / Options" aria-label="Button X"></button>
+                    <button type="button" class="hh-hit hit-round hit-y" id="btn-y" title="Y: Collect / Screensaver" aria-label="Button Y"></button>
+                    <button type="button" class="hh-hit hit-round hit-a" id="btn-a" title="A (Enter): Open / Select" aria-label="Button A"></button>
+                    <button type="button" class="hh-hit hit-round hit-b" id="btn-b" title="B (B / Backspace): Back / Resume" aria-label="Button B"></button>
+
+                    <button type="button" class="hh-hit hit-pill hit-se" id="btn-select" title="SELECT: Collections" aria-label="Select"></button>
+                    <button type="button" class="hh-hit hit-pill hit-st" id="btn-start" title="START: Companion Setup" aria-label="Start"></button>
+                  </div>
+                </div>
+
+                <!-- Compact Gamepad Dock (shown in Screen 4:3 mode & default mobile view) -->
+                <div class="hh-pad-dock" id="hh-pad-dock" role="group" aria-label="On-screen handheld controls">
+                  <div class="pad-group pad-dpad">
+                    <button type="button" class="pad-btn" data-pad-action="left" aria-label="D-Pad Left">◀</button>
+                    <button type="button" class="pad-btn" data-pad-action="up" aria-label="D-Pad Up">▲</button>
+                    <button type="button" class="pad-btn" data-pad-action="down" aria-label="D-Pad Down">▼</button>
+                    <button type="button" class="pad-btn" data-pad-action="right" aria-label="D-Pad Right">▶</button>
+                  </div>
+                  <div class="pad-group pad-sys">
+                    <button type="button" class="pad-btn pad-pill" data-pad-action="m" title="Menu (M)">M</button>
+                    <button type="button" class="pad-btn pad-pill" data-pad-action="se" title="Collections">SE</button>
+                    <button type="button" class="pad-btn pad-pill" data-pad-action="st" title="Setup">ST</button>
+                    <button type="button" class="pad-btn pad-pill" data-pad-action="vol-down" title="Volume Down (-)">Vol−</button>
+                    <button type="button" class="pad-btn pad-pill" data-pad-action="vol-up" title="Volume Up (=)">Vol+</button>
+                  </div>
+                  <div class="pad-group pad-abxy">
+                    <button type="button" class="pad-btn pad-round" data-pad-action="y" aria-label="Button Y">Y</button>
+                    <button type="button" class="pad-btn pad-round" data-pad-action="x" aria-label="Button X">X</button>
+                    <button type="button" class="pad-btn pad-round" data-pad-action="b" aria-label="Button B">B</button>
+                    <button type="button" class="pad-btn pad-round pad-primary" data-pad-action="a" aria-label="Button A">A</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -259,10 +294,10 @@ python3 tools/build-release.py</code></pre>
             </div>
 
             <div class="demo-bar-actions">
-              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B returns to Main Menu • top Vol−/Vol+ opens the compact bar.</span>
+              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.</span>
             </div>
           </div>
-        </aside>
+        </section>
       </div>
     </section>
 
@@ -412,7 +447,14 @@ python3 tools/build-release.py</code></pre>
             <span class="hw-bar-tag">640×480 → 1280×720</span>
           </div>
           <div class="hw-body">
-            <img src="assets/multi-res-gallery.png" alt="NeoRetro 5 native resolution layouts" loading="lazy">
+            <button type="button" class="lightbox-trigger multi-res-trigger" id="multi-res-trigger" aria-label="Open 5 native resolution layouts fullscreen">
+              <img src="assets/multi-res-gallery.png" alt="NeoRetro 5 native resolution layouts" loading="lazy">
+              <span class="zoom-badge" aria-hidden="true">
+                <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+                  <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>
+                </svg>
+              </span>
+            </button>
           </div>
         </figure>
       </div>
@@ -485,6 +527,23 @@ python3 tools/build-release.py</code></pre>
           </div>
         </div>
 
+        <div class="terminal-card build-source-card">
+          <div class="terminal-header">
+            <span class="terminal-title" data-i18n="hero.buildLabel">Build and validate all 5 resolutions locally</span>
+            <button type="button" class="btn-copy" data-copy-key="buildCmd">
+              <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                <rect x="5" y="5" width="9" height="9" rx="1"/>
+                <path d="M3 11H2V2h9v1"/>
+              </svg>
+              <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
+            </button>
+          </div>
+          <pre class="terminal-code"><code id="code-buildCmd">git clone https://github.com/websanya/muos-neoretro.git
+cd muos-neoretro
+python3 tools/build-release.py</code></pre>
+          <p class="terminal-note" data-i18n="hero.buildNote">Builds dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm, and dist/NeoRetro-Companion.muxzip, and validates with --strict-rgb.</p>
+        </div>
+
         <div class="faq-section-wrap">
           <h2 class="section-title faq-heading" data-i18n="faq.title">Common questions</h2>
           <div class="faq-list" id="faq-list"></div>
@@ -535,6 +594,31 @@ python3 tools/build-release.py</code></pre>
       </div>
     </div>
   </footer>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div class="lightbox-backdrop" id="img-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="hw-card lightbox-dialog">
+      <div class="hw-bar lightbox-bar">
+        <div class="hw-bar-left">
+          <span class="hw-led led-cobalt" aria-hidden="true"></span>
+          <span class="hw-bar-eyebrow" id="lightbox-title">Preview</span>
+          <span class="hw-bar-tag" id="lightbox-counter"></span>
+        </div>
+        <button type="button" class="demo-fs-btn lightbox-close" id="lightbox-close" aria-label="Close preview">
+          <span data-i18n="lightbox.close">Close</span>
+          <kbd class="demo-fs-kbd">Esc</kbd>
+        </button>
+      </div>
+      <div class="lightbox-stage">
+        <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous image">◀</button>
+        <img id="lightbox-img" alt="">
+        <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next image">▶</button>
+      </div>
+      <div class="lightbox-footer">
+        <p class="lightbox-caption" id="lightbox-caption"></p>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js" defer></script>
 </body>

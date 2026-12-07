@@ -40,15 +40,20 @@
       official: "NINTENDO FAMICOM",
       code: "HVC-001  •  1983",
       tag: "8-BIT  •  1983",
+      barBg: "#a8363b",
+      tagFg: "#ebc25e",
+      cov1: "#2a1622",
+      cov2: "#160d14",
+      covAcc: "#e27996",
       cpu: "6502 Ricoh 2A03 @ 1.79 MHz",
       vid: "256x240 PPU • 54 Colors",
       snd: "5-ch APU Mono + Exp Audio",
       img: "assets/consoles/fc.png",
       games: [
-        { id: "fc-mm", title: "Micro Mages", year: "2019", core: "FCEUmm", genre: "Co-Op Platformer" },
-        { id: "fc-alwa", title: "Alwa's Awakening 8-Bit", year: "2021", core: "FCEUmm", genre: "Metroidvania" },
-        { id: "fc-liz", title: "Lizard", year: "2018", core: "Nestopia", genre: "Exploration" },
-        { id: "fc-bb", title: "Blade Buster", year: "2010", core: "FCEUmm", genre: "Caravan Shmup" }
+        { id: "fc-mm", title: "Micro Mages", year: "2019", core: "FCEUmm", ext: "NES", genre: "Co-Op Platformer", cov1: "#1a223a", cov2: "#0d1122", covAcc: "#ebc25e" },
+        { id: "fc-alwa", title: "Alwa's Awakening 8-Bit", year: "2021", core: "FCEUmm", ext: "NES", genre: "Metroidvania", cov1: "#22183a", cov2: "#120d22", covAcc: "#56d4ca" },
+        { id: "fc-liz", title: "Lizard", year: "2018", core: "Nestopia", ext: "NES", genre: "Exploration", cov1: "#1c2b22", cov2: "#0f1713", covAcc: "#78c87a" },
+        { id: "fc-bb", title: "Blade Buster", year: "2010", core: "FCEUmm", ext: "NES", genre: "Caravan Shmup", cov1: "#331722", cov2: "#180b12", covAcc: "#e27996" }
       ]
     },
     {
@@ -58,15 +63,20 @@
       official: "SUPER FAMICOM",
       code: "SHVC-001  •  1990",
       tag: "16-BIT  •  1990",
+      barBg: "#5b489c",
+      tagFg: "#c7bcff",
+      cov1: "#251c3f",
+      cov2: "#130e24",
+      covAcc: "#9e8cff",
       cpu: "65C816 Ricoh 5A22 @ 3.58 MHz",
       vid: "256x224 Mode 7 • 32K Colors",
       snd: "Sony SPC700 8-ch ADPCM",
       img: "assets/consoles/sfc.png",
       games: [
-        { id: "sfc-sbg", title: "Super Boss Gaiden", year: "2016", core: "Snes9x", genre: "Action Arcade" },
-        { id: "sfc-dot", title: "Dottie Dreads Nought", year: "2021", core: "Snes9x", genre: "Platformer" },
-        { id: "sfc-syd", title: "Sydney Hunter & Caverns", year: "2017", core: "Snes9x", genre: "Action Adventure" },
-        { id: "sfc-ck", title: "Classic Kong Complete", year: "2013", core: "Snes9x", genre: "Arcade" }
+        { id: "sfc-sbg", title: "Super Boss Gaiden", year: "2016", core: "Snes9x", ext: "SFC", genre: "Action Arcade", cov1: "#321a2d", cov2: "#170c18", covAcc: "#e27996" },
+        { id: "sfc-dot", title: "Dottie Dreads Nought", year: "2021", core: "Snes9x", ext: "SFC", genre: "Platformer", cov1: "#1f2342", cov2: "#101226", covAcc: "#56d4ca" },
+        { id: "sfc-syd", title: "Sydney Hunter & Caverns", year: "2017", core: "Snes9x", ext: "SFC", genre: "Action Adventure", cov1: "#302318", cov2: "#17110b", covAcc: "#ebc25e" },
+        { id: "sfc-ck", title: "Classic Kong Complete", year: "2013", core: "Snes9x", ext: "SFC", genre: "Arcade", cov1: "#34191e", cov2: "#190c10", covAcc: "#ff8c66" }
       ]
     },
     {
@@ -76,15 +86,20 @@
       official: "GAME BOY ADVANCE",
       code: "AGB-001  •  2001",
       tag: "32-BIT  •  2001",
+      barBg: "#3d4db8",
+      tagFg: "#56d4ca",
+      cov1: "#162638",
+      cov2: "#0d1522",
+      covAcc: "#56d4ca",
       cpu: "32-bit ARM7TDMI @ 16.8 MHz",
       vid: "240x160 3:2 TFT • 32K Colors",
       snd: "Dual 8-bit DAC + GB Stereo",
       img: "assets/consoles/gba.png",
       games: [
-        { id: "gba-apo", title: "Apotris v4.0", year: "2024", core: "mGBA", genre: "Block Puzzle" },
-        { id: "gba-gbg", title: "Goodboy Galaxy Demo", year: "2023", core: "mGBA", genre: "Exploration" },
-        { id: "gba-cel", title: "Celeste Classic GBA", year: "2022", core: "mGBA", genre: "Precision Platformer" },
-        { id: "gba-sky", title: "Skyland", year: "2023", core: "mGBA", genre: "Tactical Builder" }
+        { id: "gba-apo", title: "Apotris v4.0", year: "2024", core: "mGBA", ext: "GBA", genre: "Block Puzzle", cov1: "#142733", cov2: "#0b161f", covAcc: "#56d4ca" },
+        { id: "gba-gbg", title: "Goodboy Galaxy Demo", year: "2023", core: "mGBA", ext: "GBA", genre: "Exploration", cov1: "#211f40", cov2: "#111026", covAcc: "#e27996" },
+        { id: "gba-cel", title: "Celeste Classic GBA", year: "2022", core: "mGBA", ext: "GBA", genre: "Precision Platformer", cov1: "#2e1a30", cov2: "#160d19", covAcc: "#ff7a98" },
+        { id: "gba-sky", title: "Skyland", year: "2023", core: "mGBA", ext: "GBA", genre: "Tactical Builder", cov1: "#182d38", cov2: "#0c1821", covAcc: "#ebc25e" }
       ]
     },
     {
@@ -94,15 +109,20 @@
       official: "SEGA MEGA DRIVE",
       code: "HAA-2510  •  1988",
       tag: "16-BIT  •  1988",
+      barBg: "#2c54a8",
+      tagFg: "#8eb8ff",
+      cov1: "#15213d",
+      cov2: "#0b1121",
+      covAcc: "#6ea8ff",
       cpu: "Motorola 68000 @ 7.67 MHz",
       vid: "320x224 VDP • 512 Palette",
       snd: "YM2612 6-ch FM + SN76489",
       img: "assets/consoles/md.png",
       games: [
-        { id: "md-tw", title: "Tanglewood", year: "2018", core: "Genesis Plus GX", genre: "Puzzle Platformer" },
-        { id: "md-xc", title: "Xeno Crisis Demo", year: "2019", core: "Genesis Plus GX", genre: "Arena Shooter" },
-        { id: "md-ot", title: "Old Towers", year: "2019", core: "PicoDrive", genre: "Action Puzzle" },
-        { id: "md-cs", title: "Cave Story MD", year: "2020", core: "Genesis Plus GX", genre: "Action Adventure" }
+        { id: "md-tw", title: "Tanglewood", year: "2018", core: "Genesis Plus GX", ext: "MD", genre: "Puzzle Platformer", cov1: "#1a2a2c", cov2: "#0d1618", covAcc: "#56d4ca" },
+        { id: "md-xc", title: "Xeno Crisis Demo", year: "2019", core: "Genesis Plus GX", ext: "MD", genre: "Arena Shooter", cov1: "#331720", cov2: "#180b10", covAcc: "#e27996" },
+        { id: "md-ot", title: "Old Towers", year: "2019", core: "PicoDrive", ext: "MD", genre: "Action Puzzle", cov1: "#292238", cov2: "#141020", covAcc: "#ebc25e" },
+        { id: "md-cs", title: "Cave Story MD", year: "2020", core: "Genesis Plus GX", ext: "MD", genre: "Action Adventure", cov1: "#1c263d", cov2: "#0e1422", covAcc: "#8eb8ff" }
       ]
     },
     {
@@ -112,15 +132,20 @@
       official: "SONY PLAYSTATION",
       code: "SCPH-1000  •  1994",
       tag: "32-BIT  •  1994",
+      barBg: "#296b85",
+      tagFg: "#56d4ca",
+      cov1: "#182834",
+      cov2: "#0d151c",
+      covAcc: "#56d4ca",
       cpu: "MIPS R3000A @ 33.9 MHz",
       vid: "GTE 3D • 320x240 / 640x480",
       snd: "24-ch ADPCM SPU + CD-DA",
       img: "assets/consoles/ps.png",
       games: [
-        { id: "ps-ol", title: "OpenLara PS1", year: "2023", core: "SwanStation", genre: "3D Engine Demo" },
-        { id: "ps-rbr", title: "RollBossRush", year: "2022", core: "PCSX ReARMed", genre: "Boss Rush" },
-        { id: "ps-fro", title: "Fromage", year: "2021", core: "PCSX ReARMed", genre: "3D Platformer" },
-        { id: "ps-psx", title: "PSX007 Racing", year: "2020", core: "PCSX ReARMed", genre: "Retro Racer" }
+        { id: "ps-ol", title: "OpenLara PS1", year: "2023", core: "SwanStation", ext: "CHD", genre: "3D Engine Demo", cov1: "#2b231d", cov2: "#15110e", covAcc: "#ebc25e" },
+        { id: "ps-rbr", title: "RollBossRush", year: "2022", core: "PCSX ReARMed", ext: "CHD", genre: "Boss Rush", cov1: "#2e1a28", cov2: "#170c14", covAcc: "#e27996" },
+        { id: "ps-fro", title: "Fromage", year: "2021", core: "PCSX ReARMed", ext: "CHD", genre: "3D Platformer", cov1: "#2b2718", cov2: "#15130b", covAcc: "#f0c869" },
+        { id: "ps-psx", title: "PSX007 Racing", year: "2020", core: "PCSX ReARMed", ext: "CHD", genre: "Retro Racer", cov1: "#1a2838", cov2: "#0d141e", covAcc: "#56d4ca" }
       ]
     },
     {
@@ -130,33 +155,43 @@
       official: "NINTENDO 64",
       code: "NUS-001  •  1996",
       tag: "64-BIT  •  1996",
+      barBg: "#2b734e",
+      tagFg: "#7ee0a8",
+      cov1: "#172b24",
+      cov2: "#0c1713",
+      covAcc: "#58c77b",
       cpu: "64-bit VR4300 @ 93.75 MHz",
       vid: "RCP 62.5 MHz • 320x240 3D",
       snd: "16-bit ADPCM Stereo DSP",
       img: "assets/consoles/n64.png",
       games: [
-        { id: "n64-jam", title: "N64Brew Jam Pack", year: "2023", core: "Mupen64Plus", genre: "Homebrew Showcase" },
-        { id: "n64-py", title: "Pyoro 64", year: "2021", core: "Mupen64Plus", genre: "Arcade Action" },
-        { id: "n64-fb", title: "Flappy Bird 64", year: "2020", core: "Mupen64Plus", genre: "Endless Arcade" },
-        { id: "n64-sp", title: "Spaceways 64", year: "2022", core: "Mupen64Plus", genre: "3D Flyer" }
+        { id: "n64-jam", title: "N64Brew Jam Pack", year: "2023", core: "Mupen64Plus", ext: "Z64", genre: "Homebrew Showcase", cov1: "#1a2e26", cov2: "#0d1814", covAcc: "#58c77b" },
+        { id: "n64-py", title: "Pyoro 64", year: "2021", core: "Mupen64Plus", ext: "Z64", genre: "Arcade Action", cov1: "#301d20", cov2: "#170e10", covAcc: "#e27996" },
+        { id: "n64-fb", title: "Flappy Bird 64", year: "2020", core: "Mupen64Plus", ext: "Z64", genre: "Endless Arcade", cov1: "#1d2b38", cov2: "#0e161f", covAcc: "#ebc25e" },
+        { id: "n64-sp", title: "Spaceways 64", year: "2022", core: "Mupen64Plus", ext: "Z64", genre: "3D Flyer", cov1: "#1f1c38", cov2: "#100e20", covAcc: "#56d4ca" }
       ]
     },
     {
       id: "dos",
       short: "DOS",
       name: "DOS (5)",
-      official: "MS-DOS PC",
+      official: "IBM PC / MS-DOS",
       code: "x86 / VGA  •  1980s",
       tag: "IBM PC  •  DOS",
+      barBg: "#b55d0a",
+      tagFg: "#ebc25e",
+      cov1: "#2e2016",
+      cov2: "#17100b",
+      covAcc: "#e09b5a",
       cpu: "Intel 386 / 486 / Pentium",
       vid: "320x200 Mode 13h VGA",
       snd: "Sound Blaster 16 + AdLib",
       img: "assets/consoles/dos.png",
       games: [
-        { id: "dos-ot", title: "OpenTyrian", year: "1995", core: "DOSBox Pure", genre: "Vertical Shmup" },
-        { id: "dos-ck", title: "Commander Keen 1 (SW)", year: "1990", core: "DOSBox Pure", genre: "Platformer" },
-        { id: "dos-jj", title: "Jazz Jackrabbit (SW)", year: "1994", core: "DOSBox Pure", genre: "Run & Gun" },
-        { id: "dos-omf", title: "One Must Fall 2097", year: "1994", core: "DOSBox Pure", genre: "Mech Fighter" }
+        { id: "dos-ot", title: "OpenTyrian", year: "1995", core: "DOSBox-Pure", ext: "ZIP", genre: "Vertical Shmup", cov1: "#2f2014", cov2: "#170f0a", covAcc: "#ebc25e" },
+        { id: "dos-ck", title: "Commander Keen 1 (SW)", year: "1990", core: "DOSBox-Pure", ext: "ZIP", genre: "Platformer", cov1: "#241d38", cov2: "#120e1e", covAcc: "#56d4ca" },
+        { id: "dos-jj", title: "Jazz Jackrabbit (SW)", year: "1994", core: "DOSBox-Pure", ext: "ZIP", genre: "Run & Gun", cov1: "#182c22", cov2: "#0c1712", covAcc: "#58c77b" },
+        { id: "dos-omf", title: "One Must Fall 2097", year: "1994", core: "DOSBox-Pure", ext: "ZIP", genre: "Mech Fighter", cov1: "#2e1a24", cov2: "#170c12", covAcc: "#e27996" }
       ]
     },
     {
@@ -166,15 +201,20 @@
       official: "ID SOFTWARE DOOM",
       code: "ID TECH 1  •  1993",
       tag: "ID TECH 1  •  1993",
+      barBg: "#c42419",
+      tagFg: "#ebc25e",
+      cov1: "#331416",
+      cov2: "#18090b",
+      covAcc: "#e27996",
       cpu: "Binary Space Partition 3D",
       vid: "320x200 256-Color VGA",
       snd: "OPL2 FM / General MIDI",
       img: "assets/consoles/doom.png",
       games: [
-        { id: "doom-p1", title: "Freedoom: Phase 1", year: "2024", core: "PrBoom", genre: "Classic FPS" },
-        { id: "doom-p2", title: "Freedoom: Phase 2", year: "2024", core: "PrBoom", genre: "Classic FPS" },
-        { id: "doom-dm", title: "FreeDM Arena", year: "2024", core: "PrBoom", genre: "Deathmatch" },
-        { id: "doom-rek", title: "REKKR (Free TC)", year: "2018", core: "PrBoom", genre: "Norse FPS TC" }
+        { id: "doom-p1", title: "Freedoom: Phase 1", year: "2024", core: "PrBoom", ext: "WAD", genre: "Classic FPS", cov1: "#341418", cov2: "#19090c", covAcc: "#e27996" },
+        { id: "doom-p2", title: "Freedoom: Phase 2", year: "2024", core: "PrBoom", ext: "WAD", genre: "Classic FPS", cov1: "#301914", cov2: "#180c0a", covAcc: "#ebc25e" },
+        { id: "doom-dm", title: "FreeDM Arena", year: "2024", core: "PrBoom", ext: "WAD", genre: "Deathmatch", cov1: "#281628", cov2: "#130b14", covAcc: "#ff7a98" },
+        { id: "doom-rek", title: "REKKR (Free TC)", year: "2018", core: "PrBoom", ext: "WAD", genre: "Norse FPS TC", cov1: "#1b2733", cov2: "#0e141b", covAcc: "#56d4ca" }
       ]
     }
   ];
@@ -193,7 +233,7 @@
         ["RUNNERS", "Pickles • RA • Standalone"],
         ["VIEW MODES", "List • Grid • Boxart"]
       ],
-      keys: "[A] OPEN   [X] ACCENT   [Y] SAVER"
+      keys: "[A] OPEN   [X] CORE   [Y] COLLECT"
     },
     {
       id: "collection",
@@ -208,7 +248,7 @@
         ["ARTWORK", "Auto-Collage Ready"],
         ["SCOPE", "Cross-System Playlists"]
       ],
-      keys: "[A] OPEN   [X] ACCENT   [Y] SAVER"
+      keys: "[A] OPEN   [X] SORT   [Y] REMOVE"
     },
     {
       id: "history",
@@ -223,7 +263,7 @@
         ["TRACKING", "Activity & Playtime Log"],
         ["QUICK ADD", "[Y] Save to Collection"]
       ],
-      keys: "[A] RESUME   [X] ACCENT"
+      keys: "[A] RESUME   [X] CLEAR   [Y] COLLECT"
     },
     {
       id: "apps",
@@ -238,7 +278,7 @@
         ["RUNTIME", "SDL2 / GLES / Native"],
         ["EXTRAS", "PortMaster • Scrapers"]
       ],
-      keys: "[A] SETUP   [X] ACCENT"
+      keys: "[A] LAUNCH   [X] INFO"
     },
     {
       id: "info",
@@ -250,10 +290,10 @@
       specs: [
         ["FIRMWARE", "muOS 2606.0 Andromeda"],
         ["THEME", "NeoRetro v1.1.0"],
-        ["TELEMETRY", "SoC 49°C • 5.0% Decode"],
-        ["NETWORK", "Wi-Fi • muos-observer"]
+        ["TELEMETRY", "Battery • Storage • Temp"],
+        ["NETWORK", "Wi-Fi • Diagnostics"]
       ],
-      keys: "[A] INSPECT   [Y] SAVER"
+      keys: "[A] INSPECT   [B] BACK"
     },
     {
       id: "config",
@@ -268,7 +308,7 @@
         ["POWER", "Sleep • Idle • Governor"],
         ["CUSTOM", "Interface • Audio • LED"]
       ],
-      keys: "[A] NEXT ACCENT   [X] THEME"
+      keys: "[A] CONFIGURE   [X] ADVANCED"
     },
     {
       id: "reboot",
@@ -298,7 +338,7 @@
         ["POWER", "Full Low-Drain Halt"],
         ["ACTION", "Safe Power Down"]
       ],
-      keys: "[A] SLEEP / SAVER"
+      keys: "[A] CONFIRM SHUTDOWN"
     }
   ];
 
@@ -340,6 +380,12 @@
         subhead: "Switch between 8 screens, cycle all 6 accent and stick RGB pairs, watch the 21s screensaver, and test the volume bar and 0..9 in-game HUDs.",
         screenLabel: "Screen",
         accentLabel: "Accent & Stick RGB",
+        views: {
+          chassis: "RG 40XX H",
+          screen: "Screen 4:3"
+        },
+        fullscreenEnter: "Fullscreen",
+        fullscreenExit: "Exit",
         screens: {
           carousel: "Carousel",
           main: "Main Menu",
@@ -361,17 +407,18 @@
           battery: "Battery"
         },
         hudStepFmt: "step {step}/9 • alpha=255",
-        hint: "D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B returns to Main Menu • top Vol−/Vol+ opens the compact bar.",
+        hint: "D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.",
         hints: {
-          carousel: "D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B returns to Main Menu • top Vol−/Vol+ opens the compact bar.",
-          main: "D-Pad ▲/▼/◀/▶ moves across all 8 Main Menu tiles and updates the top card • A opens the highlighted item • Config cycles accents • top Vol−/Vol+ opens the compact bar.",
-          list: "D-Pad ▲/▼ scrolls systems with hardware specs • A opens that system's games • X switches to Carousel on the same system • B returns to Main Menu • top Vol−/Vol+ opens the compact bar.",
-          listGames: "D-Pad ▲/▼ selects a game • D-Pad ◀/▶ jumps systems • A launches into gameplay HUD • Y toggles Favorites • X switches runner (Pickles/RA) • B goes back to Systems.",
-          collection: "D-Pad ▲/▼ browses collections • A opens games • X (or ◀/▶) cycles 2×2 / 2-Tile / 1-Tile collage layout • Y toggles a custom set • B goes back.",
-          pickles: "D-Pad ▲/▼ navigates Pickles Pause • D-Pad ◀/▶ adjusts State Slot, Netplay, or Scale • A applies (Resume returns to game, Content Switch opens Explore) • B or M resumes.",
-          wizard: "Companion Setup: D-Pad ▲/▼ moves selection • A picks Lite / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B goes back.",
-          hud: "Opaque 0..9 in-game HUDs: Vol−/Vol+ or D-Pad ▲/▼ steps 0..9 • D-Pad ◀/▶ or X cycles Volume / Brightness / Battery • M or A opens Pickles Pause • B exits to Explore.",
-          screensaver: "Playing the 21s NeoRetro screensaver loop. Press any RG 40XX H button or click the screen to wake."
+          carousel: "D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.",
+          carouselGames: "Full Carousel (Games): D-Pad ◀/▶ browses covers • A launches with HUD • X switches to List • B / Backspace returns to Systems • F toggles fullscreen.",
+          main: "Live muxlaunch.mp4 background: D-Pad ▲/▼/◀/▶ moves across all 8 tiles • A opens item • Config cycles accents • Vol−/Vol+ opens compact bar • F toggles fullscreen.",
+          list: "D-Pad ▲/▼ scrolls systems with specs • A opens games • X switches to Carousel • B / Backspace returns to Main Menu • F toggles fullscreen.",
+          listGames: "D-Pad ▲/▼ picks a game • ◀/▶ jumps systems • A launches into gameplay HUD • Y toggles Favorites • X switches runner or Carousel • B / Backspace goes back.",
+          collection: "D-Pad ▲/▼ browses collections • A opens games • X (or ◀/▶) cycles 2×2 / 2-Tile / 1-Tile collage • Y toggles a custom set • B / Backspace goes back.",
+          pickles: "D-Pad ▲/▼ navigates Pickles Pause • A applies (Resume returns to game, Content Switch opens Explore) • B / Backspace or M resumes.",
+          wizard: "Companion Setup: D-Pad ▲/▼ moves selection • A picks Lite / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B / Backspace goes back.",
+          hud: "Opaque 0..9 in-game HUDs: Vol−/Vol+ or D-Pad ▲/▼ steps 0..9 • ◀/▶ or X cycles Volume / Brightness / Battery • M or A opens Pickles Pause • B / Backspace exits.",
+          screensaver: "Playing the 21s NeoRetro screensaver loop. Press any console button or click the screen to wake (Esc exits fullscreen)."
         }
       },
       exploreModes: {
@@ -593,6 +640,9 @@
           license: "MIT license"
         },
         bottomNote: "NeoRetro for muOS 2606.0 Andromeda+. Standalone themes and an optional no-SSH Companion pack."
+      },
+      lightbox: {
+        close: "Close"
       }
     },
     ru: {
@@ -632,6 +682,12 @@
         subhead: "Внутри 8 экранов консоли: карусель систем, 6 акцентов с\u00a0RGB-подсветкой стиков, 21-секундная заставка, компактная шкала громкости и\u00a0непрозрачные оверлеи 0..9 поверх игры.",
         screenLabel: "Экран",
         accentLabel: "Акцент и\u00a0RGB стиков",
+        views: {
+          chassis: "Корпус",
+          screen: "Экран 4:3"
+        },
+        fullscreenEnter: "На весь экран",
+        fullscreenExit: "Выйти",
         screens: {
           carousel: "Карусель",
           main: "Меню",
@@ -653,17 +709,18 @@
           battery: "Батарея"
         },
         hudStepFmt: "шаг {step}/9 • alpha=255",
-        hint: "◀/▶ на крестовине листает консоли • A (или клик по карточке в\u00a0центре) открывает игры • X открывает список • B возвращает в\u00a0главное меню • Vol−/Vol+ сверху вызывает шкалу громкости.",
+        hint: "◀/▶ на крестовине листает консоли • A (или карточка в\u00a0центре) открывает игры • X открывает список • B / Backspace возвращает в\u00a0меню • F разворачивает на весь экран.",
         hints: {
-          carousel: "◀/▶ на крестовине листает консоли • A (или клик по карточке в\u00a0центре) открывает игры • X открывает список • B возвращает в\u00a0главное меню • Vol−/Vol+ сверху вызывает шкалу громкости.",
-          main: "Крестовина двигает фокус по 8 плиткам меню и\u00a0обновляет верхнюю карточку • A открывает выбранный раздел • Config меняет акцент • Vol−/Vol+ сверху вызывает шкалу громкости.",
-          list: "▲/▼ листает системы с\u00a0характеристиками • A открывает игры • X переводит в\u00a0карусель на ту же систему • B возвращает в\u00a0главное меню • Vol−/Vol+ сверху регулирует громкость.",
-          listGames: "▲/▼ выбирает игру • ◀/▶ переключает систему • A запускает игру с\u00a0оверлеем HUD • Y добавляет в\u00a0«Избранное» или убирает из «Избранного» • X меняет эмулятор (Pickles/RA) • B возвращает к\u00a0системам.",
-          collection: "▲/▼ листает коллекции • A открывает список игр • X (или ◀/▶) меняет сетку коллажа (2×2 / 2 плитки / 1 плитка) • Y добавляет или удаляет подборку • B назад.",
-          pickles: "▲/▼ листает меню паузы Pickles • ◀/▶ меняет слот сохранения, Netplay или масштаб • A применяет (Resume возвращает в\u00a0игру, Content Switch открывает Explore) • B или M закрывает паузу.",
-          wizard: "Мастер настройки Companion: ▲/▼ выбирает пункт • A включает Lite / Full / Custom или модуль • ◀/▶ переключает [ON]/[OFF] в\u00a0Custom • B шаг назад.",
-          hud: "Непрозрачные оверлеи 0..9 поверх игры: Vol−/Vol+ или ▲/▼ меняет уровень 0..9 • ◀/▶ или X переключает громкость, яркость и\u00a0батарею • M или A открывает паузу Pickles • B выходит в\u00a0Explore.",
-          screensaver: "Идет 21-секундная заставка NeoRetro. Нажмите любую кнопку на RG 40XX H или кликните по экрану, чтобы выйти."
+          carousel: "◀/▶ на крестовине листает консоли • A (или карточка в\u00a0центре) открывает игры • X открывает список • B / Backspace возвращает в\u00a0меню • F разворачивает на весь экран.",
+          carouselGames: "Полная карусель игр: ◀/▶ листает обложки • A запускает игру с\u00a0HUD • X переводит в\u00a0список • B / Backspace возвращает к\u00a0системам • F на весь экран.",
+          main: "Живой фон muxlaunch.mp4: крестовина двигает фокус по 8 плиткам • A открывает раздел • Config меняет акцент • Vol−/Vol+ вызывает шкалу • F на весь экран.",
+          list: "▲/▼ листает системы с\u00a0характеристиками • A открывает игры • X переводит в\u00a0карусель • B / Backspace возвращает в\u00a0главное меню • F на весь экран.",
+          listGames: "▲/▼ выбирает игру • ◀/▶ переключает систему • A запускает игру с\u00a0HUD • Y добавляет в\u00a0«Избранное» • X меняет эмулятор или карусель • B / Backspace назад.",
+          collection: "▲/▼ листает коллекции • A открывает игры • X (или ◀/▶) меняет сетку коллажа (2×2 / 2 плитки / 1 плитка) • Y добавляет или удаляет подборку • B / Backspace назад.",
+          pickles: "▲/▼ листает меню паузы Pickles • A применяет (Resume возвращает в\u00a0игру, Content Switch открывает Explore) • B / Backspace или M закрывает паузу.",
+          wizard: "Мастер настройки Companion: ▲/▼ выбирает пункт • A включает Lite / Full / Custom или модуль • ◀/▶ переключает [ON]/[OFF] в\u00a0Custom • B / Backspace назад.",
+          hud: "Непрозрачные оверлеи 0..9 поверх игры: Vol−/Vol+ или ▲/▼ меняет уровень • ◀/▶ или X переключает громкость, яркость и\u00a0батарею • M или A открывает Pickles • B / Backspace выход.",
+          screensaver: "Идет 21-секундная заставка NeoRetro. Нажмите любую кнопку консоли или кликните по экрану, чтобы выйти (Esc закрывает фулскрин)."
         }
       },
       exploreModes: {
@@ -885,6 +942,9 @@
           license: "Лицензия MIT"
         },
         bottomNote: "NeoRetro для muOS 2606.0 Andromeda+. Самостоятельные темы и\u00a0дополнительный пакет Companion без SSH."
+      },
+      lightbox: {
+        close: "Закрыть"
       }
     }
   };
@@ -896,11 +956,23 @@
   let currentExploreTab = "hybrid";
   let currentHudKind = "volume";
   let currentVideoClip = "screensaver";
+  let demoView = "chassis"; // "chassis" | "screen"
+  let demoViewUserChosen = false;
+  let isDemoFullscreen = false;
+  let carouselMode = "systems"; // "systems" | "games"
+  let carouselAnimDir = 0; // -1 prev, +1 next, 0 none
+  let mountedScreen = null;
+  let mountedTheme = null;
+  let mountedSubMode = null;
+  let saverHintTimer = null;
+  let lightboxItems = [];
+  let lightboxIdx = 0;
+  let lightboxTriggerEl = null;
   let consoleIdx = 1; // Start on Super Famicom
   let mainIdx = 0; // Start on Content
   let listView = "systems"; // "systems" | "games" | "history"
   let gameIdx = 0;
-  let activeGame = { sysId: "gba", id: "gba-apo", title: "Apotris v4.0", core: "mGBA", year: "2024", genre: "Block Puzzle" };
+  let activeGame = { sysId: "gba", id: "gba-apo", title: "Apotris v4.0", core: "mGBA", ext: "GBA", year: "2024", genre: "Block Puzzle" };
   let historyIds = ["gba-apo", "doom-p1", "fc-mm", "sfc-sbg", "md-tw", "dos-ot"];
   let collections = [
     { id: "favorites", name: "Favorites", gameIds: ["fc-mm", "gba-apo", "sfc-sbg", "doom-p1"] },
@@ -938,7 +1010,14 @@
       const sys = CONSOLES[i];
       for (let j = 0; j < sys.games.length; j++) {
         if (sys.games[j].id === gameId) {
-          return Object.assign({ sysId: sys.id, sysShort: sys.short, sysImg: sys.img, sysOfficial: sys.official }, sys.games[j]);
+          return Object.assign({
+            sysId: sys.id,
+            sysShort: sys.short,
+            sysImg: sys.img,
+            sysOfficial: sys.official,
+            barBg: sys.barBg,
+            tagFg: sys.tagFg
+          }, sys.games[j]);
         }
       }
     }
@@ -961,7 +1040,7 @@
       fav.gameIds.splice(idx, 1);
       showToast(currentLang === "ru" ? ("Убрано из «Избранного»: " + title) : ("Removed from Favorites: " + title));
     }
-    renderHandheldScreen();
+    renderHandheldScreen(true);
   }
 
   function launchGame(gameObj, sysObj) {
@@ -970,6 +1049,7 @@
       id: gameObj.id,
       title: gameObj.title,
       core: gameObj.core,
+      ext: gameObj.ext || sysObj.short,
       year: gameObj.year,
       genre: gameObj.genre
     };
@@ -982,22 +1062,23 @@
   }
 
   function showToast(msg) {
-    const el = document.getElementById("hh-toast");
-    if (!el) return;
-    el.textContent = msg;
-    el.hidden = false;
+    const node = document.getElementById("hh-toast");
+    if (!node) return;
+    node.textContent = msg;
+    node.classList.add("is-visible");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 1900);
+    toastTimer = setTimeout(() => { node.classList.remove("is-visible"); }, 1900);
   }
 
   function flashHit(btnId) {
-    const el = document.getElementById(btnId);
-    if (!el) return;
-    el.classList.add("is-pressed");
-    setTimeout(() => el.classList.remove("is-pressed"), 140);
+    const node = document.getElementById(btnId);
+    if (!node) return;
+    node.classList.add("is-pressed");
+    setTimeout(() => node.classList.remove("is-pressed"), 140);
   }
 
   const VALID_THEMES = { system: true, light: true, dark: true };
+  const VALID_VIEWS = { chassis: true, screen: true };
   const VALID_SCREENS = {
     carousel: true,
     main: true,
@@ -1040,7 +1121,10 @@
         } else if (k === "text") {
           node.textContent = String(v);
         } else if (k === "style" && typeof v === "object") {
-          Object.keys(v).forEach((sk) => { node.style[sk] = v[sk]; });
+          Object.keys(v).forEach((sk) => {
+            if (sk.indexOf("--") === 0) node.style.setProperty(sk, v[sk]);
+            else node.style[sk] = v[sk];
+          });
         } else if (v === true) {
           node.setAttribute(k, "");
         } else {
@@ -1076,7 +1160,48 @@
     document.querySelectorAll("[data-demo-accent]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-accent") === acc));
     });
-    renderHandheldScreen();
+    renderHandheldScreen(false);
+  }
+
+  function setDemoView(view, userInitiated) {
+    if (!hasOwn(VALID_VIEWS, view)) return;
+    demoView = view;
+    if (userInitiated) demoViewUserChosen = true;
+    const wrap = document.getElementById("handheld-wrap");
+    const shell = document.getElementById("handheld-shell");
+    if (wrap) wrap.setAttribute("data-view", view);
+    if (shell) shell.setAttribute("data-view", view);
+    document.querySelectorAll("[data-demo-view]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-demo-view") === view));
+    });
+  }
+
+  function updateFullscreenChrome() {
+    const btn = document.getElementById("btn-demo-fullscreen");
+    const lbl = document.getElementById("demo-fs-label");
+    const kbd = document.getElementById("demo-fs-kbd");
+    const demoDict = I18N[currentLang].demo;
+    if (btn) btn.setAttribute("aria-pressed", String(isDemoFullscreen));
+    if (lbl) lbl.textContent = isDemoFullscreen ? demoDict.fullscreenExit : demoDict.fullscreenEnter;
+    if (kbd) kbd.textContent = isDemoFullscreen ? "Esc" : "F";
+  }
+
+  function setDemoFullscreen(on) {
+    const card = document.getElementById("live-demo");
+    const shell = document.getElementById("handheld-shell");
+    const fsBtn = document.getElementById("btn-demo-fullscreen");
+    if (!card) return;
+    const next = Boolean(on);
+    if (next === isDemoFullscreen) return;
+    isDemoFullscreen = next;
+    card.classList.toggle("is-fullscreen", isDemoFullscreen);
+    document.body.classList.toggle("demo-fs-lock", isDemoFullscreen);
+    updateFullscreenChrome();
+    if (isDemoFullscreen) {
+      if (shell) shell.focus({ preventScroll: true });
+    } else if (fsBtn) {
+      fsBtn.focus({ preventScroll: true });
+    }
   }
 
   function resolveTheme(pref) {
@@ -1114,11 +1239,14 @@
     document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.getAttribute("data-theme-btn") === safePref));
     });
+    document.querySelectorAll("[data-theme-quick]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-theme-quick") === resolved));
+    });
     if (persist) {
       try { localStorage.setItem("muos-neoretro-theme", safePref); } catch (e) {}
       clearUrlParam("theme");
     }
-    renderHandheldScreen();
+    renderHandheldScreen(true);
     renderExploreTab();
     renderShowcaseVideo();
     renderCapturesGrid();
@@ -1149,6 +1277,7 @@
       try { localStorage.setItem("muos-neoretro-lang", currentLang); } catch (e) {}
       clearUrlParam("lang");
     }
+    updateFullscreenChrome();
     renderExploreTab();
     renderShowcaseVideo();
     renderResTable();
@@ -1156,7 +1285,7 @@
     renderCompanionCards();
     renderInstallSteps();
     renderFaq();
-    renderHandheldScreen();
+    renderHandheldScreen(false);
   }
 
   function hdrBluetoothSvg(color) {
@@ -1245,9 +1374,16 @@
 
   function rowCartSvg() {
     return svgEl("svg", { "class": "sim-row-ico", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "aria-hidden": "true" },
-      svgEl("rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }),
-      svgEl("rect", { x: "7", y: "7", width: "10", height: "6", rx: "1" }),
-      svgEl("path", { d: "M8 16.5H16" })
+      svgEl("rect", { x: "4", y: "3.5", width: "16", height: "17", rx: "2" }),
+      svgEl("rect", { x: "7", y: "6.5", width: "10", height: "6", rx: "1" }),
+      svgEl("path", { d: "M7.5 16H16.5" })
+    );
+  }
+
+  function rowClockSvg() {
+    return svgEl("svg", { "class": "sim-row-ico", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("circle", { cx: "12", cy: "12", r: "8.5" }),
+      svgEl("path", { d: "M12 7.5V12L15.2 14" })
     );
   }
 
@@ -1256,33 +1392,118 @@
     if (id === "resume") {
       shapes = [svgEl("polygon", { points: "6,4 20,12 6,20", fill: "currentColor" })];
     } else if (id === "state") {
-      shapes = [svgEl("path", { d: "M6 3H18M6 21H18M7 3V6.5L12 12L17 6.5V3M7 21V17.5L12 12L17 17.5V21", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", fill: "none" })];
+      shapes = [svgEl("path", { d: "M6 3H18M6 21H18M7 3V6.8L12 12L17 6.8V3M7 21V17.2L12 12L17 17.2V21", stroke: "currentColor", "stroke-width": "2.1", "stroke-linejoin": "round", fill: "none" })];
     } else if (id === "netplay") {
-      shapes = [svgEl("path", { d: "M6.5 18H17.5A3.5 3.5 0 0 0 18 11.1A5 5 0 0 0 8.3 9.2A3.8 3.8 0 0 0 6.5 18Z", fill: "currentColor" })];
+      shapes = [
+        svgEl("path", { d: "M12 3L14.2 5.2L17.3 4.8L18.2 7.8L21 9.5L20 12.5L21 15.5L18.2 17.2L17.3 20.2L14.2 19.8L12 22L9.8 19.8L6.7 20.2L5.8 17.2L3 15.5L4 12.5L3 9.5L5.8 7.8L6.7 4.8L9.8 5.2Z", fill: "currentColor" }),
+        svgEl("path", { d: "M8.8 13.5A4.2 4.2 0 0 1 15.2 13.5M10.5 15.3A2 2 0 0 1 13.5 15.3", stroke: "var(--hh-foc-bg)", "stroke-width": "1.6", "stroke-linecap": "round", fill: "none" }),
+        svgEl("circle", { cx: "12", cy: "17.2", r: "1", fill: "var(--hh-foc-bg)" })
+      ];
     } else if (id === "cheats") {
-      shapes = [svgEl("path", { d: "M12 3C7.5 6.5 6 10.5 6 14A6 6 0 0 0 18 14C18 10.5 16.5 6.5 12 3ZM12 9V18", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", fill: "none" })];
+      shapes = [
+        svgEl("path", { d: "M12 3C7.2 6.4 5.8 10.6 5.8 14.2A6.2 6.2 0 0 0 18.2 14.2C18.2 10.6 16.8 6.4 12 3Z", fill: "currentColor" }),
+        svgEl("path", { d: "M12 8.5V19.5M12 12.5L9.5 10.6M12 15.2L14.6 13.2", stroke: "var(--hh-foc-bg)", "stroke-width": "1.6", "stroke-linecap": "round", fill: "none" })
+      ];
     } else if (id === "switch") {
-      shapes = [svgEl("path", { d: "M4 12H10M7.5 8.5L10.5 12L7.5 15.5M20 12H14M16.5 8.5L13.5 12L16.5 15.5", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" })];
+      shapes = [
+        svgEl("polygon", { points: "3,12 10.5,7.5 10.5,16.5", fill: "currentColor" }),
+        svgEl("polygon", { points: "21,12 13.5,7.5 13.5,16.5", fill: "currentColor" })
+      ];
     } else if (id === "settings") {
       shapes = [
-        svgEl("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2", stroke: "currentColor", "stroke-width": "2", fill: "none" }),
-        svgEl("path", { d: "M7 9.5H17M7 14.5H17", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round" }),
-        svgEl("circle", { cx: "10.5", cy: "9.5", r: "1.8", fill: "currentColor" }),
-        svgEl("circle", { cx: "14.5", cy: "14.5", r: "1.8", fill: "currentColor" })
+        svgEl("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2.4", fill: "currentColor" }),
+        svgEl("path", { d: "M6.5 9.5H17.5M6.5 14.5H17.5", stroke: "var(--hh-foc-bg)", "stroke-width": "1.8", "stroke-linecap": "round" }),
+        svgEl("circle", { cx: "10.2", cy: "9.5", r: "1.9", fill: "var(--hh-foc-bg)" }),
+        svgEl("circle", { cx: "14.4", cy: "14.5", r: "1.9", fill: "var(--hh-foc-bg)" })
       ];
     } else if (id === "restart") {
       shapes = [
-        svgEl("rect", { x: "4", y: "5", width: "16", height: "14", rx: "2", stroke: "currentColor", "stroke-width": "2", fill: "none" }),
-        svgEl("path", { d: "M4 9H20M15 14A3 3 0 1 1 13.5 11.4", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", fill: "none" })
+        svgEl("rect", { x: "3.5", y: "4.5", width: "17", height: "15", rx: "2.2", fill: "currentColor" }),
+        svgEl("path", { d: "M3.5 8.5H20.5", stroke: "var(--hh-foc-bg)", "stroke-width": "1.7" }),
+        svgEl("path", { d: "M15 14A3.1 3.1 0 1 1 13.6 11.4", stroke: "var(--hh-foc-bg)", "stroke-width": "1.9", "stroke-linecap": "round", fill: "none" }),
+        svgEl("polygon", { points: "15.8,9.8 15.8,13 12.6,12.5", fill: "var(--hh-foc-bg)" })
       ];
     } else {
       shapes = [
-        svgEl("circle", { cx: "12", cy: "12", r: "9", stroke: "currentColor", "stroke-width": "2", fill: "none" }),
-        svgEl("path", { d: "M12 10.5V16.5", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" }),
-        svgEl("circle", { cx: "12", cy: "7.5", r: "1.2", fill: "currentColor" })
+        svgEl("circle", { cx: "12", cy: "12", r: "9", fill: "currentColor" }),
+        svgEl("path", { d: "M12 10.8V16.4", stroke: "var(--hh-foc-bg)", "stroke-width": "2.2", "stroke-linecap": "round" }),
+        svgEl("circle", { cx: "12", cy: "7.6", r: "1.2", fill: "var(--hh-foc-bg)" })
       ];
     }
     return svgEl("svg", { "class": "sim-pickles-ico", viewBox: "0 0 24 24", "aria-hidden": "true" }, shapes);
+  }
+
+  function mainMenuMotifSvg(itemId, isLight) {
+    const col = isLight ? "rgba(168, 75, 66, 0.085)" : "rgba(226, 121, 150, 0.11)";
+    const shapes = [];
+    if (itemId === "explore") {
+      for (let gx = 200; gx <= 420; gx += 24) {
+        shapes.push(svgEl("line", { x1: gx, y1: 6, x2: gx, y2: 147, stroke: col, "stroke-width": "1" }));
+      }
+      for (let gy = 14; gy <= 146; gy += 24) {
+        shapes.push(svgEl("line", { x1: 200, y1: gy, x2: 426, y2: gy, stroke: col, "stroke-width": "1" }));
+      }
+    } else if (itemId === "collection") {
+      const cx = 376, cy = 92, ro = 40, ri = 17;
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + i * Math.PI / 5;
+        const rad = i % 2 === 0 ? ro : ri;
+        pts.push((cx + Math.cos(ang) * rad).toFixed(1) + "," + (cy + Math.sin(ang) * rad).toFixed(1));
+      }
+      shapes.push(svgEl("polygon", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": "2" }));
+    } else if (itemId === "history") {
+      [42, 68, 96].forEach((r) => {
+        shapes.push(svgEl("circle", { cx: 398, cy: 126, r: r, fill: "none", stroke: col, "stroke-width": "2" }));
+      });
+    } else if (itemId === "apps") {
+      [52, 70, 88].forEach((y) => {
+        shapes.push(svgEl("line", { x1: 282, y1: y, x2: 422, y2: y, stroke: col, "stroke-width": "2" }));
+        shapes.push(svgEl("circle", { cx: 282, cy: y, r: 3.5, fill: col }));
+      });
+    } else if (itemId === "info") {
+      const pts = [];
+      for (let px = 200; px <= 426; px += 6) {
+        const u = (px - 200) / 226;
+        const py = 94 - Math.sin(u * Math.PI * 6) * 21;
+        pts.push(px + "," + py.toFixed(1));
+      }
+      shapes.push(svgEl("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": "2" }));
+    } else if (itemId === "config") {
+      [[42, 324], [78, 358], [114, 392]].forEach((pair) => {
+        shapes.push(svgEl("line", { x1: 286, y1: pair[0], x2: 420, y2: pair[0], stroke: col, "stroke-width": "2" }));
+        shapes.push(svgEl("circle", { cx: pair[1], cy: pair[0], r: 5.5, fill: "none", stroke: col, "stroke-width": "2" }));
+      });
+    } else if (itemId === "reboot") {
+      [36, 62].forEach((r) => {
+        shapes.push(svgEl("circle", { cx: 374, cy: 86, r: r, fill: "none", stroke: col, "stroke-width": "2", "stroke-dasharray": "130 48" }));
+      });
+    } else {
+      shapes.push(svgEl("path", { d: "M356 54A46 46 0 1 0 392 54", fill: "none", stroke: col, "stroke-width": "3", "stroke-linecap": "round" }));
+      shapes.push(svgEl("line", { x1: 374, y1: 34, x2: 374, y2: 86, stroke: col, "stroke-width": "3", "stroke-linecap": "round" }));
+    }
+    return svgEl("svg", { "class": "sim-hero-motif", viewBox: "0 0 434 153", preserveAspectRatio: "none", "aria-hidden": "true" }, shapes);
+  }
+
+  function renderCoverArtCard(gameObj, modeClass) {
+    const cov1 = gameObj.cov1 || "#22183a";
+    const cov2 = gameObj.cov2 || "#120d22";
+    const covAcc = gameObj.covAcc || "#e27996";
+    const topLabel = (gameObj.sysShort || "ROM") + " • " + (gameObj.year || "");
+    const subLabel = (gameObj.core || "CORE").toUpperCase() + " • " + (gameObj.ext || gameObj.sysShort || "ROM");
+    return el("div", {
+      className: "sim-cover-art " + modeClass,
+      style: { "--cov-bg1": cov1, "--cov-bg2": cov2, "--cov-accent": covAcc }
+    },
+      el("div", { className: "sim-cover-band", text: topLabel }),
+      el("div", { className: "sim-cover-emblem" },
+        el("img", { src: gameObj.sysImg, alt: gameObj.title })
+      ),
+      el("div", { className: "sim-cover-plate" },
+        el("div", { className: "sim-cover-name", text: gameObj.title }),
+        el("div", { className: "sim-cover-sub", text: subLabel })
+      )
+    );
   }
 
   function bayBracketsSvg(color) {
@@ -1317,7 +1538,9 @@
     const hint = document.getElementById("demo-hint");
     if (!hint) return;
     const hints = I18N[currentLang].demo.hints;
-    if (currentScreen === "list" && listView !== "systems") {
+    if (currentScreen === "carousel" && carouselMode === "games") {
+      hint.textContent = hints.carouselGames || hints.carousel;
+    } else if (currentScreen === "list" && listView !== "systems") {
       hint.textContent = hints.listGames;
     } else {
       hint.textContent = hints[currentScreen] || I18N[currentLang].demo.hint;
@@ -1333,11 +1556,67 @@
     document.querySelectorAll("[data-demo-screen]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-screen") === scr));
     });
-    renderHandheldScreen();
+    renderHandheldScreen(true);
   }
 
-  function renderMainMenuScreen(host, isLight) {
+  function updateMainMenuInPlace(host, isLight) {
     const item = MAIN_MENU_ITEMS[mainIdx];
+    const bayImg = host.querySelector(".sim-hero-bay img");
+    if (bayImg) {
+      bayImg.setAttribute("src", item.icon);
+      bayImg.setAttribute("alt", item.title);
+    }
+    const infoEl = host.querySelector(".sim-hero-info");
+    if (infoEl) {
+      const oldMotif = infoEl.querySelector(".sim-hero-motif");
+      const newMotif = mainMenuMotifSvg(item.id, isLight);
+      if (oldMotif) oldMotif.replaceWith(newMotif);
+      else infoEl.prepend(newMotif);
+    }
+    const codeEl = host.querySelector(".sim-hero-code");
+    if (codeEl) codeEl.textContent = item.code;
+    const keysEl = host.querySelector(".sim-hero-keys");
+    if (keysEl) keysEl.textContent = item.keys;
+    const titleEl = host.querySelector(".sim-hero-title");
+    if (titleEl) titleEl.textContent = item.title;
+    const pathEl = host.querySelector(".sim-hero-path");
+    if (pathEl) pathEl.textContent = item.path;
+    host.querySelectorAll(".sim-hero-dot").forEach((d, idx) => {
+      d.classList.toggle("is-active", idx === mainIdx);
+    });
+    const specsWrap = host.querySelector(".sim-hero-specs");
+    if (specsWrap) {
+      specsWrap.replaceChildren.apply(specsWrap, item.specs.map((sp) =>
+        el("div", { className: "sim-spec-item" },
+          el("span", { className: "sim-spec-k", text: sp[0] }),
+          el("span", { className: "sim-spec-v", text: sp[1] })
+        )
+      ));
+    }
+    host.querySelectorAll(".sim-tile").forEach((t, idx) => {
+      t.classList.toggle("is-focused", idx === mainIdx);
+    });
+  }
+
+  function renderMainMenuScreen(host, isLight, forceMount) {
+    const mode = isLight ? "light" : "dark";
+    if (!forceMount && mountedScreen === "main" && mountedTheme === mode && host.querySelector(".sim-main-os")) {
+      updateMainMenuInPlace(host, isLight);
+      return;
+    }
+
+    const item = MAIN_MENU_ITEMS[mainIdx];
+    const vidSrc = isLight ? "assets/video/muxlaunch_light.mp4" : "assets/video/muxlaunch_dark.mp4";
+    const bgVideo = el("video", {
+      className: "sim-main-video",
+      autoplay: true,
+      muted: true,
+      loop: true,
+      playsinline: true,
+      poster: isLight ? "assets/screens/light_main.png" : "assets/screens/dark_main.png"
+    }, el("source", { src: vidSrc, type: "video/mp4" }));
+    bgVideo.muted = true;
+
     const dots = MAIN_MENU_ITEMS.map((_it, idx) =>
       el("span", { className: "sim-hero-dot" + (idx === mainIdx ? " is-active" : "") })
     );
@@ -1361,52 +1640,95 @@
           activateMainMenuItem();
         } else {
           mainIdx = idx;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         }
       });
       btn.addEventListener("dblclick", () => {
         mainIdx = idx;
         activateMainMenuItem();
       });
-      return btn;
+      return el("div", { className: "sim-tile-slot" }, btn);
     });
 
-    const screen = el("div", { className: "sim-os" },
+    const screen = el("div", { className: "sim-os sim-main-os sim-screen-enter" },
+      bgVideo,
       simHeaderEl("Main Menu", isLight),
-      el("div", { className: "sim-os-body" },
-        el("div", { className: "sim-hero-card" },
-          el("div", { className: "sim-hero-bay" },
-            bayBracketsSvg("var(--hh-accent)"),
-            el("img", { src: item.icon, alt: item.title })
-          ),
-          el("div", { className: "sim-hero-info" },
-            el("div", { className: "sim-hero-top" },
-              el("span", { className: "sim-hero-code", text: item.code }),
-              el("span", { className: "sim-hero-keys", text: item.keys })
-            ),
-            el("div", { className: "sim-hero-title-row" },
-              el("span", { className: "sim-hero-title", text: item.title }),
-              el("span", { className: "sim-hero-dots" }, dots)
-            ),
-            el("div", { className: "sim-hero-rule" }),
-            el("div", { className: "sim-hero-path", text: item.path }),
-            el("div", { className: "sim-hero-specs" }, specs)
-          )
+      el("div", { className: "sim-hero-card" },
+        el("div", { className: "sim-hero-bay" },
+          bayBracketsSvg("var(--hh-banner-accent)"),
+          el("img", { src: item.icon, alt: item.title })
         ),
-        el("div", { className: "sim-tile-grid" }, tiles)
+        el("div", { className: "sim-hero-info" },
+          mainMenuMotifSvg(item.id, isLight),
+          el("div", { className: "sim-hero-top" },
+            el("span", { className: "sim-hero-code", text: item.code }),
+            el("span", { className: "sim-hero-keys", text: item.keys })
+          ),
+          el("div", { className: "sim-hero-title-row" },
+            el("span", { className: "sim-hero-title", text: item.title }),
+            el("span", { className: "sim-hero-dots" }, dots)
+          ),
+          el("div", { className: "sim-hero-rule" }),
+          el("div", { className: "sim-hero-path", text: item.path }),
+          el("div", { className: "sim-hero-specs" }, specs)
+        )
       ),
-      simFooterEl([
-        { key: "A", label: "Select" },
-        { key: "X", label: "Accent" },
-        { key: "Y", label: "Saver" }
-      ], isLight)
+      el("div", { className: "sim-tile-grid" }, tiles),
+      simFooterEl([{ key: "A", label: "Select" }], isLight)
     );
     host.replaceChildren(screen);
+    bgVideo.play().catch(() => {});
+    mountedScreen = "main";
+    mountedTheme = mode;
+    mountedSubMode = "main";
   }
 
-  function renderExploreListScreen(host, isLight) {
+  function buildGameCardCol(cur) {
+    const barStyle = { "--sys-bar-bg": cur.barBg || "#b55d0a", "--sys-tag-fg": cur.tagFg || "#ebc25e" };
+    return el("div", { className: "sim-panel-box sim-card-col", style: barStyle },
+      el("div", { className: "sim-card-hdr is-game-sys" }, el("span", { text: cur.sysOfficial })),
+      el("div", { className: "sim-card-stage is-game-stage" },
+        el("img", { src: cur.sysImg, alt: cur.sysOfficial }),
+        el("div", { className: "sim-game-plaque" },
+          el("div", { className: "sim-game-plaque-title", text: cur.title }),
+          el("div", { className: "sim-game-plaque-meta", text: cur.core.toUpperCase() + "  •  " + (cur.ext || cur.sysShort) })
+        )
+      ),
+      el("div", { className: "sim-card-specs" },
+        el("div", { className: "sim-game-footer-title", text: cur.title }),
+        el("div", { className: "sim-game-footer-sub", text: cur.year + "  •  " + activeRunner + "  •  " + cur.core + (isFavorite(cur.id) ? "  •  ★" : "") })
+      )
+    );
+  }
+
+  function buildSystemCardCol(cur) {
+    return el("div", { className: "sim-panel-box sim-card-col" },
+      el("div", { className: "sim-card-hdr" }, el("span", { text: cur.official })),
+      el("div", { className: "sim-card-stage" }, el("img", { src: cur.img, alt: cur.official })),
+      el("div", { className: "sim-card-specs" },
+        el("div", { className: "sim-card-tag", text: cur.code }),
+        el("div", { className: "sim-card-line is-primary", text: "CPU: " + cur.cpu }),
+        el("div", { className: "sim-card-line", text: "VID: " + cur.vid }),
+        el("div", { className: "sim-card-line", text: "SND: " + cur.snd })
+      )
+    );
+  }
+
+  function renderExploreListScreen(host, isLight, forceMount) {
+    const mode = isLight ? "light" : "dark";
+    const subKey = "list:" + listView + ":" + (listView === "games" ? consoleIdx : "all");
+
     if (listView === "systems") {
       const cur = CONSOLES[consoleIdx];
+      if (!forceMount && mountedScreen === "list" && mountedTheme === mode && mountedSubMode === subKey && host.querySelector(".sim-split")) {
+        host.querySelectorAll(".sim-list-row").forEach((r, idx) => {
+          r.classList.toggle("is-focused", idx === consoleIdx);
+        });
+        const oldCard = host.querySelector(".sim-card-col");
+        if (oldCard) oldCard.replaceWith(buildSystemCardCol(cur));
+        return;
+      }
+
       const rows = CONSOLES.map((sys, idx) => {
         const btn = el("button", {
           type: "button",
@@ -1420,45 +1742,39 @@
           if (idx === consoleIdx) {
             listView = "games";
             gameIdx = 0;
-            renderHandheldScreen();
+            renderHandheldScreen(true);
           } else {
             consoleIdx = idx;
-            renderHandheldScreen();
+            renderHandheldScreen(false);
           }
         });
         btn.addEventListener("dblclick", () => {
           consoleIdx = idx;
           listView = "games";
           gameIdx = 0;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         });
         return btn;
       });
 
       host.replaceChildren(
-        el("div", { className: "sim-os" },
+        el("div", { className: "sim-os sim-screen-enter" },
           simHeaderEl("Explore", isLight),
           el("div", { className: "sim-split" },
             el("div", { className: "sim-panel-box sim-list-col" }, rows),
-            el("div", { className: "sim-panel-box sim-card-col" },
-              el("div", { className: "sim-card-hdr" }, el("span", { text: cur.official })),
-              el("div", { className: "sim-card-stage" }, el("img", { src: cur.img, alt: cur.official })),
-              el("div", { className: "sim-card-specs" },
-                el("div", { className: "sim-card-tag", text: cur.code }),
-                el("div", { className: "sim-card-line is-primary", text: "CPU: " + cur.cpu }),
-                el("div", { className: "sim-card-line", text: "VID: " + cur.vid }),
-                el("div", { className: "sim-card-line", text: "SND: " + cur.snd })
-              )
-            )
+            buildSystemCardCol(cur)
           ),
           simFooterEl([
             { key: "A", label: "Open" },
             { key: "B", label: "Back" },
-            { key: "X", label: "Carousel" },
-            { key: "Y", label: "Collect" }
+            { key: "X", label: "Options" },
+            { key: "M", label: "More" }
           ], isLight)
         )
       );
+      mountedScreen = "list";
+      mountedTheme = mode;
+      mountedSubMode = subKey;
       return;
     }
 
@@ -1466,10 +1782,26 @@
     const sys = CONSOLES[consoleIdx];
     const items = isHistory
       ? historyIds.map(findGameById).filter(Boolean)
-      : sys.games.map((g) => Object.assign({ sysId: sys.id, sysShort: sys.short, sysImg: sys.img, sysOfficial: sys.official }, g));
+      : sys.games.map((g) => Object.assign({
+          sysId: sys.id,
+          sysShort: sys.short,
+          sysImg: sys.img,
+          sysOfficial: sys.official,
+          barBg: sys.barBg,
+          tagFg: sys.tagFg
+        }, g));
     if (gameIdx >= items.length) gameIdx = Math.max(0, items.length - 1);
     const cur = items[gameIdx];
-    const hdrTitle = isHistory ? "History" : sys.short + " Games";
+    const hdrTitle = isHistory ? "History" : sys.short;
+
+    if (!forceMount && mountedScreen === "list" && mountedTheme === mode && mountedSubMode === subKey && host.querySelector(".sim-split")) {
+      host.querySelectorAll(".sim-list-row").forEach((r, idx) => {
+        r.classList.toggle("is-focused", idx === gameIdx);
+      });
+      const oldCard = host.querySelector(".sim-card-col");
+      if (oldCard && cur) oldCard.replaceWith(buildGameCardCol(cur));
+      return;
+    }
 
     const rows = items.map((g, idx) => {
       const btn = el("button", {
@@ -1477,7 +1809,7 @@
         className: "sim-list-row" + (idx === gameIdx ? " is-focused" : ""),
         "data-game-idx": String(idx)
       },
-        rowCartSvg(),
+        isHistory ? rowClockSvg() : rowCartSvg(),
         el("span", { className: "sim-row-text", text: g.title }),
         isFavorite(g.id) ? el("span", { className: "sim-row-star", title: "In Favorites", text: "★" }) : null
       );
@@ -1487,7 +1819,7 @@
           launchGame(g, targetSys);
         } else {
           gameIdx = idx;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         }
       });
       btn.addEventListener("dblclick", () => {
@@ -1499,32 +1831,28 @@
     });
 
     host.replaceChildren(
-      el("div", { className: "sim-os" },
+      el("div", { className: "sim-os sim-screen-enter" },
         simHeaderEl(hdrTitle, isLight),
         el("div", { className: "sim-split" },
-          el("div", { className: "sim-panel-box sim-list-col" }, rows),
-          el("div", { className: "sim-panel-box sim-card-col" },
-            el("div", { className: "sim-card-hdr" }, el("span", { text: cur.title.toUpperCase() })),
-            el("div", { className: "sim-card-stage" }, el("img", { src: cur.sysImg, alt: cur.sysOfficial })),
-            el("div", { className: "sim-card-specs" },
-              el("div", { className: "sim-card-tag", text: cur.sysShort + "  •  " + cur.year + (isFavorite(cur.id) ? "  •  ★ FAV" : "") }),
-              el("div", { className: "sim-card-line is-primary", text: "RUNNER: " + activeRunner + " (" + cur.core + ")" }),
-              el("div", { className: "sim-card-line", text: "GENRE: " + cur.genre }),
-              el("div", { className: "sim-card-line", text: "SYSTEM: " + cur.sysOfficial })
-            )
-          )
+          el("div", { className: "sim-panel-box sim-list-col is-compact-list" }, rows),
+          buildGameCardCol(cur)
         ),
         simFooterEl([
-          { key: "A", label: "Play" },
-          { key: "B", label: isHistory ? "Menu" : "Systems" },
-          { key: "X", label: activeRunner },
-          { key: "Y", label: isFavorite(cur.id) ? "Unfav" : "Fav" }
+          { key: "A", label: "Open" },
+          { key: "B", label: "Back" },
+          { key: "X", label: "Options" },
+          { key: "Y", label: "Collect" },
+          { key: "M", label: "More" }
         ], isLight)
       )
     );
+    mountedScreen = "list";
+    mountedTheme = mode;
+    mountedSubMode = subKey;
   }
 
   function renderCollectionScreen(host, isLight) {
+    const mode = isLight ? "light" : "dark";
     if (collIdx >= collections.length) collIdx = Math.max(0, collections.length - 1);
     const activeColl = collections[collIdx];
     const resolvedGames = activeColl.gameIds.map(findGameById).filter(Boolean);
@@ -1549,7 +1877,7 @@
                 launchGame(g, targetSys);
               } else {
                 collItemIdx = idx;
-                renderHandheldScreen();
+                renderHandheldScreen(false);
               }
             });
             return btn;
@@ -1557,27 +1885,26 @@
         : [el("div", { className: "sim-card-line", style: { padding: "2cqw" }, text: "Empty collection. Press Y in Explore to add titles." })];
 
       host.replaceChildren(
-        el("div", { className: "sim-os" },
+        el("div", { className: "sim-os sim-screen-enter" },
           simHeaderEl(activeColl.name, isLight),
           el("div", { className: "sim-split" },
-            el("div", { className: "sim-panel-box sim-list-col" }, rows),
-            el("div", { className: "sim-panel-box sim-card-col" },
-              el("div", { className: "sim-card-hdr" }, el("span", { text: cur ? cur.title.toUpperCase() : activeColl.name.toUpperCase() })),
-              el("div", { className: "sim-card-stage" }, cur ? el("img", { src: cur.sysImg, alt: cur.sysOfficial }) : null),
-              el("div", { className: "sim-card-specs" },
-                el("div", { className: "sim-card-tag", text: cur ? (cur.sysShort + "  •  " + cur.year) : "0 GAMES" }),
-                el("div", { className: "sim-card-line is-primary", text: cur ? ("CORE: " + cur.core) : "Add games with [Y]" }),
-                el("div", { className: "sim-card-line", text: cur ? ("GENRE: " + cur.genre) : "Collection ready" })
-              )
+            el("div", { className: "sim-panel-box sim-list-col is-compact-list" }, rows),
+            cur ? buildGameCardCol(cur) : el("div", { className: "sim-panel-box sim-card-col" },
+              el("div", { className: "sim-card-hdr" }, el("span", { text: activeColl.name.toUpperCase() })),
+              el("div", { className: "sim-card-stage" })
             )
           ),
           simFooterEl([
-            { key: "A", label: "Play" },
-            { key: "B", label: "Sets" },
-            { key: "Y", label: "Remove" }
+            { key: "A", label: "Open" },
+            { key: "B", label: "Back" },
+            { key: "Y", label: "Remove" },
+            { key: "M", label: "More" }
           ], isLight)
         )
       );
+      mountedScreen = "collection";
+      mountedTheme = mode;
+      mountedSubMode = "coll:items";
       return;
     }
 
@@ -1601,21 +1928,16 @@
         if (idx === collIdx) {
           collView = "items";
           collItemIdx = 0;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         } else {
           collIdx = idx;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         }
       });
       return btn;
     });
 
-    const tiles = resolvedGames.slice(0, tileCount).map((g) =>
-      el("div", { className: "sim-collage-tile" },
-        el("img", { src: g.sysImg, alt: g.sysOfficial }),
-        el("span", { className: "sim-collage-badge", text: g.sysShort })
-      )
-    );
+    const tiles = resolvedGames.slice(0, tileCount).map((g) => renderCoverArtCard(g, "is-tile"));
 
     const stageEl = el("div", {
       className: "sim-card-stage sim-collage-stage",
@@ -1626,10 +1948,10 @@
     stageEl.addEventListener("click", () => cycleCollageLayout(1));
 
     host.replaceChildren(
-      el("div", { className: "sim-os" },
+      el("div", { className: "sim-os" + (mountedScreen !== "collection" ? " sim-screen-enter" : "") },
         simHeaderEl("Collection", isLight),
         el("div", { className: "sim-split" },
-          el("div", { className: "sim-panel-box sim-list-col" }, rows),
+          el("div", { className: "sim-panel-box sim-list-col is-compact-list" }, rows),
           el("div", { className: "sim-panel-box sim-card-col" },
             el("div", { className: "sim-card-hdr" }, el("span", { text: "COLLECTION  •  " + activeColl.name.toUpperCase() })),
             stageEl,
@@ -1645,27 +1967,38 @@
         simFooterEl([
           { key: "A", label: "Open" },
           { key: "B", label: "Back" },
-          { key: "X", label: tileCount === 4 ? "2x2" : (tileCount === 2 ? "2-Tile" : "1-Tile") },
-          { key: "Y", label: "New" }
+          { key: "Y", label: "New" },
+          { key: "M", label: "More" }
         ], isLight)
       )
     );
+    mountedScreen = "collection";
+    mountedTheme = mode;
+    mountedSubMode = "coll:root";
   }
 
   function getPicklesItems() {
     return [
-      { id: "resume", label: "Resume", val: activeGame.title },
-      { id: "state", label: "Game State", val: "Slot " + picklesSlot },
-      { id: "netplay", label: "Network Play", val: picklesNetplay ? "Host Ready" : "Off" },
-      { id: "cheats", label: "Cheats", val: picklesCheats ? "1 Enabled" : "0 Active" },
-      { id: "switch", label: "Content Switch", val: "Explore" },
-      { id: "settings", label: "Settings", val: picklesScale },
-      { id: "info", label: "Information", val: activeGame.core },
-      { id: "restart", label: "Restart", val: "Reset" }
+      { id: "resume", label: "Resume" },
+      { id: "state", label: "Game State" },
+      { id: "netplay", label: "Network Play" },
+      { id: "cheats", label: "Cheats" },
+      { id: "switch", label: "Content Switch" },
+      { id: "settings", label: "Settings" },
+      { id: "info", label: "Information" },
+      { id: "restart", label: "Restart" }
     ];
   }
 
-  function renderPicklesScreen(host, isLight) {
+  function renderPicklesScreen(host, isLight, forceMount) {
+    const mode = isLight ? "light" : "dark";
+    if (!forceMount && mountedScreen === "pickles" && mountedTheme === mode && host.querySelector(".sim-pickles-list")) {
+      host.querySelectorAll(".sim-pickles-row").forEach((r, idx) => {
+        r.classList.toggle("is-focused", idx === picklesIdx);
+      });
+      return;
+    }
+
     const items = getPicklesItems();
     const rows = items.map((it, idx) => {
       const btn = el("button", {
@@ -1673,15 +2006,15 @@
         className: "sim-pickles-row" + (idx === picklesIdx ? " is-focused" : ""),
         "data-pickles-idx": String(idx)
       },
-        el("span", { className: "sim-pickles-left" }, picklesIconSvg(it.id), el("span", { text: it.label })),
-        el("span", { className: "sim-pickles-val", text: it.val })
+        picklesIconSvg(it.id),
+        el("span", { text: it.label })
       );
       btn.addEventListener("click", () => {
         if (idx === picklesIdx) {
           activatePicklesItem();
         } else {
           picklesIdx = idx;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         }
       });
       btn.addEventListener("dblclick", () => {
@@ -1692,18 +2025,19 @@
     });
 
     host.replaceChildren(
-      el("div", { className: "sim-os" },
+      el("div", { className: "sim-os sim-pickles-os sim-screen-enter" },
         el("img", { className: "sim-pickles-bg", src: "assets/screens/gameplay_bg.png", alt: "" }),
         simHeaderEl("Pause", isLight),
         el("div", { className: "sim-pickles-list" }, rows),
         simFooterEl([
           { key: "A", label: "Select" },
-          { key: "B", label: "Resume" },
-          { key: "X", label: "Save" },
-          { key: "Y", label: "Load" }
+          { key: "B", label: "Resume" }
         ], isLight)
       )
     );
+    mountedScreen = "pickles";
+    mountedTheme = mode;
+    mountedSubMode = "pickles";
   }
 
   function getWizardConfig() {
@@ -1741,11 +2075,20 @@
     };
   }
 
-  function renderWizardScreen(host, isLight) {
+  function renderWizardScreen(host, isLight, forceMount) {
+    const mode = isLight ? "light" : "dark";
+    const subKey = "wiz:" + wizardStep;
     const cfg = getWizardConfig();
     if (wizardIdx >= cfg.opts.length) wizardIdx = cfg.opts.length - 1;
-    const mutedNav = isLight ? "#6c6076" : "#aca3ce";
 
+    if (!forceMount && mountedScreen === "wizard" && mountedTheme === mode && mountedSubMode === subKey && host.querySelector(".sim-wiz-modal")) {
+      host.querySelectorAll(".sim-wiz-opt").forEach((b, idx) => {
+        b.classList.toggle("is-focused", idx === wizardIdx);
+      });
+      return;
+    }
+
+    const mutedNav = isLight ? "#6c6076" : "#aca3ce";
     const opts = cfg.opts.map((opt, idx) => {
       const foc = idx === wizardIdx ? " is-focused" : "";
       let btn;
@@ -1786,11 +2129,11 @@
     );
 
     host.replaceChildren(
-      el("div", { className: "sim-os" },
+      el("div", { className: "sim-os" + (mountedScreen !== "wizard" ? " sim-screen-enter" : "") },
         el("div", { className: "sim-wiz-backdrop" },
           simHeaderEl("Task Toolkit", isLight),
           el("div", { className: "sim-split" },
-            el("div", { className: "sim-panel-box sim-list-col" }, toolkitRows),
+            el("div", { className: "sim-panel-box sim-list-col is-compact-list" }, toolkitRows),
             el("div", { className: "sim-panel-box sim-card-col" },
               el("div", { className: "sim-card-hdr" }, el("span", { text: "NEORETRO COMPANION" })),
               el("div", { className: "sim-card-stage" }, el("img", { src: "assets/icons/icon_apps.png", alt: "" }))
@@ -1813,9 +2156,126 @@
         )
       )
     );
+    mountedScreen = "wizard";
+    mountedTheme = mode;
+    mountedSubMode = subKey;
   }
 
-  function renderHandheldScreen() {
+  function renderCarouselScreen(host, isLight) {
+    const mode = isLight ? "light" : "dark";
+    const bracketCol = isLight ? "rgba(168, 75, 66, 0.78)" : "rgba(226, 121, 150, 0.74)";
+    const animClass = carouselAnimDir > 0 ? " anim-next" : (carouselAnimDir < 0 ? " anim-prev" : "");
+    carouselAnimDir = 0;
+
+    let hdrTitle = "Explore";
+    let prevNode, centerNode, nextNode, centerLabel, tagText;
+
+    if (carouselMode === "games") {
+      const sys = CONSOLES[consoleIdx];
+      const games = sys.games.map((g) => Object.assign({
+        sysId: sys.id,
+        sysShort: sys.short,
+        sysImg: sys.img,
+        sysOfficial: sys.official
+      }, g));
+      if (gameIdx >= games.length) gameIdx = 0;
+      const n = games.length;
+      const prevG = games[(gameIdx - 1 + n) % n];
+      const curG = games[gameIdx];
+      const nextG = games[(gameIdx + 1) % n];
+      hdrTitle = sys.short + " Games";
+      tagText = sys.short + "  •  " + curG.year;
+      centerLabel = curG.title;
+
+      prevNode = el("button", { type: "button", className: "sim-neighbor", "data-step": "-1", "aria-label": prevG.title },
+        renderCoverArtCard(prevG, "is-neighbor")
+      );
+      prevNode.addEventListener("click", () => {
+        carouselAnimDir = -1;
+        gameIdx = (gameIdx - 1 + n) % n;
+        renderHandheldScreen(false);
+      });
+
+      nextNode = el("button", { type: "button", className: "sim-neighbor", "data-step": "1", "aria-label": nextG.title },
+        renderCoverArtCard(nextG, "is-neighbor")
+      );
+      nextNode.addEventListener("click", () => {
+        carouselAnimDir = 1;
+        gameIdx = (gameIdx + 1) % n;
+        renderHandheldScreen(false);
+      });
+
+      centerNode = el("div", {
+        className: "sim-pedestal",
+        id: "sim-pedestal-btn",
+        role: "button",
+        tabindex: "0",
+        "aria-label": "Play " + curG.title
+      },
+        pedestalBracketsSvg(bracketCol),
+        el("span", { className: "sim-ped-tag", text: tagText }),
+        renderCoverArtCard(curG, "is-carousel")
+      );
+      centerNode.addEventListener("click", () => handleInput("a"));
+    } else {
+      const n = CONSOLES.length;
+      const prev = CONSOLES[(consoleIdx - 1 + n) % n];
+      const cur = CONSOLES[consoleIdx];
+      const next = CONSOLES[(consoleIdx + 1) % n];
+      tagText = cur.tag;
+      centerLabel = cur.name;
+
+      prevNode = el("button", { type: "button", className: "sim-neighbor", "data-step": "-1", "aria-label": prev.name },
+        el("img", { src: prev.img, alt: prev.name })
+      );
+      prevNode.addEventListener("click", () => {
+        carouselAnimDir = -1;
+        consoleIdx = (consoleIdx - 1 + n) % n;
+        renderHandheldScreen(false);
+      });
+
+      nextNode = el("button", { type: "button", className: "sim-neighbor", "data-step": "1", "aria-label": next.name },
+        el("img", { src: next.img, alt: next.name })
+      );
+      nextNode.addEventListener("click", () => {
+        carouselAnimDir = 1;
+        consoleIdx = (consoleIdx + 1) % n;
+        renderHandheldScreen(false);
+      });
+
+      centerNode = el("div", {
+        className: "sim-pedestal",
+        id: "sim-pedestal-btn",
+        role: "button",
+        tabindex: "0",
+        "aria-label": "Open " + cur.name
+      },
+        pedestalBracketsSvg(bracketCol),
+        el("span", { className: "sim-ped-tag", text: tagText }),
+        el("img", { src: cur.img, alt: cur.name })
+      );
+      centerNode.addEventListener("click", () => handleInput("a"));
+    }
+
+    host.replaceChildren(
+      el("div", { className: "sim-carousel" + (mountedScreen !== "carousel" ? " sim-screen-enter" : "") },
+        simHeaderEl(hdrTitle, isLight),
+        el("div", { className: "sim-stage" + animClass }, prevNode, centerNode, nextNode),
+        el("div", { className: "sim-label", text: centerLabel }),
+        simFooterEl([
+          { key: "A", label: "Open" },
+          { key: "B", label: "Back" },
+          { key: "X", label: "Options" },
+          { key: "M", label: "More" }
+        ], isLight)
+      )
+    );
+    mountedScreen = "carousel";
+    mountedTheme = mode;
+    mountedSubMode = "carousel:" + carouselMode;
+  }
+
+  function renderHandheldScreen(forceMount) {
     const host = document.getElementById("hh-screen");
     const shell = document.getElementById("handheld-shell");
     const hudBar = document.getElementById("hud-subbar");
@@ -1824,73 +2284,31 @@
     shell.setAttribute("data-accent", currentAccent);
     const mode = getResolvedTheme();
     const isLight = (mode === "light");
+    const shouldMount = Boolean(forceMount) || mountedScreen !== currentScreen || mountedTheme !== mode;
 
     if (hudBar) hudBar.hidden = (currentScreen !== "hud");
     if (volOverlay && (currentScreen === "hud" || currentScreen === "screensaver")) {
-      volOverlay.hidden = true;
+      volOverlay.classList.remove("is-visible");
+    }
+    if (currentScreen !== "screensaver" && saverHintTimer) {
+      clearTimeout(saverHintTimer);
+      saverHintTimer = null;
     }
 
     if (currentScreen === "carousel") {
-      const n = CONSOLES.length;
-      const prev = CONSOLES[(consoleIdx - 1 + n) % n];
-      const cur = CONSOLES[consoleIdx];
-      const next = CONSOLES[(consoleIdx + 1) % n];
-      const bracketCol = isLight ? "rgba(166, 61, 54, 0.73)" : "rgba(226, 121, 150, 0.69)";
-
-      const prevBtn = el("button", { type: "button", className: "sim-neighbor", "data-step": "-1", "aria-label": prev.name },
-        el("img", { src: prev.img, alt: prev.name })
-      );
-      prevBtn.addEventListener("click", () => {
-        consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
-        renderHandheldScreen();
-      });
-
-      const nextBtn = el("button", { type: "button", className: "sim-neighbor", "data-step": "1", "aria-label": next.name },
-        el("img", { src: next.img, alt: next.name })
-      );
-      nextBtn.addEventListener("click", () => {
-        consoleIdx = (consoleIdx + 1) % CONSOLES.length;
-        renderHandheldScreen();
-      });
-
-      const ped = el("div", {
-        className: "sim-pedestal",
-        id: "sim-pedestal-btn",
-        role: "button",
-        tabindex: "0",
-        "aria-label": "Open " + cur.name
-      },
-        pedestalBracketsSvg(bracketCol),
-        el("span", { className: "sim-ped-tag", text: cur.tag }),
-        el("img", { src: cur.img, alt: cur.name })
-      );
-      ped.addEventListener("click", () => handleInput("a"));
-
-      host.replaceChildren(
-        el("div", { className: "sim-carousel" },
-          simHeaderEl("Explore", isLight),
-          el("div", { className: "sim-stage" }, prevBtn, ped, nextBtn),
-          el("div", { className: "sim-label", text: cur.name }),
-          simFooterEl([
-            { key: "A", label: "Open" },
-            { key: "B", label: "Back" },
-            { key: "X", label: "List" },
-            { key: "M", label: "Menu" }
-          ], isLight)
-        )
-      );
+      renderCarouselScreen(host, isLight);
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "main") {
-      renderMainMenuScreen(host, isLight);
+      renderMainMenuScreen(host, isLight, shouldMount);
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "list") {
-      renderExploreListScreen(host, isLight);
+      renderExploreListScreen(host, isLight, shouldMount);
       updateDemoHint();
       return;
     }
@@ -1902,13 +2320,13 @@
     }
 
     if (currentScreen === "pickles") {
-      renderPicklesScreen(host, isLight);
+      renderPicklesScreen(host, isLight, shouldMount);
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "wizard") {
-      renderWizardScreen(host, isLight);
+      renderWizardScreen(host, isLight, shouldMount);
       updateDemoHint();
       return;
     }
@@ -1917,10 +2335,17 @@
       const safeKind = hasOwn(VALID_HUD_KINDS, currentHudKind) ? currentHudKind : "volume";
       const safeStep = Math.max(0, Math.min(9, Math.floor(Number(volStep) || 0)));
       const spriteSrc = "assets/hud/" + mode + "/" + safeKind + "_" + safeStep + ".png";
-      host.replaceChildren(
-        el("img", { className: "hh-real-shot", src: "assets/screens/gameplay_bg.png", alt: "Retro gameplay backdrop" }),
-        el("img", { className: "hh-hud-sprite", src: spriteSrc, alt: "NeoRetro opaque " + safeKind + " overlay step " + safeStep })
-      );
+      if (!shouldMount && host.querySelector(".hh-hud-sprite")) {
+        host.querySelector(".hh-hud-sprite").setAttribute("src", spriteSrc);
+      } else {
+        host.replaceChildren(
+          el("img", { className: "hh-real-shot", src: "assets/screens/gameplay_bg.png", alt: "Retro gameplay backdrop" }),
+          el("img", { className: "hh-hud-sprite", src: spriteSrc, alt: "NeoRetro opaque " + safeKind + " overlay step " + safeStep })
+        );
+      }
+      mountedScreen = "hud";
+      mountedTheme = mode;
+      mountedSubMode = "hud";
       const ro = document.getElementById("hud-step-readout");
       if (ro) {
         ro.textContent = I18N[currentLang].demo.hudStepFmt.replace("{step}", String(safeStep));
@@ -1935,17 +2360,29 @@
     if (currentScreen === "screensaver") {
       const vidSrc = mode === "dark" ? "assets/video/screensaver_dark.mp4" : "assets/video/screensaver_light.mp4";
       const wakeLabel = currentLang === "ru" ? "Нажмите любую кнопку" : "Press any button to wake";
+      if (!shouldMount && host.querySelector("#sim-saver-wake")) {
+        const hintNode = host.querySelector(".sim-screensaver-hint");
+        if (hintNode) hintNode.textContent = wakeLabel;
+        updateDemoHint();
+        return;
+      }
       const video = el("video", { className: "hh-real-video", autoplay: true, muted: true, loop: true, playsinline: true },
         el("source", { src: vidSrc, type: "video/mp4" })
       );
       video.muted = true;
-      const wakeEl = el("div", { className: "sim-screensaver-wrap", id: "sim-saver-wake" },
+      const hintEl = el("span", { className: "sim-screensaver-hint", text: wakeLabel });
+      const wakeEl = el("div", { className: "sim-screensaver-wrap sim-screen-enter", id: "sim-saver-wake" },
         video,
-        el("span", { className: "sim-screensaver-hint", text: wakeLabel })
+        hintEl
       );
       wakeEl.addEventListener("click", () => setScreen(lastNonSaverScreen || "carousel"));
       host.replaceChildren(wakeEl);
       video.play().catch(() => {});
+      if (saverHintTimer) clearTimeout(saverHintTimer);
+      saverHintTimer = setTimeout(() => { hintEl.classList.add("is-quiet"); }, 2400);
+      mountedScreen = "screensaver";
+      mountedTheme = mode;
+      mountedSubMode = "screensaver";
       updateDemoHint();
     }
   }
@@ -1957,6 +2394,7 @@
         listView = "systems";
         setScreen("list");
       } else {
+        carouselMode = "systems";
         setScreen("carousel");
       }
     } else if (id === "collection") {
@@ -1994,7 +2432,7 @@
   function cycleCollageLayout(delta) {
     collLayoutIdx = (collLayoutIdx + delta + 3) % 3;
     const labels = ["2×2 Grid", "2-Tile Split", "1-Tile Hero"];
-    renderHandheldScreen();
+    renderHandheldScreen(false);
     showToast((currentLang === "ru" ? "Коллаж: " : "Collage: ") + labels[collLayoutIdx]);
   }
 
@@ -2008,18 +2446,15 @@
       showToast((currentLang === "ru" ? "Сохранено • Слот " : "State Saved • Slot ") + picklesSlot);
     } else if (id === "netplay") {
       picklesNetplay = !picklesNetplay;
-      renderHandheldScreen();
       showToast("Netplay: " + (picklesNetplay ? "Local Host Ready" : "Off"));
     } else if (id === "cheats") {
       picklesCheats = !picklesCheats;
-      renderHandheldScreen();
       showToast("Cheats: " + (picklesCheats ? "1 Enabled" : "0 Active"));
     } else if (id === "switch") {
       listView = "games";
       setScreen("list");
     } else if (id === "settings") {
       picklesScale = picklesScale === "Integer" ? "4:3 Aspect" : "Integer";
-      renderHandheldScreen();
       showToast("Scale: " + picklesScale);
     } else if (id === "info") {
       showToast(activeGame.title + " • " + activeGame.core + " • 60.0 FPS");
@@ -2043,25 +2478,25 @@
         wizardProfile = "Custom";
         wizardStep = "custom";
         wizardIdx = 0;
-        renderHandheldScreen();
+        renderHandheldScreen(true);
         return;
       }
       wizardProfile = opt.id === "lite" ? "Lite" : "Full";
       wizardStep = "exploreMode";
       wizardIdx = 0;
-      renderHandheldScreen();
+      renderHandheldScreen(true);
       return;
     }
     if (wizardStep === "custom") {
       if (opt.id === "continue") {
         wizardStep = "exploreMode";
         wizardIdx = 0;
-        renderHandheldScreen();
+        renderHandheldScreen(true);
       } else {
         const mod = wizardModules.find((m) => m.id === opt.id);
         if (mod) {
           mod.on = !mod.on;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         }
       }
       return;
@@ -2070,7 +2505,7 @@
       if (opt.id === "back") {
         wizardStep = "profile";
         wizardIdx = 1;
-        renderHandheldScreen();
+        renderHandheldScreen(true);
         return;
       }
       wizardExplorePref = opt.id;
@@ -2079,6 +2514,7 @@
         listView = "systems";
         setScreen("list");
       } else {
+        carouselMode = "systems";
         setScreen("carousel");
       }
       showToast((currentLang === "ru" ? "Применено: " : "") + wizardProfile + " + " + modeName + (currentLang === "ru" ? "" : " applied"));
@@ -2088,7 +2524,7 @@
   function stepHudKind(delta) {
     const kinds = ["volume", "bright", "battery"];
     currentHudKind = kinds[(kinds.indexOf(currentHudKind) + delta + kinds.length) % kinds.length];
-    renderHandheldScreen();
+    renderHandheldScreen(false);
   }
 
   function handleInput(action) {
@@ -2118,6 +2554,7 @@
       } else if (currentScreen === "pickles") {
         setScreen("hud");
       } else if (currentScreen === "main") {
+        carouselMode = "systems";
         setScreen("carousel");
       } else {
         setScreen("main");
@@ -2126,18 +2563,50 @@
     }
 
     if (currentScreen === "carousel") {
+      if (carouselMode === "games") {
+        const sys = CONSOLES[consoleIdx];
+        const n = sys.games.length;
+        if (action === "left") {
+          carouselAnimDir = -1;
+          gameIdx = (gameIdx - 1 + n) % n;
+          renderHandheldScreen(false);
+        } else if (action === "right") {
+          carouselAnimDir = 1;
+          gameIdx = (gameIdx + 1) % n;
+          renderHandheldScreen(false);
+        } else if (action === "a") {
+          launchGame(sys.games[gameIdx], sys);
+        } else if (action === "b") {
+          carouselMode = "systems";
+          renderHandheldScreen(true);
+        } else if (action === "x") {
+          listView = "games";
+          setScreen("list");
+        } else if (action === "y") {
+          toggleFavorite(sys.games[gameIdx].id);
+        }
+        return;
+      }
+
       if (action === "left") {
+        carouselAnimDir = -1;
         consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "right") {
+        carouselAnimDir = 1;
         consoleIdx = (consoleIdx + 1) % CONSOLES.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "up" || action === "down") {
         showToast(currentLang === "ru" ? "Листайте ◀ / ▶ • открыть на A" : "Use ◀ / ▶ to browse • A to open");
       } else if (action === "a") {
-        listView = "games";
         gameIdx = 0;
-        setScreen("list");
+        if (wizardExplorePref === "carousel") {
+          carouselMode = "games";
+          renderHandheldScreen(true);
+        } else {
+          listView = "games";
+          setScreen("list");
+        }
       } else if (action === "b") {
         setScreen("main");
       } else if (action === "x") {
@@ -2152,16 +2621,17 @@
     if (currentScreen === "main") {
       if (action === "left") {
         mainIdx = (mainIdx - 1 + MAIN_MENU_ITEMS.length) % MAIN_MENU_ITEMS.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "right") {
         mainIdx = (mainIdx + 1) % MAIN_MENU_ITEMS.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "up" || action === "down") {
         mainIdx = (mainIdx + 4) % MAIN_MENU_ITEMS.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "a") {
         activateMainMenuItem();
       } else if (action === "b") {
+        carouselMode = "systems";
         setScreen("carousel");
       } else if (action === "x") {
         if (MAIN_MENU_ITEMS[mainIdx].id === "config") {
@@ -2179,23 +2649,24 @@
       if (listView === "systems") {
         if (action === "up") {
           consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "down") {
           consoleIdx = (consoleIdx + 1) % CONSOLES.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "left") {
           consoleIdx = (consoleIdx - 4 + CONSOLES.length) % CONSOLES.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "right") {
           consoleIdx = (consoleIdx + 4) % CONSOLES.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "a") {
           listView = "games";
           gameIdx = 0;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         } else if (action === "b") {
           setScreen("main");
         } else if (action === "x") {
+          carouselMode = "systems";
           setScreen("carousel");
         } else if (action === "y") {
           collView = "root";
@@ -2208,18 +2679,18 @@
         if (!items.length) return;
         if (action === "up") {
           gameIdx = (gameIdx - 1 + items.length) % items.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "down") {
           gameIdx = (gameIdx + 1) % items.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "left" && !isHistory) {
           consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
           gameIdx = 0;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         } else if (action === "right" && !isHistory) {
           consoleIdx = (consoleIdx + 1) % CONSOLES.length;
           gameIdx = 0;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         } else if (action === "a") {
           const g = items[gameIdx];
           const targetSys = CONSOLES.find((c) => c.id === (g.sysId || sys.id)) || sys;
@@ -2230,11 +2701,11 @@
             setScreen("main");
           } else {
             listView = "systems";
-            renderHandheldScreen();
+            renderHandheldScreen(true);
           }
         } else if (action === "x") {
           activeRunner = activeRunner === "Pickles" ? "RetroArch" : "Pickles";
-          renderHandheldScreen();
+          renderHandheldScreen(false);
           showToast((currentLang === "ru" ? "Запуск через: " : "Runner: ") + activeRunner);
         } else if (action === "y") {
           toggleFavorite(items[gameIdx].id);
@@ -2247,10 +2718,10 @@
       if (collView === "root") {
         if (action === "up") {
           collIdx = (collIdx - 1 + collections.length) % collections.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "down") {
           collIdx = (collIdx + 1) % collections.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "left") {
           cycleCollageLayout(-1);
         } else if (action === "right" || action === "x") {
@@ -2258,7 +2729,7 @@
         } else if (action === "a") {
           collView = "items";
           collItemIdx = 0;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         } else if (action === "b") {
           setScreen("main");
         } else if (action === "y") {
@@ -2266,12 +2737,12 @@
           if (existing === -1) {
             collections.push({ id: "weekend", name: "Weekend Picks", gameIds: ["fc-alwa", "gba-cel", "md-xc", "n64-jam"] });
             collIdx = collections.length - 1;
-            renderHandheldScreen();
+            renderHandheldScreen(false);
             showToast(currentLang === "ru" ? "Добавлена коллекция Weekend Picks" : "Added Weekend Picks collection");
           } else {
             collections.splice(existing, 1);
             collIdx = Math.min(collIdx, collections.length - 1);
-            renderHandheldScreen();
+            renderHandheldScreen(false);
             showToast(currentLang === "ru" ? "Удалена коллекция Weekend Picks" : "Removed Weekend Picks");
           }
         }
@@ -2280,21 +2751,21 @@
         const items = activeColl.gameIds.map(findGameById).filter(Boolean);
         if (action === "up" && items.length) {
           collItemIdx = (collItemIdx - 1 + items.length) % items.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "down" && items.length) {
           collItemIdx = (collItemIdx + 1) % items.length;
-          renderHandheldScreen();
+          renderHandheldScreen(false);
         } else if (action === "a" && items[collItemIdx]) {
           const g = items[collItemIdx];
           const targetSys = CONSOLES.find((c) => c.id === g.sysId) || CONSOLES[0];
           launchGame(g, targetSys);
         } else if (action === "b") {
           collView = "root";
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         } else if (action === "y" && items[collItemIdx]) {
           const removed = items[collItemIdx];
           activeColl.gameIds.splice(collItemIdx, 1);
-          renderHandheldScreen();
+          renderHandheldScreen(true);
           showToast((currentLang === "ru" ? "Убрано: " : "Removed: ") + removed.title);
         }
       }
@@ -2305,15 +2776,15 @@
       const items = getPicklesItems();
       if (action === "up") {
         picklesIdx = (picklesIdx - 1 + items.length) % items.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "down") {
         picklesIdx = (picklesIdx + 1) % items.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "left" || action === "right") {
         const curId = items[picklesIdx].id;
         if (curId === "state") {
           picklesSlot = ((picklesSlot - 1 + (action === "right" ? 1 : -1) + 4) % 4) + 1;
-          renderHandheldScreen();
+          showToast((currentLang === "ru" ? "Слот сохранения: " : "Save Slot: ") + picklesSlot);
         } else if (curId === "netplay" || curId === "cheats" || curId === "settings") {
           activatePicklesItem();
         }
@@ -2333,10 +2804,10 @@
       const cfg = getWizardConfig();
       if (action === "up") {
         wizardIdx = (wizardIdx - 1 + cfg.opts.length) % cfg.opts.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if (action === "down") {
         wizardIdx = (wizardIdx + 1) % cfg.opts.length;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       } else if ((action === "left" || action === "right") && wizardStep === "custom") {
         const opt = cfg.opts[wizardIdx];
         if (opt && opt.id !== "continue") activateWizardOption();
@@ -2348,7 +2819,7 @@
         } else {
           wizardStep = "profile";
           wizardIdx = 1;
-          renderHandheldScreen();
+          renderHandheldScreen(true);
         }
       }
       return;
@@ -2379,22 +2850,89 @@
     }
     volStep = Math.max(0, Math.min(9, volStep + delta));
     if (currentScreen === "hud") {
-      renderHandheldScreen();
+      renderHandheldScreen(false);
       return;
     }
     const ov = document.getElementById("hh-vol-overlay");
     if (!ov) return;
     const pct = Math.round((volStep / 9) * 100);
     const iconCol = getResolvedTheme() === "light" ? "#241d2e" : "#f6f1e6";
-    ov.replaceChildren(
-      barSpeakerSvg(volStep, iconCol),
-      el("div", { className: "hh-vol-track" },
-        el("div", { className: "hh-vol-fill", style: { width: pct + "%" } })
+    const fillEl = ov.querySelector(".hh-vol-fill");
+    const iconEl = ov.querySelector(".hh-vol-icon");
+    if (fillEl && iconEl && ov.classList.contains("is-visible")) {
+      iconEl.replaceWith(barSpeakerSvg(volStep, iconCol));
+      fillEl.style.width = pct + "%";
+    } else {
+      ov.replaceChildren(
+        barSpeakerSvg(volStep, iconCol),
+        el("div", { className: "hh-vol-track" },
+          el("div", { className: "hh-vol-fill", style: { width: pct + "%" } })
+        )
+      );
+      ov.classList.add("is-visible");
+    }
+    if (volTimer) clearTimeout(volTimer);
+    volTimer = setTimeout(() => { ov.classList.remove("is-visible"); }, 1900);
+  }
+
+  function zoomBadgeSvg() {
+    return el("span", { className: "zoom-badge", "aria-hidden": "true" },
+      svgEl("svg", { "class": "icon-14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "square" },
+        svgEl("path", { d: "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" })
       )
     );
-    ov.hidden = false;
-    if (volTimer) clearTimeout(volTimer);
-    volTimer = setTimeout(() => { ov.hidden = true; }, 1900);
+  }
+
+  function renderLightbox() {
+    const img = document.getElementById("lightbox-img");
+    const title = document.getElementById("lightbox-title");
+    const counter = document.getElementById("lightbox-counter");
+    const caption = document.getElementById("lightbox-caption");
+    const prevBtn = document.getElementById("lightbox-prev");
+    const nextBtn = document.getElementById("lightbox-next");
+    if (!lightboxItems.length || !img) return;
+    const item = lightboxItems[lightboxIdx];
+    img.setAttribute("src", item.src);
+    img.setAttribute("alt", item.title || item.caption || "");
+    if (title) title.textContent = item.title || "";
+    if (caption) caption.textContent = item.caption || item.title || "";
+    const multi = lightboxItems.length > 1;
+    if (counter) {
+      counter.textContent = multi ? ((lightboxIdx + 1) + " / " + lightboxItems.length) : "";
+      counter.hidden = !multi;
+    }
+    if (prevBtn) prevBtn.hidden = !multi;
+    if (nextBtn) nextBtn.hidden = !multi;
+  }
+
+  function openLightbox(items, idx, triggerEl) {
+    const box = document.getElementById("img-lightbox");
+    const closeBtn = document.getElementById("lightbox-close");
+    if (!box || !items || !items.length) return;
+    lightboxItems = items;
+    lightboxIdx = Math.max(0, Math.min(items.length - 1, idx || 0));
+    lightboxTriggerEl = triggerEl || null;
+    renderLightbox();
+    box.hidden = false;
+    document.body.classList.add("lightbox-lock");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+
+  function closeLightbox() {
+    const box = document.getElementById("img-lightbox");
+    if (!box || box.hidden) return;
+    box.hidden = true;
+    document.body.classList.remove("lightbox-lock");
+    if (lightboxTriggerEl && typeof lightboxTriggerEl.focus === "function") {
+      lightboxTriggerEl.focus({ preventScroll: true });
+    }
+    lightboxTriggerEl = null;
+  }
+
+  function stepLightbox(delta) {
+    if (lightboxItems.length <= 1) return;
+    lightboxIdx = (lightboxIdx + delta + lightboxItems.length) % lightboxItems.length;
+    renderLightbox();
   }
 
   function renderExploreTab() {
@@ -2412,13 +2950,19 @@
     const stage = document.getElementById("exp-shot-stage");
     if (stage) {
       const shots = mode === "dark" ? p.shotsDark : p.shotsLight;
+      const gallery = shots.map((s) => ({ src: s.src, title: p.title, caption: s.cap }));
       stage.classList.toggle("dual", shots.length > 1);
-      stage.replaceChildren.apply(stage, shots.map((s) =>
-        el("figure", { className: "explore-shot-card" },
+      stage.replaceChildren.apply(stage, shots.map((s, idx) => {
+        const trigger = el("button", { type: "button", className: "lightbox-trigger", "aria-label": s.cap },
           el("img", { src: s.src, alt: s.cap, loading: "lazy" }),
+          zoomBadgeSvg()
+        );
+        trigger.addEventListener("click", () => openLightbox(gallery, idx, trigger));
+        return el("figure", { className: "explore-shot-card" },
+          trigger,
           el("figcaption", { className: "explore-shot-cap", text: s.cap })
-        )
-      ));
+        );
+      }));
     }
     document.querySelectorAll("[data-explore-tab]").forEach((t) => {
       const sel = t.getAttribute("data-explore-tab") === safeTab;
@@ -2495,10 +3039,20 @@
     if (!grid) return;
     const mode = getResolvedTheme();
     const items = I18N[currentLang].captures.items;
-    grid.replaceChildren.apply(grid, items.map((it) => {
+    const gallery = items.map((it) => ({
+      src: mode === "dark" ? it.dark : it.light,
+      title: it.title + " (" + it.badge + ")",
+      caption: it.desc
+    }));
+    grid.replaceChildren.apply(grid, items.map((it, idx) => {
       const src = mode === "dark" ? it.dark : it.light;
+      const trigger = el("button", { type: "button", className: "lightbox-trigger capture-img-wrap", "aria-label": it.title },
+        el("img", { src: src, alt: it.title, loading: "lazy" }),
+        zoomBadgeSvg()
+      );
+      trigger.addEventListener("click", () => openLightbox(gallery, idx, trigger));
       return el("figure", { className: "capture-card" },
-        el("div", { className: "capture-img-wrap" }, el("img", { src: src, alt: it.title, loading: "lazy" })),
+        trigger,
         el("figcaption", { className: "capture-meta" },
           el("div", { className: "capture-top" },
             el("h3", { text: it.title }),
@@ -2623,9 +3177,22 @@
     document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
       btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-btn"), true));
     });
+    document.querySelectorAll("[data-theme-quick]").forEach((btn) => {
+      btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-quick"), true));
+    });
+    document.querySelectorAll("[data-demo-view]").forEach((btn) => {
+      btn.addEventListener("click", () => setDemoView(btn.getAttribute("data-demo-view"), true));
+    });
+
+    const fsBtn = document.getElementById("btn-demo-fullscreen");
+    if (fsBtn) {
+      fsBtn.addEventListener("click", () => setDemoFullscreen(!isDemoFullscreen));
+    }
+
     document.querySelectorAll("[data-demo-screen]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const scr = btn.getAttribute("data-demo-screen");
+        if (scr === "carousel") carouselMode = "systems";
         if (scr === "list") listView = "systems";
         if (scr === "collection") collView = "root";
         if (scr === "wizard") { wizardStep = "profile"; wizardIdx = 1; }
@@ -2640,7 +3207,7 @@
         const k = btn.getAttribute("data-hud-kind");
         if (!hasOwn(VALID_HUD_KINDS, k)) return;
         currentHudKind = k;
-        renderHandheldScreen();
+        renderHandheldScreen(false);
       });
     });
     document.querySelectorAll("[data-explore-tab]").forEach((btn) => {
@@ -2676,31 +3243,95 @@
       ["btn-start", () => handleInput("st")]
     ];
     hwMap.forEach((entry) => {
-      const el = document.getElementById(entry[0]);
-      if (el) el.addEventListener("click", entry[1]);
+      const node = document.getElementById(entry[0]);
+      if (node) node.addEventListener("click", entry[1]);
     });
 
-    const demoCard = document.getElementById("live-demo");
-    if (demoCard) {
-      demoCard.addEventListener("keydown", (e) => {
-        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-        const k = e.key;
-        if (k === "ArrowLeft") { e.preventDefault(); flashHit("btn-prev-console"); handleInput("left"); }
-        else if (k === "ArrowRight") { e.preventDefault(); flashHit("btn-next-console"); handleInput("right"); }
-        else if (k === "ArrowUp") { e.preventDefault(); flashHit("btn-dpad-up"); handleInput("up"); }
-        else if (k === "ArrowDown") { e.preventDefault(); flashHit("btn-dpad-down"); handleInput("down"); }
-        else if (k === "Enter" || k === "z" || k === "Z") {
-          if (e.target && e.target.tagName === "BUTTON" && k === "Enter") return;
-          e.preventDefault(); flashHit("btn-a"); handleInput("a");
-        }
-        else if (k === "Escape" || k === "Backspace") { e.preventDefault(); flashHit("btn-b"); handleInput("b"); }
-        else if (k === "x" || k === "X") { e.preventDefault(); flashHit("btn-x"); handleInput("x"); }
-        else if (k === "y" || k === "Y") { e.preventDefault(); flashHit("btn-y"); handleInput("y"); }
-        else if (k === "m" || k === "M") { e.preventDefault(); flashHit("btn-menu"); handleInput("m"); }
-        else if (k === "-" || k === "_") { e.preventDefault(); triggerVolume(-1); }
-        else if (k === "=" || k === "+") { e.preventDefault(); triggerVolume(1); }
+    document.querySelectorAll("[data-pad-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const act = btn.getAttribute("data-pad-action");
+        if (act === "vol-up") triggerVolume(1);
+        else if (act === "vol-down") triggerVolume(-1);
+        else if (act) handleInput(act);
+      });
+    });
+
+    const multiResTrigger = document.getElementById("multi-res-trigger");
+    if (multiResTrigger) {
+      multiResTrigger.addEventListener("click", () => {
+        openLightbox([{
+          src: "assets/multi-res-gallery.png",
+          title: I18N[currentLang].resolutions.galleryTitle,
+          caption: "640×480 • 720×480 • 720×720 • 1024×768 • 1280×720"
+        }], 0, multiResTrigger);
       });
     }
+
+    const lightboxEl = document.getElementById("img-lightbox");
+    const lbClose = document.getElementById("lightbox-close");
+    const lbPrev = document.getElementById("lightbox-prev");
+    const lbNext = document.getElementById("lightbox-next");
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    if (lbPrev) lbPrev.addEventListener("click", () => stepLightbox(-1));
+    if (lbNext) lbNext.addEventListener("click", () => stepLightbox(1));
+    if (lightboxEl) {
+      lightboxEl.addEventListener("click", (e) => {
+        if (e.target === lightboxEl) closeLightbox();
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const target = e.target;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const k = e.key;
+      const lbOpen = lightboxEl && !lightboxEl.hidden;
+
+      if (lbOpen) {
+        if (k === "Escape") { e.preventDefault(); closeLightbox(); }
+        else if (k === "ArrowLeft") { e.preventDefault(); stepLightbox(-1); }
+        else if (k === "ArrowRight") { e.preventDefault(); stepLightbox(1); }
+        return;
+      }
+
+      if (k === "Escape" && isDemoFullscreen) {
+        e.preventDefault();
+        setDemoFullscreen(false);
+        return;
+      }
+
+      const demoCard = document.getElementById("live-demo");
+      const inDemo = isDemoFullscreen || (demoCard && target && demoCard.contains(target));
+      if (!inDemo) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (k === "f" || k === "F") {
+        e.preventDefault();
+        setDemoFullscreen(!isDemoFullscreen);
+      } else if (k === "ArrowLeft") {
+        e.preventDefault(); flashHit("btn-prev-console"); handleInput("left");
+      } else if (k === "ArrowRight") {
+        e.preventDefault(); flashHit("btn-next-console"); handleInput("right");
+      } else if (k === "ArrowUp") {
+        e.preventDefault(); flashHit("btn-dpad-up"); handleInput("up");
+      } else if (k === "ArrowDown") {
+        e.preventDefault(); flashHit("btn-dpad-down"); handleInput("down");
+      } else if (k === "Enter" || k === "z" || k === "Z") {
+        if (target && target.tagName === "BUTTON" && k === "Enter") return;
+        e.preventDefault(); flashHit("btn-a"); handleInput("a");
+      } else if (k === "b" || k === "B" || k === "Backspace") {
+        e.preventDefault(); flashHit("btn-b"); handleInput("b");
+      } else if (k === "x" || k === "X") {
+        e.preventDefault(); flashHit("btn-x"); handleInput("x");
+      } else if (k === "y" || k === "Y") {
+        e.preventDefault(); flashHit("btn-y"); handleInput("y");
+      } else if (k === "m" || k === "M") {
+        e.preventDefault(); flashHit("btn-menu"); handleInput("m");
+      } else if (k === "-" || k === "_") {
+        e.preventDefault(); triggerVolume(-1);
+      } else if (k === "=" || k === "+") {
+        e.preventDefault(); triggerVolume(1);
+      }
+    });
 
     document.querySelectorAll(".btn-copy").forEach((btn) => {
       btn.addEventListener("click", () => handleCopy(btn));
@@ -2709,6 +3340,10 @@
     if (window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
         if (currentThemePref === "system") applyTheme("system", false);
+      });
+      const narrowMq = window.matchMedia("(max-width: 639px)");
+      narrowMq.addEventListener("change", (ev) => {
+        if (!demoViewUserChosen) setDemoView(ev.matches ? "screen" : "chassis", false);
       });
     }
   }
@@ -2720,6 +3355,9 @@
     try { storedLang = localStorage.getItem("muos-neoretro-lang"); } catch (e) {}
     const browserRu = (navigator.language || "").toLowerCase().startsWith("ru");
     const initialLang = (urlLang === "ru" || urlLang === "en") ? urlLang : (storedLang === "ru" || storedLang === "en" ? storedLang : (browserRu ? "ru" : "en"));
+
+    const initialView = (window.matchMedia && window.matchMedia("(max-width: 639px)").matches) ? "screen" : "chassis";
+    setDemoView(initialView, false);
 
     bindEvents();
     applyTheme(currentThemePref, false);
