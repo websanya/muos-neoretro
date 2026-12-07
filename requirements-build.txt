@@ -1,0 +1,2 @@
+# Pinned desktop build dependency for NeoRetro themes (on-device Companion uses Python 3.11 stdlib only)
+pillow==13.0.0

@@ -141,22 +141,26 @@ DEVICE_DB: dict[str, dict] = {
 def _read_txt(p: Path, default: str = "") -> str:
     try:
         return p.read_text(encoding="utf-8", errors="ignore").strip()
-    except Exception:
+    except OSError:
+        return default
+
+
+def _read_int(p: Path, default: int) -> int:
+    val = _read_txt(p, str(default))
+    try:
+        return int(val)
+    except ValueError:
         return default
 
 
 def _read_flag(rel: str) -> int:
-    val = _read_txt(DEV_CFG / rel, "0")
-    try:
-        return int(val)
-    except Exception:
-        return 0
+    return _read_int(DEV_CFG / rel, 0)
 
 
 def detect_hardware() -> dict:
     board = _read_txt(DEV_CFG / "board/name", "").lower().strip()
-    w = int(_read_txt(DEV_CFG / "screen/width", "640") or "640")
-    h = int(_read_txt(DEV_CFG / "screen/height", "480") or "480")
+    w = _read_int(DEV_CFG / "screen/width", 640)
+    h = _read_int(DEV_CFG / "screen/height", 480)
     res = f"{w}x{h}"
     if res not in ("640x480", "720x480", "720x720", "1024x768", "1280x720"):
         res = "640x480"
@@ -250,10 +254,10 @@ def detect_hardware() -> dict:
 
 
 def backup_once(src: Path, rel_bucket: str) -> None:
-    if not src.exists():
+    if not src.exists() or src.is_symlink():
         return
     dst = BACKUP_ROOT / rel_bucket / src.name
-    if dst.exists():
+    if dst.exists() or dst.is_symlink():
         return  # Never overwrite original clean backup!
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
@@ -265,6 +269,9 @@ def resolve_font(kind: str) -> str:
 
 
 def esc(s: str) -> str:
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", s)
+    if s.startswith("@"):
+        s = " " + s
     return s.replace("\\", "\\\\").replace("'", "\\'").replace("%", "%%")
 
 
@@ -301,13 +308,17 @@ def find_neoretro_themes() -> list[tuple[Path, str]]:
     if not THEME_ROOT.is_dir():
         return out
     for d in sorted(THEME_ROOT.iterdir()):
+        if d.is_symlink() or not d.is_dir():
+            continue
         mk = d / ".neoretro.json"
-        if mk.is_file():
+        if mk.is_file() and not mk.is_symlink():
             try:
-                v = json.loads(mk.read_text(encoding="utf-8")).get("variant", "dark")
-                out.append((d, v))
-            except Exception:
-                pass
+                data = json.loads(mk.read_text(encoding="utf-8"))
+                v = data.get("variant", "dark") if isinstance(data, dict) else "dark"
+                if v in ("dark", "light"):
+                    out.append((d, v))
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                print(f"Skipping unreadable theme marker {mk}: {exc}", file=sys.stderr)
     return out
 
 
@@ -583,93 +594,91 @@ def personalize_portmaster_cards(hw: dict) -> None:
     sw, sh = cm["folder_stage_w"], cm["folder_stage_h"]
     tx = cm["text_x"]
 
-    for mode, box_sub in (("dark", "box_dark"), ("light", "box_light")):
-        shell_p = tdir / f"shell_{mode}.png"
-        if not shell_p.is_file():
-            continue
-        th = cm["themes"][mode]
-        hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
-        hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
-        stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
-        stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
-        stripe_w = max(4, round(4 * sc))
-        hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
+    with tempfile.TemporaryDirectory(prefix="nrv_ports_") as td:
+        td_path = Path(td)
+        for mode, box_sub in (("dark", "box_dark"), ("light", "box_light")):
+            shell_p = tdir / f"shell_{mode}.png"
+            if not shell_p.is_file():
+                continue
+            th = cm["themes"][mode]
+            hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
+            hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
+            stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
+            stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
+            stripe_w = max(4, round(4 * sc))
+            hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
 
-        # Compose onto clean folder shell dimensions using unified monolithic palette
-        card_out_tmp = Path(tempfile.gettempdir()) / f"nrv_ports_{mode}.png"
-        aw, ah = int(sw * 0.88), int(sh * 0.86)
-        dot_col = "rgba(255,255,255,0.043)" if mode == "dark" else "rgba(92,76,56,0.047)"
-        sh_col_pm = "rgba(0,0,0,0.44)" if mode == "dark" else "rgba(92,76,56,0.18)"
-        step_pm = max(10, round(10 * sc))
-        pm_dots = []
-        for dy in range(step_pm // 2, sh - 6, step_pm):
-            off = ((dy // step_pm) % 2) * (step_pm // 2)
-            for dx in range(step_pm // 2 + off, sw - 6, step_pm):
-                pm_dots.append(f"rectangle {st[0] + dx},{st[1] + dy} {st[0] + dx + 1},{st[1] + dy + 1}")
-        sh_pm, sbw_pm, sbh_pm = shadow_sublayer(int(sw * 0.30), max(5, round(6 * sc)), sh_col_pm, 5.0 * sc)
-        cmd = [
-            MAGICK, str(shell_p),
-            # Clear Variant B stage rect area & draw Folder stage
-            "-fill", "#181428" if mode == "dark" else "#FFFDF7", "-stroke", "none",
-            "-draw", f"rectangle {cm['card'][0]+6},{cm['card'][1]+6} {cm['card'][2]-6},{cm['card'][3]-6}",
-            # Unified Monolithic Header bar + exact 0.0px vertically centered title via -gravity West
-            "-fill", hdr_bg,
-            "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[2]},{hb[3]} {cm['folder_hdr_r']},{cm['folder_hdr_r']}",
-            "-fill", stripe_acc,
-            "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[0] + stripe_w},{hb[3]} 3,3",
-            "-font", mono_f, "-pointsize", str(cm["font_hdr"]), "-fill", hdr_fg,
-            "-gravity", "West",
-            "-annotate", f"+{hb[0] + stripe_w + max(8, round(9 * sc))}{hdr_mid_dy:+d}",
-            "PORTMASTER PORTS",
-            # Calm architectural Stage bay matching Explore system cards (#120E20 / #FAF4E8 + dot-grid)
-            "-gravity", "NorthWest",
-            "-fill", "#120E20" if mode == "dark" else "#FAF4E8",
-            "-stroke", stage_bd, "-strokewidth", "2",
-            "-draw", f"roundrectangle {st[0]},{st[1]} {st[2]},{st[3]} {cm['stage_r']},{cm['stage_r']}",
-            "-fill", dot_col, "-stroke", "none",
-            "-draw", " ".join(pm_dots),
-            # Soft Gaussian contact shadow + dead-center trimmed handheld render (zero empty right/bottom void!)
-            *sh_pm,
-            "-gravity", "NorthWest",
-            "-geometry", f"+{st[0] + sw // 2 - sbw_pm // 2}+{st[3] - round(22 * sc) - sbh_pm // 2}",
-            "-composite",
-            "(", "-size", f"{sw}x{sh}", "xc:none",
-            "(", str(art_p), "-trim", "+repage", "-filter", "Triangle", "-resize", f"{aw}x{ah}", ")",
-            "-gravity", "Center", "-geometry", f"+0-{round(3 * sc)}", "-composite", ")",
-            "-gravity", "NorthWest", "-geometry", f"+{st[0]}+{st[1]}", "-composite",
-            # Clean 2-tone device telemetry footer (zero 4-color rainbow!)
-            "-font", mono_f, "-pointsize", str(cm["font_sub"]), "-fill", stripe_acc,
-            "-annotate", f"+{tx}+{st[3] + round(10 * sc)}", esc(f"{hw['display'][:28]}"),
-            "-font", mono_f, "-pointsize", str(cm["font_mono"]), "-fill", th["ink"],
-            "-annotate", f"+{tx}+{st[3] + round(30 * sc)}", esc(f"CPU: {hw['cpu'][:30]}"),
-            "-fill", th["muted"],
-            "-annotate", f"+{tx}+{st[3] + round(49 * sc)}", esc(f"VID: {hw['screen'][:30]}"),
-            "-fill", th["muted"],
-            "-annotate", f"+{tx}+{st[3] + round(68 * sc)}", esc(f"API: GL4ES / SDL2 • {hw['storage_label']}"),
-            "-set", "NRV_Card", f"v1;stage={st[0]},{st[1]},{sw},{sh}",
-        ]
-        if not atomic_magick(cmd, card_out_tmp):
-            continue
+            # Compose onto clean folder shell dimensions using unified monolithic palette
+            card_out_tmp = td_path / f"nrv_ports_{mode}.png"
+            aw, ah = int(sw * 0.88), int(sh * 0.86)
+            dot_col = "rgba(255,255,255,0.043)" if mode == "dark" else "rgba(92,76,56,0.047)"
+            sh_col_pm = "rgba(0,0,0,0.44)" if mode == "dark" else "rgba(92,76,56,0.18)"
+            step_pm = max(10, round(10 * sc))
+            pm_dots = []
+            for dy in range(step_pm // 2, sh - 6, step_pm):
+                off = ((dy // step_pm) % 2) * (step_pm // 2)
+                for dx in range(step_pm // 2 + off, sw - 6, step_pm):
+                    pm_dots.append(f"rectangle {st[0] + dx},{st[1] + dy} {st[0] + dx + 1},{st[1] + dy + 1}")
+            sh_pm, sbw_pm, sbh_pm = shadow_sublayer(int(sw * 0.30), max(5, round(6 * sc)), sh_col_pm, 5.0 * sc)
+            cmd = [
+                MAGICK, str(shell_p),
+                # Clear Variant B stage rect area & draw Folder stage
+                "-fill", "#181428" if mode == "dark" else "#FFFDF7", "-stroke", "none",
+                "-draw", f"rectangle {cm['card'][0]+6},{cm['card'][1]+6} {cm['card'][2]-6},{cm['card'][3]-6}",
+                # Unified Monolithic Header bar + exact 0.0px vertically centered title via -gravity West
+                "-fill", hdr_bg,
+                "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[2]},{hb[3]} {cm['folder_hdr_r']},{cm['folder_hdr_r']}",
+                "-fill", stripe_acc,
+                "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[0] + stripe_w},{hb[3]} 3,3",
+                "-font", mono_f, "-pointsize", str(cm["font_hdr"]), "-fill", hdr_fg,
+                "-gravity", "West",
+                "-annotate", f"+{hb[0] + stripe_w + max(8, round(9 * sc))}{hdr_mid_dy:+d}",
+                "PORTMASTER PORTS",
+                # Calm architectural Stage bay matching Explore system cards (#120E20 / #FAF4E8 + dot-grid)
+                "-gravity", "NorthWest",
+                "-fill", "#120E20" if mode == "dark" else "#FAF4E8",
+                "-stroke", stage_bd, "-strokewidth", "2",
+                "-draw", f"roundrectangle {st[0]},{st[1]} {st[2]},{st[3]} {cm['stage_r']},{cm['stage_r']}",
+                "-fill", dot_col, "-stroke", "none",
+                "-draw", " ".join(pm_dots),
+                # Soft Gaussian contact shadow + dead-center trimmed handheld render (zero empty right/bottom void!)
+                *sh_pm,
+                "-gravity", "NorthWest",
+                "-geometry", f"+{st[0] + sw // 2 - sbw_pm // 2}+{st[3] - round(22 * sc) - sbh_pm // 2}",
+                "-composite",
+                "(", "-size", f"{sw}x{sh}", "xc:none",
+                "(", str(art_p), "-trim", "+repage", "-filter", "Triangle", "-resize", f"{aw}x{ah}", ")",
+                "-gravity", "Center", "-geometry", f"+0-{round(3 * sc)}", "-composite", ")",
+                "-gravity", "NorthWest", "-geometry", f"+{st[0]}+{st[1]}", "-composite",
+                # Clean 2-tone device telemetry footer (zero 4-color rainbow!)
+                "-font", mono_f, "-pointsize", str(cm["font_sub"]), "-fill", stripe_acc,
+                "-annotate", f"+{tx}+{st[3] + round(10 * sc)}", esc(f"{hw['display'][:28]}"),
+                "-font", mono_f, "-pointsize", str(cm["font_mono"]), "-fill", th["ink"],
+                "-annotate", f"+{tx}+{st[3] + round(30 * sc)}", esc(f"CPU: {hw['cpu'][:30]}"),
+                "-fill", th["muted"],
+                "-annotate", f"+{tx}+{st[3] + round(49 * sc)}", esc(f"VID: {hw['screen'][:30]}"),
+                "-fill", th["muted"],
+                "-annotate", f"+{tx}+{st[3] + round(68 * sc)}", esc(f"API: GL4ES / SDL2 • {hw['storage_label']}"),
+                "-set", "NRV_Card", f"v1;stage={st[0]},{st[1]},{sw},{sh}",
+            ]
+            if not atomic_magick(cmd, card_out_tmp):
+                continue
 
-        # Write to Folder/box* for all standard PortMaster folder names (backing up originals first!)
-        active_is_light = False
-        try:
-            act_name = Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").strip().lower()
-            active_is_light = "light" in act_name
-        except Exception:
-            pass
+            # Write to Folder/box* for all standard PortMaster folder names (backing up originals first!)
+            active_is_light = "light" in _read_txt(Path("/opt/muos/config/theme/active")).lower()
 
-        targets = [CAT_ROOT / "Folder" / box_sub]
-        if (mode == "light" and active_is_light) or (mode == "dark" and not active_is_light):
-            targets.append(CAT_ROOT / "Folder/box")
+            targets = [CAT_ROOT / "Folder" / box_sub]
+            if (mode == "light" and active_is_light) or (mode == "dark" and not active_is_light):
+                targets.append(CAT_ROOT / "Folder/box")
 
-        for t_box in targets:
-            t_box.mkdir(parents=True, exist_ok=True)
-            for fname in ("PORTS.png", "PortMaster.png", "External - Ports.png", "Ports.png"):
-                dst = t_box / fname
-                backup_once(dst, f"Folder/{t_box.name}")
-                shutil.copy2(card_out_tmp, dst)
-        card_out_tmp.unlink(missing_ok=True)
+            for t_box in targets:
+                t_box.mkdir(parents=True, exist_ok=True)
+                for fname in ("PORTS.png", "PortMaster.png", "External - Ports.png", "Ports.png"):
+                    dst = t_box / fname
+                    if dst.is_symlink():
+                        continue
+                    backup_once(dst, f"Folder/{t_box.name}")
+                    shutil.copy2(card_out_tmp, dst)
 
 
 def main() -> None:

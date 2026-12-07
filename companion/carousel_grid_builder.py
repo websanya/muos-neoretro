@@ -111,6 +111,30 @@ CONSOLE_TAGS: dict[str, str] = {
 }
 
 
+def is_safe_name(name: str) -> bool:
+    return (
+        bool(name)
+        and name not in (".", "..")
+        and not name.startswith((".", "-"))
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+        and "|" not in name
+        and "\n" not in name
+        and "\r" not in name
+    )
+
+
+def is_valid_png(p: Path) -> bool:
+    if p.is_symlink() or not p.is_file():
+        return False
+    try:
+        with p.open("rb") as fp:
+            return fp.read(8) == b"\x89PNG\r\n\x1a\n"
+    except OSError:
+        return False
+
+
 def norm(s: str) -> str:
     s = re.sub(r"^\d+[_\-\s.]+", "", s.strip())
     return re.sub(r"[^a-z0-9]+", "", s.lower())
@@ -131,20 +155,22 @@ def detect_res() -> str:
         cand = f"{SCREEN_W.read_text().strip()}x{SCREEN_H.read_text().strip()}"
         if (CAROUSEL_ROOT / cand).is_dir():
             return cand
-    except Exception:
-        pass
+    except OSError:
+        return "640x480"
     return "640x480"
 
 
 def active_is_light() -> bool:
     try:
         return "light" in Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").lower()
-    except Exception:
+    except OSError:
         return False
 
 
 def read_nrv_stage(p: Path) -> tuple[int, int, int, int] | None:
     """If `p` is a NeoRetro framed card (`NRV_Card` PNG tEXt chunk), return its (x, y, w, h) art stage."""
+    if p.is_symlink() or not p.is_file():
+        return None
     try:
         with p.open("rb") as fp:
             if fp.read(8) != b"\x89PNG\r\n\x1a\n":
@@ -167,8 +193,8 @@ def read_nrv_stage(p: Path) -> tuple[int, int, int, int] | None:
                     break
                 else:
                     fp.seek(length + 4, 1)
-    except Exception:
-        pass
+    except (OSError, struct.error):
+        return None
     return None
 
 
@@ -177,6 +203,9 @@ def has_nrv_tag(p: Path) -> bool:
 
 
 def esc(s: str) -> str:
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", s)
+    if s.startswith("@"):
+        s = " " + s
     return s.replace("\\", "\\\\").replace("'", "\\'").replace("%", "%%")
 
 
@@ -186,7 +215,7 @@ def atomic_magick(cmd: list[str], out_png: Path) -> bool:
     os.close(fd)
     tmp_p = Path(tmp)
     try:
-        subprocess.run(cmd + [str(tmp_p)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        subprocess.run(cmd + [f"png:{tmp_p}"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         os.replace(tmp_p, out_png)
         return True
     except subprocess.CalledProcessError:
@@ -204,6 +233,8 @@ def render_tile(
     out_png: Path,
 ) -> bool:
     """Render one Direction A v3 tile (<name>.png or <name>_focused.png) via ImageMagick."""
+    if not is_valid_png(art_png):
+        return False
     cdir = CAROUSEL_ROOT / res
     cm = json.loads((cdir / "metrics.json").read_text(encoding="utf-8"))
     cw, ch = int(cm["cell_w"]), int(cm["cell_h"])
@@ -224,7 +255,7 @@ def render_tile(
         tag_y = pm + max(13, round(15 * sc))
         tag_pt = max(10, round(11 * sc))
 
-        art_ops = [str(art_png)]
+        art_ops = [f"png:{art_png}"]
         if nrv_stage:
             sx, sy, sw, sh = nrv_stage
             inset = 10
@@ -234,7 +265,7 @@ def render_tile(
         art_ops += ["-filter", "Lanczos", "-resize", f"{art_w}x{art_h}"]
 
         cmd = [
-            MAGICK, str(ped_png),
+            MAGICK, f"png:{ped_png}",
             "-font", mono_f, "-pointsize", str(tag_pt), "-fill", accent,
             "-gravity", "North", "-annotate", f"+0+{tag_y}", esc(tag[:24]),
             "(", *art_ops,
@@ -248,7 +279,7 @@ def render_tile(
         # Unfocused side neighbor: ~35% smaller, pastel-lifted on Light / 0.56-dimmed on Dark!
         art_w = round(cw * (0.58 if is_game else 0.62))
         art_h = round(ch * (0.50 if is_game else 0.48))
-        art_ops = [str(art_png)]
+        art_ops = [f"png:{art_png}"]
         if nrv_stage:
             sx, sy, sw, sh = nrv_stage
             inset = 10
@@ -281,23 +312,26 @@ def discover_console_folders() -> dict[str, str]:
     matched: dict[str, str] = {}
     if CONTENT_INFO.is_dir():
         for d in CONTENT_INFO.iterdir():
+            if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
+                continue
             cfg = d / "core.cfg"
-            if d.is_dir() and cfg.is_file():
+            if cfg.is_file() and not cfg.is_symlink():
                 lines = [ln.strip() for ln in cfg.read_text(encoding="utf-8", errors="ignore").splitlines()]
                 cat_sys = lines[1] if len(lines) >= 2 else ""
                 aid = resolve_aid(d.name, cat_sys)
                 if aid:
                     matched[d.name] = aid
-                    if cat_sys:
+                    if cat_sys and is_safe_name(cat_sys):
                         matched[cat_sys] = aid
     for rom_root in (Path("/mnt/mmc/ROMS"), Path("/mnt/sdcard/ROMS")):
         if not rom_root.is_dir():
             continue
         for d in rom_root.iterdir():
-            if d.is_dir() and not d.name.startswith("."):
-                aid = resolve_aid(d.name)
-                if aid and d.name not in matched:
-                    matched[d.name] = aid
+            if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
+                continue
+            aid = resolve_aid(d.name)
+            if aid and d.name not in matched:
+                matched[d.name] = aid
     return matched
 
 
@@ -317,7 +351,7 @@ def build_console_grids(res: str, force: bool = False) -> int:
         td_p = Path(td)
         for idx, aid in enumerate(unique_aids, 1):
             src = CONSOLES_ROOT / f"{aid}.png"
-            if not src.is_file():
+            if not is_valid_png(src):
                 continue
             tag = CONSOLE_TAGS.get(aid, aid.upper())
             for mode in ("dark", "light"):
@@ -335,17 +369,22 @@ def build_console_grids(res: str, force: bool = False) -> int:
                 dst_dirs.append(folder_cat / "grid")
             for dd in dst_dirs:
                 dd.mkdir(parents=True, exist_ok=True)
+                dd_resolved = dd.resolve()
                 for fname, aid in matched.items():
+                    if not is_safe_name(fname):
+                        continue
                     for foc in (False, True):
                         src_tmp = cache.get((aid, mode, foc))
                         if not src_tmp:
                             continue
                         suf = "_focused" if foc else ""
                         dst = dd / f"{fname}{suf}.png"
+                        if dst.is_symlink() or not dst.resolve().is_relative_to(dd_resolved):
+                            continue
                         if dst.exists() and not force and dd.name == "grid":
                             # Back up pre-existing user grid art once
                             bk = BK_DIR / "Folder/grid" / dst.name
-                            if not bk.exists():
+                            if not bk.exists() and not bk.is_symlink():
                                 bk.parent.mkdir(parents=True, exist_ok=True)
                                 shutil.copy2(dst, bk)
                         shutil.copy2(src_tmp, dst)
@@ -356,14 +395,22 @@ def build_console_grids(res: str, force: bool = False) -> int:
 def build_game_grids(res: str, target_sys: str | None = None, force: bool = False) -> int:
     if not CAT_ROOT.is_dir():
         return 0
+    if target_sys is not None and not is_safe_name(target_sys):
+        return 0
     is_light = active_is_light()
     systems = []
     for d in sorted(CAT_ROOT.iterdir()):
-        if not d.is_dir() or d.name in ("Folder", "Collection", "Application", "Archive"):
+        if (
+            d.is_symlink()
+            or not d.is_dir()
+            or not is_safe_name(d.name)
+            or d.name in ("Folder", "Collection", "Application", "Archive")
+        ):
             continue
         if target_sys and d.name != target_sys:
             continue
-        if (d / "box").is_dir():
+        box = d / "box"
+        if box.is_dir() and not box.is_symlink():
             systems.append(d)
 
     total_built = 0
@@ -374,10 +421,10 @@ def build_game_grids(res: str, target_sys: str | None = None, force: bool = Fals
         # Prefer raw unframed backup covers if the user previously ran Frame System Boxart!
         raw_sources: list[Path] = []
         for bp in sorted(box_dir.glob("*.png")):
-            if bp.name.startswith("."):
+            if bp.name.startswith(".") or not is_valid_png(bp):
                 continue
             raw_cand = bk_raw_dir / bp.name
-            if raw_cand.is_file():
+            if is_valid_png(raw_cand):
                 raw_sources.append(raw_cand)
             else:
                 raw_sources.append(bp)
@@ -395,18 +442,21 @@ def build_game_grids(res: str, target_sys: str | None = None, force: bool = Fals
         print(f"Building {sname} carousel ({len(raw_sources)} games)...", flush=True)
         for idx, src in enumerate(raw_sources, 1):
             stem = src.stem
+            if not is_safe_name(stem):
+                continue
             for mode, out_dir in (("dark", gd_dir), ("light", gl_dir)):
                 p_norm = out_dir / f"{stem}.png"
                 p_foc = out_dir / f"{stem}_focused.png"
-                if force or not p_norm.is_file():
+                if (force or not p_norm.is_file()) and not p_norm.is_symlink():
                     render_tile(src, short_tag, mode, res, False, True, p_norm)
-                if force or not p_foc.is_file():
+                if (force or not p_foc.is_file()) and not p_foc.is_symlink():
                     render_tile(src, short_tag, mode, res, True, True, p_foc)
             src_act = gl_dir if is_light else gd_dir
             for suf in ("", "_focused"):
                 sp = src_act / f"{stem}{suf}.png"
-                if sp.is_file():
-                    shutil.copy2(sp, act_dir / sp.name)
+                dst_act = act_dir / sp.name
+                if sp.is_file() and not sp.is_symlink() and not dst_act.is_symlink():
+                    shutil.copy2(sp, dst_act)
             total_built += 1
             if idx == 1 or idx % 5 == 0 or idx == len(raw_sources):
                 print(f"{sname}: {idx}/{len(raw_sources)}", flush=True)
@@ -420,26 +470,49 @@ def swap_explore_wall(carousel: bool) -> None:
         if not tdir.is_dir():
             continue
         for res_dir in tdir.iterdir():
+            if res_dir.is_symlink() or not res_dir.is_dir():
+                continue
             wdir = res_dir / "image/wall"
-            if not wdir.is_dir():
+            if wdir.is_symlink() or not wdir.is_dir():
                 continue
             src = wdir / src_name
             dst = wdir / "muxplore.png"
-            if src.is_file():
+            if src.is_file() and not src.is_symlink() and not dst.is_symlink():
                 shutil.copy2(src, dst)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".nrvtmp_", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fp:
+            fp.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def manage_nogrid(enable_hybrid: bool) -> None:
     BK_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove any NeoRetro-managed .nogrid markers first
-    if NOGRID_MANIFEST.is_file():
+    allowed_roots = {Path("/mnt/mmc/ROMS").resolve(), Path("/mnt/sdcard/ROMS").resolve()}
+    # Remove any NeoRetro-managed .nogrid markers first (strict containment + no-symlink)
+    if NOGRID_MANIFEST.is_file() and not NOGRID_MANIFEST.is_symlink():
         for ln in NOGRID_MANIFEST.read_text(encoding="utf-8", errors="ignore").splitlines():
-            p = Path(ln.strip())
-            if p.name == ".nogrid" and p.is_file():
-                try:
+            raw = ln.strip()
+            if not raw:
+                continue
+            p = Path(raw)
+            if p.name != ".nogrid" or p.is_symlink() or p.parent.is_symlink():
+                continue
+            try:
+                parent_res = p.parent.resolve()
+                if parent_res.parent not in allowed_roots:
+                    continue
+                if p.is_file():
                     p.unlink()
-                except Exception:
-                    pass
+            except OSError as exc:
+                print(f"Skipping .nogrid removal for {p}: {exc}", file=sys.stderr)
         NOGRID_MANIFEST.unlink(missing_ok=True)
 
     if not enable_hybrid:
@@ -447,19 +520,20 @@ def manage_nogrid(enable_hybrid: bool) -> None:
 
     created: list[str] = []
     for rom_root in (Path("/mnt/mmc/ROMS"), Path("/mnt/sdcard/ROMS")):
-        if not rom_root.is_dir():
+        if rom_root.is_symlink() or not rom_root.is_dir():
             continue
         for d in sorted(rom_root.iterdir()):
-            if d.is_dir() and not d.name.startswith("."):
-                ng = d / ".nogrid"
-                if not ng.exists():
-                    try:
-                        ng.write_text("", encoding="utf-8")
-                        created.append(str(ng))
-                    except Exception:
-                        pass
+            if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
+                continue
+            ng = d / ".nogrid"
+            if not ng.exists() and not ng.is_symlink():
+                try:
+                    ng.write_text("", encoding="utf-8")
+                    created.append(str(ng))
+                except OSError as exc:
+                    print(f"Skipping .nogrid create in {d}: {exc}", file=sys.stderr)
     if created:
-        NOGRID_MANIFEST.write_text("\n".join(created) + "\n", encoding="utf-8")
+        _atomic_write_text(NOGRID_MANIFEST, "\n".join(created) + "\n")
 
 
 def apply_mode(mode: str, skip_games: bool = False, force: bool = False) -> None:

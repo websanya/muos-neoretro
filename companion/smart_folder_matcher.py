@@ -65,6 +65,20 @@ ALIAS_TO_AID: dict[str, str] = {
 }
 
 
+def is_safe_name(name: str) -> bool:
+    return (
+        bool(name)
+        and name not in (".", "..")
+        and not name.startswith((".", "-"))
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+        and "|" not in name
+        and "\n" not in name
+        and "\r" not in name
+    )
+
+
 def norm(s: str) -> str:
     s = re.sub(r"^\d+[_\-\s.]+", "", s.strip())  # Strip leading numeric prefixes like "01_NES"
     return re.sub(r"[^a-z0-9]+", "", s.lower())
@@ -77,8 +91,8 @@ def detect_res() -> str:
         cand = f"{w}x{h}"
         if (CARDS_ROOT / cand).is_dir():
             return cand
-    except Exception:
-        pass
+    except OSError:
+        return "640x480"
     return "640x480"
 
 
@@ -93,10 +107,10 @@ def resolve_aid(folder_name: str, catalogue_sys: str = "") -> str | None:
 
 
 def backup_once(dst: Path, bucket: str) -> None:
-    if not dst.exists():
+    if not dst.exists() or dst.is_symlink():
         return
     bk = BACKUP_DIR / bucket / dst.name
-    if bk.exists():
+    if bk.exists() or bk.is_symlink():
         return
     bk.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(dst, bk)
@@ -105,7 +119,7 @@ def backup_once(dst: Path, bucket: str) -> None:
 def active_is_light() -> bool:
     try:
         return "light" in Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").lower()
-    except Exception:
+    except OSError:
         return False
 
 
@@ -116,14 +130,16 @@ def match_and_install() -> int:
     # 1. Read authoritative core.cfg assignments
     if CONTENT_INFO.is_dir():
         for d in CONTENT_INFO.iterdir():
+            if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
+                continue
             cfg = d / "core.cfg"
-            if d.is_dir() and cfg.is_file():
+            if cfg.is_file() and not cfg.is_symlink():
                 lines = [ln.strip() for ln in cfg.read_text(encoding="utf-8", errors="ignore").splitlines()]
                 cat_sys = lines[1] if len(lines) >= 2 else ""
                 aid = resolve_aid(d.name, cat_sys)
                 if aid:
                     matched[d.name] = aid
-                    if cat_sys:
+                    if cat_sys and is_safe_name(cat_sys):
                         matched[cat_sys] = aid
 
     # 2. Also scan live ROM directories on SD1 & SD2 for unassigned folders
@@ -131,10 +147,11 @@ def match_and_install() -> int:
         if not rom_root.is_dir():
             continue
         for d in rom_root.iterdir():
-            if d.is_dir() and not d.name.startswith("."):
-                aid = resolve_aid(d.name)
-                if aid and d.name not in matched:
-                    matched[d.name] = aid
+            if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
+                continue
+            aid = resolve_aid(d.name)
+            if aid and d.name not in matched:
+                matched[d.name] = aid
 
     # 3. Also seed default standard names so newly created folders look great right away
     for std_name, aid in (
@@ -157,11 +174,16 @@ def match_and_install() -> int:
             target_dirs.append(CAT_FOLDER / "box")
         for td in target_dirs:
             td.mkdir(parents=True, exist_ok=True)
+            td_resolved = td.resolve()
             for fname, aid in matched.items():
+                if not is_safe_name(fname):
+                    continue
                 src = src_dir / f"{aid}.png"
-                if not src.is_file():
+                if not src.is_file() or src.is_symlink():
                     continue
                 dst = td / f"{fname}.png"
+                if dst.is_symlink() or not dst.resolve().is_relative_to(td_resolved):
+                    continue
                 backup_once(dst, td.name)
                 shutil.copy2(src, dst)
                 count += 1

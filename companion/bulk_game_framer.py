@@ -31,17 +31,43 @@ FONTS_DIR = SCRIPT_DIR / "fonts"
 MAGICK = shutil.which("magick") or "/usr/bin/magick"
 
 
+def is_safe_name(name: str) -> bool:
+    return (
+        bool(name)
+        and name not in (".", "..")
+        and not name.startswith((".", "-"))
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+        and "|" not in name
+        and "\n" not in name
+        and "\r" not in name
+    )
+
+
+def is_valid_png(p: Path) -> bool:
+    if p.is_symlink() or not p.is_file():
+        return False
+    try:
+        with p.open("rb") as fp:
+            return fp.read(8) == b"\x89PNG\r\n\x1a\n"
+    except OSError:
+        return False
+
+
 def detect_res() -> str:
     try:
         cand = f"{SCREEN_W.read_text().strip()}x{SCREEN_H.read_text().strip()}"
         if (TPL_ROOT / cand).is_dir():
             return cand
-    except Exception:
-        pass
+    except OSError:
+        return "640x480"
     return "640x480"
 
 
 def has_nrv_tag(p: Path) -> bool:
+    if p.is_symlink() or not p.is_file():
+        return False
     try:
         with p.open("rb") as fp:
             if fp.read(8) != b"\x89PNG\r\n\x1a\n":
@@ -60,12 +86,15 @@ def has_nrv_tag(p: Path) -> bool:
                     break
                 else:
                     fp.seek(length + 4, 1)
-    except Exception:
-        pass
+    except (OSError, struct.error):
+        return False
     return False
 
 
 def esc(s: str) -> str:
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", s)
+    if s.startswith("@"):
+        s = " " + s
     return s.replace("\\", "\\\\").replace("'", "\\'").replace("%", "%%")
 
 
@@ -75,6 +104,8 @@ def clean_title(stem: str) -> str:
 
 
 def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) -> bool:
+    if not is_valid_png(raw_png):
+        return False
     tdir = TPL_ROOT / res
     cm = json.loads((tdir / "metrics.json").read_text(encoding="utf-8"))
     th = cm["themes"][mode]
@@ -96,7 +127,7 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
     title = clean_title(raw_png.stem)[:28]
 
     cmd = [
-        MAGICK, str(shell_p),
+        MAGICK, f"png:{shell_p}",
         "-fill", hdr_bg, "-stroke", "none",
         "-draw", f"roundrectangle {hb[0]},{hb[1]} {hb[2]},{hb[3]} {cm['hdr_bar_r']},{cm['hdr_bar_r']}",
         "-fill", stripe_acc,
@@ -109,7 +140,7 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
         "-fill", "none", "-stroke", stage_bd, "-strokewidth", "2",
         "-draw", f"roundrectangle {st[0]},{st[1]} {st[2]},{st[3]} {cm['stage_r']},{cm['stage_r']}",
         "-stroke", "none",
-        "(", str(raw_png), "-trim", "+repage", "-filter", "Triangle", "-resize", f"{cw}x{ch}", ")",
+        "(", f"png:{raw_png}", "-trim", "+repage", "-filter", "Triangle", "-resize", f"{cw}x{ch}", ")",
         "-gravity", "NorthWest",
         "-geometry", f"+{st[0] + pad}+{st[1] + pad}",
         "-composite",
@@ -125,7 +156,7 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
     os.close(fd)
     tmp_p = Path(tmp)
     try:
-        subprocess.run(cmd + [str(tmp_p)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        subprocess.run(cmd + [f"png:{tmp_p}"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         os.replace(tmp_p, out_png)
         return True
     except subprocess.CalledProcessError:
@@ -142,8 +173,20 @@ def main() -> None:
     if args.list:
         if CAT_ROOT.is_dir():
             for d in sorted(CAT_ROOT.iterdir()):
-                if d.is_dir() and d.name not in ("Folder", "Collection", "Application", "Archive") and (d / "box").is_dir():
-                    cnt = sum(1 for p in (d / "box").glob("*.png") if not p.name.startswith(".") and not has_nrv_tag(p))
+                if (
+                    d.is_symlink()
+                    or not d.is_dir()
+                    or not is_safe_name(d.name)
+                    or d.name in ("Folder", "Collection", "Application", "Archive")
+                ):
+                    continue
+                box = d / "box"
+                if box.is_dir() and not box.is_symlink():
+                    cnt = sum(
+                        1
+                        for p in box.glob("*.png")
+                        if not p.name.startswith(".") and is_valid_png(p) and not has_nrv_tag(p)
+                    )
                     if cnt > 0:
                         print(f"{d.name}|{cnt}")
         return
@@ -151,32 +194,48 @@ def main() -> None:
     if not args.system:
         sys.exit(0)
 
+    if not is_safe_name(args.system) or args.system in ("Folder", "Collection", "Application", "Archive"):
+        print(f"Invalid system name: {args.system}", file=sys.stderr)
+        sys.exit(1)
+
+    cat_resolved = CAT_ROOT.resolve()
     sys_dir = CAT_ROOT / args.system
+    if sys_dir.is_symlink() or not sys_dir.resolve().is_relative_to(cat_resolved):
+        print(f"Refusing unsafe system directory: {sys_dir}", file=sys.stderr)
+        sys.exit(1)
     box_dir = sys_dir / "box"
-    if not box_dir.is_dir():
+    if box_dir.is_symlink() or not box_dir.is_dir():
         sys.exit(1)
 
     res = detect_res()
     is_light = False
     try:
-        is_light = "light" in Path("/opt/muos/config/theme/active").read_text().lower()
-    except Exception:
-        pass
+        is_light = "light" in Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").lower()
+    except OSError:
+        is_light = False
 
-    raws = [p for p in sorted(box_dir.glob("*.png")) if not p.name.startswith(".") and not has_nrv_tag(p)]
+    raws = [
+        p
+        for p in sorted(box_dir.glob("*.png"))
+        if not p.name.startswith(".") and is_valid_png(p) and not has_nrv_tag(p)
+    ]
     print(f"Framing {len(raws)} covers in {args.system} ({res})...", flush=True)
     bk_dir = BACKUP_ROOT / args.system
+    if bk_dir.is_symlink() or not bk_dir.resolve().is_relative_to(BACKUP_ROOT.resolve()):
+        sys.exit(1)
     bk_dir.mkdir(parents=True, exist_ok=True)
 
     done = 0
     for idx, raw_p in enumerate(raws, 1):
         bk = bk_dir / raw_p.name
+        if bk.is_symlink() or raw_p.is_symlink():
+            continue
         if not bk.exists():
             shutil.copy2(raw_p, bk)
         ok_d = frame_one(bk, args.system, "dark", res, (sys_dir / "box_dark") / raw_p.name)
         ok_l = frame_one(bk, args.system, "light", res, (sys_dir / "box_light") / raw_p.name)
         active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
-        if active_src.is_file():
+        if active_src.is_file() and not active_src.is_symlink():
             shutil.copy2(active_src, raw_p)
         if ok_d or ok_l:
             done += 1

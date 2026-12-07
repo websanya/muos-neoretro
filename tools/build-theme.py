@@ -2718,9 +2718,11 @@ def write_rgbconf(pal_name: str, out_path: Path) -> None:
     rr, rg, rb = p["rgb_right"]
     bri = p["rgb_bri"]
     script = (
-        "#!/bin/sh\n\n"
+        "#!/bin/sh\n"
+        "# shellcheck disable=SC1091,SC2105,SC2154\n\n"
         ". /opt/muos/script/var/config.sh\n\n"
-        "[ \"$(GET_VAR \"device\" \"led/rgb\")\" -eq 0 ] && return 0\n"
+        "RGB_CAP=$(GET_VAR \"device\" \"led/rgb\" 2>/dev/null || echo 0)\n"
+        "[ \"${RGB_CAP:-0}\" = \"0\" ] && return 0\n"
         f"\"$MUOS_RGB_BIN\" -b AUTO 1 {bri} {rr} {rg} {rb} {lr} {lg} {lb}\n"
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)

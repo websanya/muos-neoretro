@@ -135,6 +135,42 @@ WATCH_MASK = (
 )
 
 
+def is_safe_name(name: str) -> bool:
+    return (
+        bool(name)
+        and name not in (".", "..")
+        and not name.startswith((".", "-"))
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+        and "|" not in name
+        and "\n" not in name
+        and "\r" not in name
+    )
+
+
+def is_valid_png(p: Path) -> bool:
+    if p.is_symlink() or not p.is_file():
+        return False
+    try:
+        with p.open("rb") as fp:
+            return fp.read(8) == b"\x89PNG\r\n\x1a\n"
+    except OSError:
+        return False
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".nrvstate_", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fp:
+            fp.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 def log(msg: str) -> None:
     ts = time.strftime("%H:%M:%S")
     print(f"[{ts}] {msg}", flush=True)
@@ -150,23 +186,25 @@ def detect_resolution() -> str:
         cand = f"{w}x{h}"
         if cand in SUPPORTED_RES:
             return cand
-    except Exception:
+    except (OSError, ValueError):
         pass
-    try:
-        out = subprocess.check_output(["fbset"], text=True, stderr=subprocess.DEVNULL)
-        m = re.search(r"geometry\s+(\d+)\s+(\d+)", out)
-        if m:
-            cand = f"{m.group(1)}x{m.group(2)}"
-            if cand in SUPPORTED_RES:
-                return cand
-    except Exception:
-        pass
+    fbset_bin = shutil.which("fbset") or "/sbin/fbset"
+    if Path(fbset_bin).is_file():
+        try:
+            out = subprocess.check_output([fbset_bin], text=True, stderr=subprocess.DEVNULL)
+            m = re.search(r"geometry\s+(\d+)\s+(\d+)", out)
+            if m:
+                cand = f"{m.group(1)}x{m.group(2)}"
+                if cand in SUPPORTED_RES:
+                    return cand
+        except (OSError, subprocess.SubprocessError):
+            pass
     return "640x480"
 
 
 def load_config_env() -> dict[str, str]:
     cfg: dict[str, str] = {}
-    if CONFIG_FILE.exists():
+    if CONFIG_FILE.is_file() and not CONFIG_FILE.is_symlink():
         for ln in CONFIG_FILE.read_text(encoding="utf-8", errors="ignore").splitlines():
             ln = ln.strip()
             if ln and not ln.startswith("#") and "=" in ln:
@@ -177,16 +215,19 @@ def load_config_env() -> dict[str, str]:
 
 def active_theme_mode() -> str:
     try:
-        name = THEME_ACTIVE_FILE.read_text(encoding="utf-8").strip().lower()
-        marker = STORAGE / "theme" / THEME_ACTIVE_FILE.read_text(encoding="utf-8").strip() / ".neoretro.json"
-        if marker.exists():
-            v = json.loads(marker.read_text(encoding="utf-8")).get("variant", "")
-            if v in ("dark", "light"):
-                return v
+        raw_name = THEME_ACTIVE_FILE.read_text(encoding="utf-8").strip()
+        name = raw_name.lower()
+        if is_safe_name(raw_name):
+            marker = STORAGE / "theme" / raw_name / ".neoretro.json"
+            if marker.is_file() and not marker.is_symlink():
+                data = json.loads(marker.read_text(encoding="utf-8"))
+                v = data.get("variant", "") if isinstance(data, dict) else ""
+                if v in ("dark", "light"):
+                    return v
         if "light" in name or "daylight" in name:
             return "light"
-    except Exception:
-        pass
+    except (OSError, ValueError, json.JSONDecodeError):
+        return "dark"
     return "dark"
 
 
@@ -202,14 +243,17 @@ def installed_modes() -> list[str]:
     theme_root = STORAGE / "theme"
     if theme_root.is_dir():
         for d in theme_root.iterdir():
+            if d.is_symlink() or not d.is_dir():
+                continue
             mk = d / ".neoretro.json"
-            if mk.is_file():
+            if mk.is_file() and not mk.is_symlink():
                 try:
-                    v = json.loads(mk.read_text(encoding="utf-8")).get("variant")
+                    data = json.loads(mk.read_text(encoding="utf-8"))
+                    v = data.get("variant") if isinstance(data, dict) else None
                     if v in ("dark", "light"):
                         found.add(v)
-                except Exception:
-                    pass
+                except (OSError, ValueError, json.JSONDecodeError):
+                    continue
     if found:
         act = active_theme_mode()
         return sorted(found, key=lambda x: 0 if x == act else 1)
@@ -218,13 +262,19 @@ def installed_modes() -> list[str]:
 
 
 def is_game_running() -> bool:
-    for proc in ("retroarch", "muxretro", "ppsspp", "drastic", "flycast", "scummvm", "pico8_64", "love"):
+    procs = {"retroarch", "muxretro", "ppsspp", "drastic", "flycast", "scummvm", "pico8_64", "love"}
+    proc_root = Path("/proc")
+    if not proc_root.is_dir():
+        return False
+    for entry in proc_root.iterdir():
+        if not entry.name.isdigit():
+            continue
         try:
-            r = subprocess.run(["pidof", proc], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if r.returncode == 0:
+            comm = (entry / "comm").read_text(encoding="utf-8", errors="ignore").strip()
+            if comm in procs:
                 return True
-        except Exception:
-            pass
+        except OSError:
+            continue
     return False
 
 
@@ -251,10 +301,12 @@ def load_sys_catalogue_map() -> dict[str, str]:
     mapping = dict(FALLBACK_SYS_CAT)
     if CONTENT_INFO.is_dir():
         for d in CONTENT_INFO.iterdir():
+            if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
+                continue
             cfg = d / "core.cfg"
-            if d.is_dir() and cfg.is_file():
+            if cfg.is_file() and not cfg.is_symlink():
                 lines = [ln.strip() for ln in cfg.read_text(encoding="utf-8", errors="ignore").splitlines()]
-                if len(lines) >= 2 and lines[1]:
+                if len(lines) >= 2 and lines[1] and is_safe_name(lines[1]):
                     mapping[d.name] = lines[1]
                     mapping[d.name.upper()] = lines[1]
     return mapping
@@ -262,10 +314,10 @@ def load_sys_catalogue_map() -> dict[str, str]:
 
 def parse_collection_entries(coll_dir: Path, sys_map: dict[str, str]) -> list[dict]:
     entries: list[dict] = []
-    if not coll_dir.is_dir():
+    if coll_dir.is_symlink() or not coll_dir.is_dir():
         return entries
     for f in sorted(coll_dir.iterdir()):
-        if not f.is_file() or f.name.startswith(".") or f.name.endswith(".neoretro.json"):
+        if f.is_symlink() or not f.is_file() or f.name.startswith(".") or f.name.endswith(".neoretro.json"):
             continue
         lines = [ln.strip() for ln in f.read_text(encoding="utf-8", errors="ignore").splitlines()]
         if len(lines) < 2:
@@ -290,9 +342,11 @@ def parse_collection_entries(coll_dir: Path, sys_map: dict[str, str]) -> list[di
                 continue
             stem = Path(rom_file).stem
             sys_folder = lines[2] if len(lines) >= 3 else Path(lines[1]).name
-        if not stem or not sys_folder:
+        if not stem or not sys_folder or not is_safe_name(sys_folder):
             continue
         cat_sys = sys_map.get(sys_folder) or sys_map.get(sys_folder.upper()) or sys_folder
+        if not is_safe_name(cat_sys):
+            continue
         entries.append(
             {
                 "id": f.name,
@@ -309,35 +363,42 @@ def parse_collection_entries(coll_dir: Path, sys_map: dict[str, str]) -> list[di
 def read_custom_override(coll_dir: Path) -> dict:
     """Read optional `<Collection>/.neoretro.json` or `<Collection>.neoretro.json` user customization."""
     for p in (coll_dir / ".neoretro.json", coll_dir.parent / f"{coll_dir.name}.neoretro.json"):
-        if p.is_file():
+        if p.is_file() and not p.is_symlink():
             try:
                 data = json.loads(p.read_text(encoding="utf-8"))
                 if isinstance(data, dict):
                     return data
-            except Exception:
-                pass
+            except (OSError, ValueError, json.JSONDecodeError):
+                continue
     return {}
 
 
 def find_game_cover(cat_sys: str, stem: str, mode: str) -> Path | None:
+    if not is_safe_name(cat_sys) or not is_safe_name(stem):
+        return None
+    cat_resolved = CAT_ROOT.resolve()
     base = CAT_ROOT / cat_sys
+    if base.is_symlink() or not base.resolve().is_relative_to(cat_resolved):
+        return None
     box_dirs = (
         [base / "box_light", base / "box_daylight", base / "box"]
         if mode == "light"
         else [base / "box_dark", base / "box_midnight", base / "box"]
     )
     for bd in box_dirs:
-        if not bd.is_dir():
+        if bd.is_symlink() or not bd.is_dir():
             continue
         p = bd / f"{stem}.png"
-        if p.is_file():
+        if is_valid_png(p) and p.resolve().is_relative_to(cat_resolved):
             return p
     # Normalized alphanumeric fallback
     norm_t = re.sub(r"[^a-z0-9]+", "", re.sub(r"\([^)]*\)|\[[^\]]*\]", "", stem).lower())
     for bd in box_dirs:
-        if not bd.is_dir():
+        if bd.is_symlink() or not bd.is_dir():
             continue
         for cand in bd.glob("*.png"):
+            if not is_valid_png(cand) or not cand.resolve().is_relative_to(cat_resolved):
+                continue
             nc = re.sub(r"[^a-z0-9]+", "", re.sub(r"\([^)]*\)|\[[^\]]*\]", "", cand.stem).lower())
             if nc == norm_t and norm_t:
                 return cand
@@ -351,6 +412,8 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
        alpha via ImageMagick to distinguish legacy fullscreen Vitrine cards from raw Scrappy/Artie covers.
     Returns ("vitrine", (x, y, w, h)) or ("raw", None).
     """
+    if not is_valid_png(png_path):
+        return ("raw", None)
     w = h = 0
     try:
         with png_path.open("rb") as fp:
@@ -378,14 +441,14 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
                     break
                 else:
                     fp.seek(length + 4, 1)
-    except Exception:
+    except (OSError, struct.error):
         return ("raw", None)
 
     if (w, h) in KNOWN_CANVASES:
         # Probe left-half alpha: NeoRetro/fullscreen-right cards have alpha==0 on left side
         try:
             out = subprocess.check_output(
-                [MAGICK, str(png_path), "-crop", f"32x32+{max(8, w // 20)}+{h // 2}", "+repage", "-format", "%[fx:mean.a]", "info:"],
+                [MAGICK, f"png:{png_path}", "-crop", f"32x32+{max(8, w // 20)}+{h // 2}", "+repage", "-format", "%[fx:mean.a]", "info:"],
                 text=True,
                 stderr=subprocess.DEVNULL,
             ).strip()
@@ -396,8 +459,8 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
                 sw = round(w * 0.442)
                 sh = round(h * 0.546)
                 return ("vitrine", (sx, sy, sw, sh))
-        except Exception:
-            pass
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return ("raw", None)
     return ("raw", None)
 
 
@@ -477,6 +540,9 @@ def tile_geometry(count: int, st: list[int], pad: int) -> list[tuple[int, int, i
 
 
 def escape_im(s: str) -> str:
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", s)
+    if s.startswith("@"):
+        s = " " + s
     return s.replace("\\", "\\\\").replace("'", "\\'").replace("%", "%%")
 
 
@@ -549,7 +615,7 @@ def render_collection_card(
     st = cm["stage"]
     sc = float(cm["scale_min"])
 
-    cmd: list[str] = [MAGICK, str(shell_p)]
+    cmd: list[str] = [MAGICK, f"png:{shell_p}"]
     stripe_w = max(4, round(4 * sc))
     hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
     # Unified Monolithic Header Bar + exact 0.0px vertically centered title via -gravity West
@@ -577,13 +643,13 @@ def render_collection_card(
         if chest_p.is_file():
             cx = st[0] + (cm["stage_w"] - cm["chest_w"]) // 2
             cy = st[1] + (cm["stage_h"] - cm["chest_h"]) // 2
-            cmd += [str(chest_p), "-geometry", f"+{cx}+{cy}", "-composite"]
+            cmd += [f"png:{chest_p}", "-geometry", f"+{cx}+{cy}", "-composite"]
     else:
         rects = tile_geometry(len(covers), st, max(7, round(8 * sc)))
         tile_bdr = "#41386B" if mode == "dark" else "#B3A38B"
         for cov_p, (tx, ty, tw, th_px) in zip(covers, rects):
             kind, crop_rect = inspect_png_cover(cov_p)
-            sub: list[str] = ["(", str(cov_p)]
+            sub: list[str] = ["(", f"png:{cov_p}"]
             if kind == "vitrine" and crop_rect:
                 cx0, cy0, cw0, ch0 = crop_rect
                 sub += ["-crop", f"{cw0}x{ch0}+{cx0}+{cy0}", "+repage"]
@@ -647,7 +713,7 @@ def render_collection_card(
     os.close(fd)
     tmp_p = Path(tmp_name)
     try:
-        subprocess.run(cmd + [str(tmp_p)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        subprocess.run(cmd + [f"png:{tmp_p}"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         os.replace(tmp_p, out_png)
         return True
     except subprocess.CalledProcessError as exc:
@@ -677,11 +743,14 @@ def collection_signature(coll_dir: Path, entries: list[dict], override: dict, re
         "items": [(e["sys"], e["stem"]) for e in entries],
         "override": override,
     }
-    return hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
 def sync_all(force: bool = False, target_name: str | None = None) -> None:
     if not COLL_DIR.is_dir():
+        return
+    if target_name is not None and not is_safe_name(target_name):
+        log(f"Refusing unsafe collection name: {target_name}")
         return
     if not Path(MAGICK).exists() and not shutil.which("magick"):
         log("ImageMagick (/usr/bin/magick) not found — skipping collection sync.")
@@ -691,15 +760,16 @@ def sync_all(force: bool = False, target_name: str | None = None) -> None:
     sys_map = load_sys_catalogue_map()
     modes = installed_modes()
     state: dict[str, str] = {}
-    if STATE_FILE.is_file() and not force:
+    if STATE_FILE.is_file() and not STATE_FILE.is_symlink() and not force:
         try:
-            state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        except Exception:
+            loaded = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            state = loaded if isinstance(loaded, dict) else {}
+        except (OSError, ValueError, json.JSONDecodeError):
             state = {}
 
     live_names: set[str] = set()
     for d in sorted(COLL_DIR.iterdir()):
-        if not d.is_dir() or d.name.startswith("."):
+        if d.is_symlink() or not d.is_dir() or not is_safe_name(d.name):
             continue
         live_names.add(d.name)
         if target_name and d.name != target_name:
@@ -714,12 +784,17 @@ def sync_all(force: bool = False, target_name: str | None = None) -> None:
         for m in modes:
             out_dirs = output_box_dirs(m)
             first_out = out_dirs[0] / f"{d.name}.png"
+            if first_out.is_symlink():
+                ok_all = False
+                continue
             ok = render_collection_card(d.name, entries, override, m, res, first_out)
             ok_all = ok_all and ok
             if ok:
                 for extra_dir in out_dirs[1:]:
                     extra_dir.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(first_out, extra_dir / f"{d.name}.png")
+                    extra_dst = extra_dir / f"{d.name}.png"
+                    if not extra_dst.is_symlink():
+                        shutil.copy2(first_out, extra_dst)
         if ok_all:
             state[d.name] = sig
             log(f"Rendered '{d.name}' ({len(entries)} games, {res}, {'+'.join(modes)}) in {time.monotonic() - t0:.2f}s")
@@ -727,18 +802,17 @@ def sync_all(force: bool = False, target_name: str | None = None) -> None:
     # Clean orphan collection PNGs (never touch default.png!)
     if not target_name:
         for bdir in (CAT_ROOT / "Collection/box", CAT_ROOT / "Collection/box_dark", CAT_ROOT / "Collection/box_light"):
-            if not bdir.is_dir():
+            if bdir.is_symlink() or not bdir.is_dir():
                 continue
             for png in bdir.glob("*.png"):
-                if png.stem.lower() == "default":
+                if png.is_symlink() or png.stem.lower() == "default":
                     continue
                 if png.stem not in live_names:
                     png.unlink(missing_ok=True)
                     state.pop(png.stem, None)
                     log(f"Removed orphan art {png}")
 
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_text(STATE_FILE, json.dumps(state, indent=2) + "\n")
 
 
 def watch_loop() -> None:
@@ -752,49 +826,53 @@ def watch_loop() -> None:
     wd_map: dict[int, Path] = {}
 
     def add_watch_tree(root: Path) -> None:
-        if not root.is_dir():
+        if root.is_symlink() or not root.is_dir():
             return
         # Prune stale descriptors whose path no longer exists
         for stale_wd in [w for w, p in list(wd_map.items()) if not p.is_dir()]:
             wd_map.pop(stale_wd, None)
         # inotify_add_watch is O(1) idempotent on existing inodes and seamlessly
         # registers fresh inodes when a same-name collection is deleted & recreated.
-        for p in [root] + [d for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")]:
+        dirs = [root] + [d for d in root.iterdir() if not d.is_symlink() and d.is_dir() and is_safe_name(d.name)]
+        for p in dirs:
             wd = libc.inotify_add_watch(fd, str(p).encode("utf-8"), ctypes.c_uint32(WATCH_MASK))
             if wd >= 0:
                 wd_map[wd] = p
 
-    add_watch_tree(COLL_DIR)
-    sync_all()
-    log(f"Watching {COLL_DIR} ({len(wd_map)} watches, res={detect_resolution()}, idle 0% CPU)")
+    try:
+        add_watch_tree(COLL_DIR)
+        sync_all()
+        log(f"Watching {COLL_DIR} ({len(wd_map)} watches, res={detect_resolution()}, idle 0% CPU)")
 
-    pending_ts: float | None = None
-    while True:
-        timeout = 0.65 if pending_ts is not None else None
-        r, _, _ = select.select([fd], [], [], timeout)
-        if r:
-            try:
-                buf = os.read(fd, 8192)
-            except BlockingIOError:
-                buf = b""
-            off = 0
-            need_rewatch = False
-            while off + 16 <= len(buf):
-                wd, mask, _cookie, name_len = struct.unpack_from("iIII", buf, off)
-                off += 16 + name_len
-                if mask & IN_IGNORED:
-                    wd_map.pop(wd, None)
-                    need_rewatch = True
-                elif mask & (IN_ISDIR | IN_DELETE_SELF | IN_MOVE_SELF):
-                    need_rewatch = True
-                pending_ts = time.monotonic()
-            if need_rewatch:
+        pending_ts: float | None = None
+        while True:
+            timeout = 0.65 if pending_ts is not None else None
+            r, _, _ = select.select([fd], [], [], timeout)
+            if r:
+                try:
+                    buf = os.read(fd, 8192)
+                except BlockingIOError:
+                    buf = b""
+                off = 0
+                need_rewatch = False
+                while off + 16 <= len(buf):
+                    wd, mask, _cookie, name_len = struct.unpack_from("iIII", buf, off)
+                    off += 16 + name_len
+                    if mask & IN_IGNORED:
+                        wd_map.pop(wd, None)
+                        need_rewatch = True
+                    elif mask & (IN_ISDIR | IN_DELETE_SELF | IN_MOVE_SELF):
+                        need_rewatch = True
+                    pending_ts = time.monotonic()
+                if need_rewatch:
+                    add_watch_tree(COLL_DIR)
+            elif pending_ts is not None and (time.monotonic() - pending_ts) >= 0.60:
+                pending_ts = None
+                wait_until_idle()
                 add_watch_tree(COLL_DIR)
-        elif pending_ts is not None and (time.monotonic() - pending_ts) >= 0.60:
-            pending_ts = None
-            wait_until_idle()
-            add_watch_tree(COLL_DIR)
-            sync_all()
+                sync_all()
+    finally:
+        os.close(fd)
 
 
 def main() -> None:

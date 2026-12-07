@@ -32,7 +32,7 @@ def pack_muxthm(theme_dir: Path, out_muxthm: Path) -> None:
     out_muxthm.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out_muxthm, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for p in sorted(theme_dir.rglob("*")):
-            if p.is_file():
+            if p.is_file() and not p.is_symlink():
                 rel = p.relative_to(theme_dir).as_posix()
                 zi = zipfile.ZipInfo(rel)
                 zi.compress_type = zipfile.ZIP_DEFLATED

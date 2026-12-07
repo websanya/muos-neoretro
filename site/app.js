@@ -997,7 +997,81 @@
     setTimeout(() => el.classList.remove("is-pressed"), 140);
   }
 
+  const VALID_THEMES = { system: true, light: true, dark: true };
+  const VALID_SCREENS = {
+    carousel: true,
+    main: true,
+    list: true,
+    collection: true,
+    pickles: true,
+    wizard: true,
+    hud: true,
+    screensaver: true
+  };
+  const VALID_ACCENTS = { primary: true, cool: true, warm: true };
+  const VALID_HUD_KINDS = { volume: true, bright: true, battery: true };
+  const VALID_EXPLORE_TABS = { hybrid: true, carousel: true, list: true };
+  const VALID_VIDEO_CLIPS = { screensaver: true, ambient: true, walkthrough: true };
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  function appendChildSafe(parent, child) {
+    if (child === null || child === undefined || child === false) return;
+    if (Array.isArray(child)) {
+      for (let i = 0; i < child.length; i++) appendChildSafe(parent, child[i]);
+    } else if (child instanceof Node) {
+      parent.appendChild(child);
+    } else {
+      parent.appendChild(document.createTextNode(String(child)));
+    }
+  }
+
+  function el(tag, attrs) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => {
+        const v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === "className") {
+          node.className = v;
+        } else if (k === "text") {
+          node.textContent = String(v);
+        } else if (k === "style" && typeof v === "object") {
+          Object.keys(v).forEach((sk) => { node.style[sk] = v[sk]; });
+        } else if (v === true) {
+          node.setAttribute(k, "");
+        } else {
+          node.setAttribute(k, String(v));
+        }
+      });
+    }
+    for (let i = 2; i < arguments.length; i++) {
+      appendChildSafe(node, arguments[i]);
+    }
+    return node;
+  }
+
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => {
+        const v = attrs[k];
+        if (v !== null && v !== undefined && v !== false) {
+          node.setAttribute(k, String(v));
+        }
+      });
+    }
+    for (let i = 2; i < arguments.length; i++) {
+      appendChildSafe(node, arguments[i]);
+    }
+    return node;
+  }
+
   function setAccent(acc) {
+    if (!hasOwn(VALID_ACCENTS, acc)) return;
     currentAccent = acc;
     document.querySelectorAll("[data-demo-accent]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-accent") === acc));
@@ -1011,11 +1085,12 @@
   }
 
   function getResolvedTheme() {
-    return document.documentElement.getAttribute("data-theme") || "light";
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
 
   function getNested(obj, path) {
-    return path.split(".").reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), obj);
+    if (!path || typeof path !== "string") return undefined;
+    return path.split(".").reduce((acc, k) => (acc && hasOwn(acc, k) ? acc[k] : undefined), obj);
   }
 
   function clearUrlParam(key) {
@@ -1029,17 +1104,18 @@
   }
 
   function applyTheme(pref, persist) {
-    currentThemePref = pref;
-    const resolved = resolveTheme(pref);
+    const safePref = hasOwn(VALID_THEMES, pref) ? pref : "system";
+    currentThemePref = safePref;
+    const resolved = resolveTheme(safePref);
     document.documentElement.setAttribute("data-theme", resolved);
-    document.documentElement.setAttribute("data-theme-pref", pref);
+    document.documentElement.setAttribute("data-theme-pref", safePref);
     const meta = document.getElementById("meta-theme-color");
     if (meta) meta.setAttribute("content", resolved === "dark" ? "#141122" : "#f4ede0");
     document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-theme-btn") === pref));
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-theme-btn") === safePref));
     });
     if (persist) {
-      try { localStorage.setItem("muos-neoretro-theme", pref); } catch (e) {}
+      try { localStorage.setItem("muos-neoretro-theme", safePref); } catch (e) {}
       clearUrlParam("theme");
     }
     renderHandheldScreen();
@@ -1057,9 +1133,9 @@
       const md = document.querySelector('meta[name="description"]');
       if (md) md.setAttribute("content", dict.meta.description);
     }
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const val = getNested(dict, el.getAttribute("data-i18n"));
-      if (typeof val === "string") el.textContent = val;
+    document.querySelectorAll("[data-i18n]").forEach((node) => {
+      const val = getNested(dict, node.getAttribute("data-i18n"));
+      if (typeof val === "string") node.textContent = val;
     });
     document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang-btn") === currentLang));
@@ -1067,7 +1143,7 @@
     const mergedLinks = Object.assign({}, ECOSYSTEM_LINKS, LOCALIZED_DOC_LINKS[currentLang]);
     document.querySelectorAll("[data-eco-link]").forEach((a) => {
       const k = a.getAttribute("data-eco-link");
-      if (mergedLinks[k]) a.setAttribute("href", mergedLinks[k]);
+      if (k && hasOwn(mergedLinks, k)) a.setAttribute("href", mergedLinks[k]);
     });
     if (persist) {
       try { localStorage.setItem("muos-neoretro-lang", currentLang); } catch (e) {}
@@ -1084,155 +1160,157 @@
   }
 
   function hdrBluetoothSvg(color) {
-    return (
-      '<svg class="sim-hdr-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
-        '<path d="M26 20L48 42L36 54V10L48 22L26 44" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-hdr-svg", viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" },
+      svgEl("path", { d: "M26 20L48 42L36 54V10L48 22L26 44", stroke: color, "stroke-width": "4.5", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.5" })
     );
   }
 
   function hdrWifiSvg(color) {
-    return (
-      '<svg class="sim-hdr-svg" viewBox="0 0 50 64" fill="none" aria-hidden="true">' +
-        '<path d="M3 26C14 16 32 16 43 26" stroke="' + color + '" stroke-width="4.2" stroke-linecap="round"/>' +
-        '<path d="M10 34.5C17 28 29 28 36 34.5" stroke="' + color + '" stroke-width="4.2" stroke-linecap="round"/>' +
-        '<path d="M16.5 42C20 38.8 26 38.8 29.5 42" stroke="' + color + '" stroke-width="4.2" stroke-linecap="round"/>' +
-        '<circle cx="23" cy="48.5" r="3.2" fill="' + color + '"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-hdr-svg", viewBox: "0 0 50 64", fill: "none", "aria-hidden": "true" },
+      svgEl("path", { d: "M3 26C14 16 32 16 43 26", stroke: color, "stroke-width": "4.2", "stroke-linecap": "round" }),
+      svgEl("path", { d: "M10 34.5C17 28 29 28 36 34.5", stroke: color, "stroke-width": "4.2", "stroke-linecap": "round" }),
+      svgEl("path", { d: "M16.5 42C20 38.8 26 38.8 29.5 42", stroke: color, "stroke-width": "4.2", "stroke-linecap": "round" }),
+      svgEl("circle", { cx: "23", cy: "48.5", r: "3.2", fill: color })
     );
   }
 
   function hdrBattery80Svg(color) {
-    return (
-      '<svg class="sim-hdr-bat" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
-        '<rect x="6" y="18" width="46" height="28" rx="6" stroke="' + color + '" stroke-width="4"/>' +
-        '<rect x="54" y="26" width="6" height="12" rx="2.5" fill="' + color + '"/>' +
-        '<rect x="12" y="24" width="27" height="16" rx="2.5" fill="' + color + '"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-hdr-bat", viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" },
+      svgEl("rect", { x: "6", y: "18", width: "46", height: "28", rx: "6", stroke: color, "stroke-width": "4" }),
+      svgEl("rect", { x: "54", y: "26", width: "6", height: "12", rx: "2.5", fill: color }),
+      svgEl("rect", { x: "12", y: "24", width: "27", height: "16", rx: "2.5", fill: color })
     );
   }
 
   function ftrCircleSvg(letter, color) {
-    let inner = "";
+    const inner = [];
     if (letter === "A") {
-      inner = '<path d="M14.3 40.8L21.5 22.2L28.7 40.8M16.9 35H26.1" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>';
+      inner.push(svgEl("path", { d: "M14.3 40.8L21.5 22.2L28.7 40.8M16.9 35H26.1", stroke: color, "stroke-width": "3.9", "stroke-linecap": "round", "stroke-linejoin": "round" }));
     } else if (letter === "B") {
-      inner = '<path d="M15.3 22.2V41.8H23.5C26.8 41.8 28.8 39.8 28.8 36.7C28.8 34.2 27.1 32.4 24.3 32C26.5 31.4 27.9 29.7 27.9 27.2C27.9 24.2 25.9 22.2 22.9 22.2H15.3Z" stroke="' + color + '" stroke-width="3.9" stroke-linejoin="round"/><line x1="15.3" y1="32" x2="23.9" y2="32" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>';
+      inner.push(
+        svgEl("path", { d: "M15.3 22.2V41.8H23.5C26.8 41.8 28.8 39.8 28.8 36.7C28.8 34.2 27.1 32.4 24.3 32C26.5 31.4 27.9 29.7 27.9 27.2C27.9 24.2 25.9 22.2 22.9 22.2H15.3Z", stroke: color, "stroke-width": "3.9", "stroke-linejoin": "round" }),
+        svgEl("line", { x1: "15.3", y1: "32", x2: "23.9", y2: "32", stroke: color, "stroke-width": "3.9", "stroke-linecap": "round" })
+      );
     } else if (letter === "Y") {
-      inner = '<path d="M14.3 23.2L21.5 32.6L28.7 23.2M21.5 32.6V41.6" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>';
+      inner.push(svgEl("path", { d: "M14.3 23.2L21.5 32.6L28.7 23.2M21.5 32.6V41.6", stroke: color, "stroke-width": "3.9", "stroke-linecap": "round", "stroke-linejoin": "round" }));
     } else {
-      inner = '<path d="M14.3 23.2L28.7 40.8M28.7 23.2L14.3 40.8" stroke="' + color + '" stroke-width="3.9" stroke-linecap="round"/>';
+      inner.push(svgEl("path", { d: "M14.3 23.2L28.7 40.8M28.7 23.2L14.3 40.8", stroke: color, "stroke-width": "3.9", "stroke-linecap": "round" }));
     }
-    return (
-      '<svg class="sim-ftr-svg" viewBox="0 0 46 64" fill="none" aria-hidden="true">' +
-        '<circle cx="21.5" cy="32" r="19.5" stroke="' + color + '" stroke-width="4"/>' +
-        inner +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-ftr-svg", viewBox: "0 0 46 64", fill: "none", "aria-hidden": "true" },
+      svgEl("circle", { cx: "21.5", cy: "32", r: "19.5", stroke: color, "stroke-width": "4" }),
+      inner
     );
   }
 
   function ftrMenuPillSvg(color) {
-    return (
-      '<svg class="sim-ftr-svg" viewBox="0 0 54 64" fill="none" aria-hidden="true">' +
-        '<rect x="3" y="19" width="48" height="26" rx="13" stroke="' + color + '" stroke-width="4"/>' +
-        '<path d="M17 27H37M17 32H37M17 37H37" stroke="' + color + '" stroke-width="3.8" stroke-linecap="round"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-ftr-svg", viewBox: "0 0 54 64", fill: "none", "aria-hidden": "true" },
+      svgEl("rect", { x: "3", y: "19", width: "48", height: "26", rx: "13", stroke: color, "stroke-width": "4" }),
+      svgEl("path", { d: "M17 27H37M17 32H37M17 37H37", stroke: color, "stroke-width": "3.8", "stroke-linecap": "round" })
     );
   }
 
-  function simHeaderHtml(title, isLight) {
+  function simHeaderEl(title, isLight) {
     const btCol = isLight ? "#786d84" : "#7c89a6";
     const netCol = isLight ? "#26756a" : "#56d4ca";
-    return (
-      '<div class="sim-hdr">' +
-        '<span>09:20 PM</span>' +
-        '<span class="sim-hdr-title">' + title + '</span>' +
-        '<span class="sim-hdr-right">' +
-          hdrBluetoothSvg(btCol) +
-          hdrWifiSvg(netCol) +
-          '<span class="sim-hdr-pct">82%</span>' +
-          hdrBattery80Svg(netCol) +
-        '</span>' +
-      '</div>'
+    return el("div", { className: "sim-hdr" },
+      el("span", { text: "09:20 PM" }),
+      el("span", { className: "sim-hdr-title", text: title }),
+      el("span", { className: "sim-hdr-right" },
+        hdrBluetoothSvg(btCol),
+        hdrWifiSvg(netCol),
+        el("span", { className: "sim-hdr-pct", text: "82%" }),
+        hdrBattery80Svg(netCol)
+      )
     );
   }
 
-  function simFooterHtml(items, isLight) {
+  function simFooterEl(items, isLight) {
     const mutedNav = isLight ? "#6c6076" : "#aca3ce";
-    return (
-      '<div class="sim-ftr">' +
-        items.map((it) => {
-          const ico = it.key === "M"
-            ? ftrMenuPillSvg(mutedNav)
-            : ftrCircleSvg(it.key, it.key === "A" ? "var(--hh-accent)" : mutedNav);
-          return '<span class="sim-ftr-item">' + ico + '<span>' + it.label + '</span></span>';
-        }).join("") +
-      '</div>'
+    return el("div", { className: "sim-ftr" },
+      items.map((it) => {
+        const ico = it.key === "M"
+          ? ftrMenuPillSvg(mutedNav)
+          : ftrCircleSvg(it.key, it.key === "A" ? "var(--hh-accent)" : mutedNav);
+        return el("span", { className: "sim-ftr-item" }, ico, el("span", { text: it.label }));
+      })
     );
   }
 
   function rowFolderSvg() {
-    return (
-      '<svg class="sim-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9.2L11 7.2H19.5A1.5 1.5 0 0 1 21 8.7V17.5A1.5 1.5 0 0 1 19.5 19H4.5A1.5 1.5 0 0 1 3 17.5V6.5Z"/>' +
-        '<path d="M3 10H21" stroke-opacity="0.55"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-row-ico", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("path", { d: "M3 6.5A1.5 1.5 0 0 1 4.5 5H9.2L11 7.2H19.5A1.5 1.5 0 0 1 21 8.7V17.5A1.5 1.5 0 0 1 19.5 19H4.5A1.5 1.5 0 0 1 3 17.5V6.5Z" }),
+      svgEl("path", { d: "M3 10H21", "stroke-opacity": "0.55" })
     );
   }
 
   function rowCartSvg() {
-    return (
-      '<svg class="sim-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
-        '<rect x="4" y="4" width="16" height="16" rx="2"/>' +
-        '<rect x="7" y="7" width="10" height="6" rx="1"/>' +
-        '<path d="M8 16.5H16"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-row-ico", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }),
+      svgEl("rect", { x: "7", y: "7", width: "10", height: "6", rx: "1" }),
+      svgEl("path", { d: "M8 16.5H16" })
     );
   }
 
   function picklesIconSvg(id) {
-    const map = {
-      resume: '<polygon points="6,4 20,12 6,20" fill="currentColor"/>',
-      state: '<path d="M6 3H18M6 21H18M7 3V6.5L12 12L17 6.5V3M7 21V17.5L12 12L17 17.5V21" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/>',
-      netplay: '<path d="M6.5 18H17.5A3.5 3.5 0 0 0 18 11.1A5 5 0 0 0 8.3 9.2A3.8 3.8 0 0 0 6.5 18Z" fill="currentColor"/>',
-      cheats: '<path d="M12 3C7.5 6.5 6 10.5 6 14A6 6 0 0 0 18 14C18 10.5 16.5 6.5 12 3ZM12 9V18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>',
-      switch: '<path d="M4 12H10M7.5 8.5L10.5 12L7.5 15.5M20 12H14M16.5 8.5L13.5 12L16.5 15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-      settings: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M7 9.5H17M7 14.5H17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="9.5" r="1.8" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.8" fill="currentColor"/>',
-      info: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 10.5V16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/>',
-      restart: '<rect x="4" y="5" width="16" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 9H20M15 14A3 3 0 1 1 13.5 11.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
-    };
-    return '<svg class="sim-pickles-ico" viewBox="0 0 24 24" aria-hidden="true">' + (map[id] || map.info) + '</svg>';
+    let shapes;
+    if (id === "resume") {
+      shapes = [svgEl("polygon", { points: "6,4 20,12 6,20", fill: "currentColor" })];
+    } else if (id === "state") {
+      shapes = [svgEl("path", { d: "M6 3H18M6 21H18M7 3V6.5L12 12L17 6.5V3M7 21V17.5L12 12L17 17.5V21", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", fill: "none" })];
+    } else if (id === "netplay") {
+      shapes = [svgEl("path", { d: "M6.5 18H17.5A3.5 3.5 0 0 0 18 11.1A5 5 0 0 0 8.3 9.2A3.8 3.8 0 0 0 6.5 18Z", fill: "currentColor" })];
+    } else if (id === "cheats") {
+      shapes = [svgEl("path", { d: "M12 3C7.5 6.5 6 10.5 6 14A6 6 0 0 0 18 14C18 10.5 16.5 6.5 12 3ZM12 9V18", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", fill: "none" })];
+    } else if (id === "switch") {
+      shapes = [svgEl("path", { d: "M4 12H10M7.5 8.5L10.5 12L7.5 15.5M20 12H14M16.5 8.5L13.5 12L16.5 15.5", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" })];
+    } else if (id === "settings") {
+      shapes = [
+        svgEl("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2", stroke: "currentColor", "stroke-width": "2", fill: "none" }),
+        svgEl("path", { d: "M7 9.5H17M7 14.5H17", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round" }),
+        svgEl("circle", { cx: "10.5", cy: "9.5", r: "1.8", fill: "currentColor" }),
+        svgEl("circle", { cx: "14.5", cy: "14.5", r: "1.8", fill: "currentColor" })
+      ];
+    } else if (id === "restart") {
+      shapes = [
+        svgEl("rect", { x: "4", y: "5", width: "16", height: "14", rx: "2", stroke: "currentColor", "stroke-width": "2", fill: "none" }),
+        svgEl("path", { d: "M4 9H20M15 14A3 3 0 1 1 13.5 11.4", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", fill: "none" })
+      ];
+    } else {
+      shapes = [
+        svgEl("circle", { cx: "12", cy: "12", r: "9", stroke: "currentColor", "stroke-width": "2", fill: "none" }),
+        svgEl("path", { d: "M12 10.5V16.5", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" }),
+        svgEl("circle", { cx: "12", cy: "7.5", r: "1.2", fill: "currentColor" })
+      ];
+    }
+    return svgEl("svg", { "class": "sim-pickles-ico", viewBox: "0 0 24 24", "aria-hidden": "true" }, shapes);
   }
 
   function bayBracketsSvg(color) {
-    return (
-      '<svg class="sim-bay-brackets" viewBox="0 0 120 120" preserveAspectRatio="none" fill="none" aria-hidden="true">' +
-        '<path d="M7 16V7H16M104 7H113V16M7 104V113H16M104 113H113V104" stroke="' + color + '" stroke-width="1.8" stroke-linecap="square"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-bay-brackets", viewBox: "0 0 120 120", preserveAspectRatio: "none", fill: "none", "aria-hidden": "true" },
+      svgEl("path", { d: "M7 16V7H16M104 7H113V16M7 104V113H16M104 113H113V104", stroke: color, "stroke-width": "1.8", "stroke-linecap": "square" })
     );
   }
 
   function pedestalBracketsSvg(color) {
     /* Exact 4 solid L-shaped corner brackets from build-companion.py (196x274 pedestal, inset=11, arm=11) */
-    return (
-      '<svg class="sim-ped-brackets" viewBox="0 0 196 274" preserveAspectRatio="none" fill="none" aria-hidden="true">' +
-        '<path d="M11 22V11H22M174 11H185V22M11 252V263H22M174 263H185V252" stroke="' + color + '" stroke-width="2" stroke-linecap="square"/>' +
-      '</svg>'
+    return svgEl("svg", { "class": "sim-ped-brackets", viewBox: "0 0 196 274", preserveAspectRatio: "none", fill: "none", "aria-hidden": "true" },
+      svgEl("path", { d: "M11 22V11H22M174 11H185V22M11 252V263H22M174 263H185V252", stroke: color, "stroke-width": "2", "stroke-linecap": "square" })
     );
   }
 
   function barSpeakerSvg(step, color) {
     const level = step === 0 ? 0 : (step <= 3 ? 1 : (step <= 6 ? 2 : 3));
-    const spk = '<path d="M10 25H20L33 14V50L20 39H10V25Z" stroke="' + color + '" stroke-width="4" stroke-linejoin="round" fill="' + color + '"/>';
-    let waves = "";
+    const parts = [
+      svgEl("path", { d: "M10 25H20L33 14V50L20 39H10V25Z", stroke: color, "stroke-width": "4", "stroke-linejoin": "round", fill: color })
+    ];
     if (level === 0) {
-      waves = '<path d="M42 24L54 40M54 24L42 40" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round"/>';
+      parts.push(svgEl("path", { d: "M42 24L54 40M54 24L42 40", stroke: color, "stroke-width": "4.5", "stroke-linecap": "round" }));
     } else {
-      if (level >= 1) waves += '<path d="M41 25C44.5 28.5 44.5 35.5 41 39" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
-      if (level >= 2) waves += '<path d="M47 19C53 25 53 39 47 45" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
-      if (level >= 3) waves += '<path d="M53 14C60.5 22 60.5 42 53 50" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
+      if (level >= 1) parts.push(svgEl("path", { d: "M41 25C44.5 28.5 44.5 35.5 41 39", stroke: color, "stroke-width": "4", "stroke-linecap": "round" }));
+      if (level >= 2) parts.push(svgEl("path", { d: "M47 19C53 25 53 39 47 45", stroke: color, "stroke-width": "4", "stroke-linecap": "round" }));
+      if (level >= 3) parts.push(svgEl("path", { d: "M53 14C60.5 22 60.5 42 53 50", stroke: color, "stroke-width": "4", "stroke-linecap": "round" }));
     }
-    return '<svg class="hh-vol-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">' + spk + waves + '</svg>';
+    return svgEl("svg", { "class": "hh-vol-icon", viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" }, parts);
   }
 
   function updateDemoHint() {
@@ -1247,6 +1325,7 @@
   }
 
   function setScreen(scr) {
+    if (!hasOwn(VALID_SCREENS, scr)) return;
     if (scr !== "screensaver") {
       lastNonSaverScreen = scr;
     }
@@ -1259,53 +1338,25 @@
 
   function renderMainMenuScreen(host, isLight) {
     const item = MAIN_MENU_ITEMS[mainIdx];
-    const dotsHtml = MAIN_MENU_ITEMS.map((_it, idx) =>
-      '<span class="sim-hero-dot' + (idx === mainIdx ? " is-active" : "") + '"></span>'
-    ).join("");
-    const specsHtml = item.specs.map((sp) =>
-      '<div class="sim-spec-item"><span class="sim-spec-k">' + sp[0] + '</span><span class="sim-spec-v">' + sp[1] + '</span></div>'
-    ).join("");
-    const tilesHtml = MAIN_MENU_ITEMS.map((it, idx) =>
-      '<button type="button" class="sim-tile' + (idx === mainIdx ? " is-focused" : "") + '" data-main-idx="' + idx + '">' +
-        '<img src="' + it.icon + '" alt="' + it.label + '">' +
-        '<span class="sim-tile-lbl">' + it.label + '</span>' +
-      '</button>'
-    ).join("");
-    host.innerHTML =
-      '<div class="sim-os">' +
-        simHeaderHtml("Main Menu", isLight) +
-        '<div class="sim-os-body">' +
-          '<div class="sim-hero-card">' +
-            '<div class="sim-hero-bay">' +
-              bayBracketsSvg("var(--hh-accent)") +
-              '<img src="' + item.icon + '" alt="' + item.title + '">' +
-            '</div>' +
-            '<div class="sim-hero-info">' +
-              '<div class="sim-hero-top">' +
-                '<span class="sim-hero-code">' + item.code + '</span>' +
-                '<span class="sim-hero-keys">' + item.keys + '</span>' +
-              '</div>' +
-              '<div class="sim-hero-title-row">' +
-                '<span class="sim-hero-title">' + item.title + '</span>' +
-                '<span class="sim-hero-dots">' + dotsHtml + '</span>' +
-              '</div>' +
-              '<div class="sim-hero-rule"></div>' +
-              '<div class="sim-hero-path">' + item.path + '</div>' +
-              '<div class="sim-hero-specs">' + specsHtml + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="sim-tile-grid">' + tilesHtml + '</div>' +
-        '</div>' +
-        simFooterHtml([
-          { key: "A", label: "Select" },
-          { key: "X", label: "Accent" },
-          { key: "Y", label: "Saver" }
-        ], isLight) +
-      '</div>';
-
-    host.querySelectorAll("[data-main-idx]").forEach((btn) => {
+    const dots = MAIN_MENU_ITEMS.map((_it, idx) =>
+      el("span", { className: "sim-hero-dot" + (idx === mainIdx ? " is-active" : "") })
+    );
+    const specs = item.specs.map((sp) =>
+      el("div", { className: "sim-spec-item" },
+        el("span", { className: "sim-spec-k", text: sp[0] }),
+        el("span", { className: "sim-spec-v", text: sp[1] })
+      )
+    );
+    const tiles = MAIN_MENU_ITEMS.map((it, idx) => {
+      const btn = el("button", {
+        type: "button",
+        className: "sim-tile" + (idx === mainIdx ? " is-focused" : ""),
+        "data-main-idx": String(idx)
+      },
+        el("img", { src: it.icon, alt: it.label }),
+        el("span", { className: "sim-tile-lbl", text: it.label })
+      );
       btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-main-idx"));
         if (idx === mainIdx) {
           activateMainMenuItem();
         } else {
@@ -1314,48 +1365,58 @@
         }
       });
       btn.addEventListener("dblclick", () => {
-        mainIdx = Number(btn.getAttribute("data-main-idx"));
+        mainIdx = idx;
         activateMainMenuItem();
       });
+      return btn;
     });
+
+    const screen = el("div", { className: "sim-os" },
+      simHeaderEl("Main Menu", isLight),
+      el("div", { className: "sim-os-body" },
+        el("div", { className: "sim-hero-card" },
+          el("div", { className: "sim-hero-bay" },
+            bayBracketsSvg("var(--hh-accent)"),
+            el("img", { src: item.icon, alt: item.title })
+          ),
+          el("div", { className: "sim-hero-info" },
+            el("div", { className: "sim-hero-top" },
+              el("span", { className: "sim-hero-code", text: item.code }),
+              el("span", { className: "sim-hero-keys", text: item.keys })
+            ),
+            el("div", { className: "sim-hero-title-row" },
+              el("span", { className: "sim-hero-title", text: item.title }),
+              el("span", { className: "sim-hero-dots" }, dots)
+            ),
+            el("div", { className: "sim-hero-rule" }),
+            el("div", { className: "sim-hero-path", text: item.path }),
+            el("div", { className: "sim-hero-specs" }, specs)
+          )
+        ),
+        el("div", { className: "sim-tile-grid" }, tiles)
+      ),
+      simFooterEl([
+        { key: "A", label: "Select" },
+        { key: "X", label: "Accent" },
+        { key: "Y", label: "Saver" }
+      ], isLight)
+    );
+    host.replaceChildren(screen);
   }
 
   function renderExploreListScreen(host, isLight) {
     if (listView === "systems") {
       const cur = CONSOLES[consoleIdx];
-      const rowsHtml = CONSOLES.map((sys, idx) =>
-        '<button type="button" class="sim-list-row' + (idx === consoleIdx ? " is-focused" : "") + '" data-sys-idx="' + idx + '">' +
-          rowFolderSvg() +
-          '<span class="sim-row-text">' + sys.name + '</span>' +
-        '</button>'
-      ).join("");
-      host.innerHTML =
-        '<div class="sim-os">' +
-          simHeaderHtml("Explore", isLight) +
-          '<div class="sim-split">' +
-            '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
-            '<div class="sim-panel-box sim-card-col">' +
-              '<div class="sim-card-hdr"><span>' + cur.official + '</span></div>' +
-              '<div class="sim-card-stage"><img src="' + cur.img + '" alt="' + cur.official + '"></div>' +
-              '<div class="sim-card-specs">' +
-                '<div class="sim-card-tag">' + cur.code + '</div>' +
-                '<div class="sim-card-line is-primary">CPU: ' + cur.cpu + '</div>' +
-                '<div class="sim-card-line">VID: ' + cur.vid + '</div>' +
-                '<div class="sim-card-line">SND: ' + cur.snd + '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          simFooterHtml([
-            { key: "A", label: "Open" },
-            { key: "B", label: "Back" },
-            { key: "X", label: "Carousel" },
-            { key: "Y", label: "Collect" }
-          ], isLight) +
-        '</div>';
-
-      host.querySelectorAll("[data-sys-idx]").forEach((btn) => {
+      const rows = CONSOLES.map((sys, idx) => {
+        const btn = el("button", {
+          type: "button",
+          className: "sim-list-row" + (idx === consoleIdx ? " is-focused" : ""),
+          "data-sys-idx": String(idx)
+        },
+          rowFolderSvg(),
+          el("span", { className: "sim-row-text", text: sys.name })
+        );
         btn.addEventListener("click", () => {
-          const idx = Number(btn.getAttribute("data-sys-idx"));
           if (idx === consoleIdx) {
             listView = "games";
             gameIdx = 0;
@@ -1366,12 +1427,38 @@
           }
         });
         btn.addEventListener("dblclick", () => {
-          consoleIdx = Number(btn.getAttribute("data-sys-idx"));
+          consoleIdx = idx;
           listView = "games";
           gameIdx = 0;
           renderHandheldScreen();
         });
+        return btn;
       });
+
+      host.replaceChildren(
+        el("div", { className: "sim-os" },
+          simHeaderEl("Explore", isLight),
+          el("div", { className: "sim-split" },
+            el("div", { className: "sim-panel-box sim-list-col" }, rows),
+            el("div", { className: "sim-panel-box sim-card-col" },
+              el("div", { className: "sim-card-hdr" }, el("span", { text: cur.official })),
+              el("div", { className: "sim-card-stage" }, el("img", { src: cur.img, alt: cur.official })),
+              el("div", { className: "sim-card-specs" },
+                el("div", { className: "sim-card-tag", text: cur.code }),
+                el("div", { className: "sim-card-line is-primary", text: "CPU: " + cur.cpu }),
+                el("div", { className: "sim-card-line", text: "VID: " + cur.vid }),
+                el("div", { className: "sim-card-line", text: "SND: " + cur.snd })
+              )
+            )
+          ),
+          simFooterEl([
+            { key: "A", label: "Open" },
+            { key: "B", label: "Back" },
+            { key: "X", label: "Carousel" },
+            { key: "Y", label: "Collect" }
+          ], isLight)
+        )
+      );
       return;
     }
 
@@ -1384,43 +1471,18 @@
     const cur = items[gameIdx];
     const hdrTitle = isHistory ? "History" : sys.short + " Games";
 
-    const rowsHtml = items.map((g, idx) =>
-      '<button type="button" class="sim-list-row' + (idx === gameIdx ? " is-focused" : "") + '" data-game-idx="' + idx + '">' +
-        rowCartSvg() +
-        '<span class="sim-row-text">' + g.title + '</span>' +
-        (isFavorite(g.id) ? '<span class="sim-row-star" title="In Favorites">★</span>' : '') +
-      '</button>'
-    ).join("");
-
-    host.innerHTML =
-      '<div class="sim-os">' +
-        simHeaderHtml(hdrTitle, isLight) +
-        '<div class="sim-split">' +
-          '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
-          '<div class="sim-panel-box sim-card-col">' +
-            '<div class="sim-card-hdr"><span>' + cur.title.toUpperCase() + '</span></div>' +
-            '<div class="sim-card-stage"><img src="' + cur.sysImg + '" alt="' + cur.sysOfficial + '"></div>' +
-            '<div class="sim-card-specs">' +
-              '<div class="sim-card-tag">' + cur.sysShort + '  •  ' + cur.year + (isFavorite(cur.id) ? '  •  ★ FAV' : '') + '</div>' +
-              '<div class="sim-card-line is-primary">RUNNER: ' + activeRunner + ' (' + cur.core + ')</div>' +
-              '<div class="sim-card-line">GENRE: ' + cur.genre + '</div>' +
-              '<div class="sim-card-line">SYSTEM: ' + cur.sysOfficial + '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        simFooterHtml([
-          { key: "A", label: "Play" },
-          { key: "B", label: isHistory ? "Menu" : "Systems" },
-          { key: "X", label: activeRunner },
-          { key: "Y", label: isFavorite(cur.id) ? "Unfav" : "Fav" }
-        ], isLight) +
-      '</div>';
-
-    host.querySelectorAll("[data-game-idx]").forEach((btn) => {
+    const rows = items.map((g, idx) => {
+      const btn = el("button", {
+        type: "button",
+        className: "sim-list-row" + (idx === gameIdx ? " is-focused" : ""),
+        "data-game-idx": String(idx)
+      },
+        rowCartSvg(),
+        el("span", { className: "sim-row-text", text: g.title }),
+        isFavorite(g.id) ? el("span", { className: "sim-row-star", title: "In Favorites", text: "★" }) : null
+      );
       btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-game-idx"));
         if (idx === gameIdx) {
-          const g = items[idx];
           const targetSys = CONSOLES.find((c) => c.id === g.sysId) || sys;
           launchGame(g, targetSys);
         } else {
@@ -1429,12 +1491,37 @@
         }
       });
       btn.addEventListener("dblclick", () => {
-        gameIdx = Number(btn.getAttribute("data-game-idx"));
-        const g = items[gameIdx];
+        gameIdx = idx;
         const targetSys = CONSOLES.find((c) => c.id === g.sysId) || sys;
         launchGame(g, targetSys);
       });
+      return btn;
     });
+
+    host.replaceChildren(
+      el("div", { className: "sim-os" },
+        simHeaderEl(hdrTitle, isLight),
+        el("div", { className: "sim-split" },
+          el("div", { className: "sim-panel-box sim-list-col" }, rows),
+          el("div", { className: "sim-panel-box sim-card-col" },
+            el("div", { className: "sim-card-hdr" }, el("span", { text: cur.title.toUpperCase() })),
+            el("div", { className: "sim-card-stage" }, el("img", { src: cur.sysImg, alt: cur.sysOfficial })),
+            el("div", { className: "sim-card-specs" },
+              el("div", { className: "sim-card-tag", text: cur.sysShort + "  •  " + cur.year + (isFavorite(cur.id) ? "  •  ★ FAV" : "") }),
+              el("div", { className: "sim-card-line is-primary", text: "RUNNER: " + activeRunner + " (" + cur.core + ")" }),
+              el("div", { className: "sim-card-line", text: "GENRE: " + cur.genre }),
+              el("div", { className: "sim-card-line", text: "SYSTEM: " + cur.sysOfficial })
+            )
+          )
+        ),
+        simFooterEl([
+          { key: "A", label: "Play" },
+          { key: "B", label: isHistory ? "Menu" : "Systems" },
+          { key: "X", label: activeRunner },
+          { key: "Y", label: isFavorite(cur.id) ? "Unfav" : "Fav" }
+        ], isLight)
+      )
+    );
   }
 
   function renderCollectionScreen(host, isLight) {
@@ -1445,51 +1532,52 @@
     if (collView === "items") {
       if (collItemIdx >= resolvedGames.length) collItemIdx = Math.max(0, resolvedGames.length - 1);
       const cur = resolvedGames[collItemIdx];
-      const rowsHtml = resolvedGames.length
-        ? resolvedGames.map((g, idx) =>
-            '<button type="button" class="sim-list-row' + (idx === collItemIdx ? " is-focused" : "") + '" data-citem-idx="' + idx + '">' +
-              rowCartSvg() +
-              '<span class="sim-row-text">' + g.title + '</span>' +
-              '<span class="sim-row-star">' + g.sysShort + '</span>' +
-            '</button>'
-          ).join("")
-        : '<div class="sim-card-line" style="padding:2cqw;">Empty collection. Press Y in Explore to add titles.</div>';
+      const rows = resolvedGames.length
+        ? resolvedGames.map((g, idx) => {
+            const btn = el("button", {
+              type: "button",
+              className: "sim-list-row" + (idx === collItemIdx ? " is-focused" : ""),
+              "data-citem-idx": String(idx)
+            },
+              rowCartSvg(),
+              el("span", { className: "sim-row-text", text: g.title }),
+              el("span", { className: "sim-row-star", text: g.sysShort })
+            );
+            btn.addEventListener("click", () => {
+              if (idx === collItemIdx) {
+                const targetSys = CONSOLES.find((c) => c.id === g.sysId) || CONSOLES[0];
+                launchGame(g, targetSys);
+              } else {
+                collItemIdx = idx;
+                renderHandheldScreen();
+              }
+            });
+            return btn;
+          })
+        : [el("div", { className: "sim-card-line", style: { padding: "2cqw" }, text: "Empty collection. Press Y in Explore to add titles." })];
 
-      host.innerHTML =
-        '<div class="sim-os">' +
-          simHeaderHtml(activeColl.name, isLight) +
-          '<div class="sim-split">' +
-            '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
-            '<div class="sim-panel-box sim-card-col">' +
-              '<div class="sim-card-hdr"><span>' + (cur ? cur.title.toUpperCase() : activeColl.name.toUpperCase()) + '</span></div>' +
-              '<div class="sim-card-stage">' + (cur ? '<img src="' + cur.sysImg + '" alt="' + cur.sysOfficial + '">' : '') + '</div>' +
-              '<div class="sim-card-specs">' +
-                '<div class="sim-card-tag">' + (cur ? (cur.sysShort + '  •  ' + cur.year) : '0 GAMES') + '</div>' +
-                '<div class="sim-card-line is-primary">' + (cur ? ('CORE: ' + cur.core) : 'Add games with [Y]') + '</div>' +
-                '<div class="sim-card-line">' + (cur ? ('GENRE: ' + cur.genre) : 'Collection ready') + '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          simFooterHtml([
+      host.replaceChildren(
+        el("div", { className: "sim-os" },
+          simHeaderEl(activeColl.name, isLight),
+          el("div", { className: "sim-split" },
+            el("div", { className: "sim-panel-box sim-list-col" }, rows),
+            el("div", { className: "sim-panel-box sim-card-col" },
+              el("div", { className: "sim-card-hdr" }, el("span", { text: cur ? cur.title.toUpperCase() : activeColl.name.toUpperCase() })),
+              el("div", { className: "sim-card-stage" }, cur ? el("img", { src: cur.sysImg, alt: cur.sysOfficial }) : null),
+              el("div", { className: "sim-card-specs" },
+                el("div", { className: "sim-card-tag", text: cur ? (cur.sysShort + "  •  " + cur.year) : "0 GAMES" }),
+                el("div", { className: "sim-card-line is-primary", text: cur ? ("CORE: " + cur.core) : "Add games with [Y]" }),
+                el("div", { className: "sim-card-line", text: cur ? ("GENRE: " + cur.genre) : "Collection ready" })
+              )
+            )
+          ),
+          simFooterEl([
             { key: "A", label: "Play" },
             { key: "B", label: "Sets" },
             { key: "Y", label: "Remove" }
-          ], isLight) +
-        '</div>';
-
-      host.querySelectorAll("[data-citem-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const idx = Number(btn.getAttribute("data-citem-idx"));
-          if (idx === collItemIdx && resolvedGames[idx]) {
-            const g = resolvedGames[idx];
-            const targetSys = CONSOLES.find((c) => c.id === g.sysId) || CONSOLES[0];
-            launchGame(g, targetSys);
-          } else {
-            collItemIdx = idx;
-            renderHandheldScreen();
-          }
-        });
-      });
+          ], isLight)
+        )
+      );
       return;
     }
 
@@ -1500,50 +1588,16 @@
     const uniqueSystems = Array.from(new Set(resolvedGames.map((g) => g.sysShort))).join("  •  ") || "EMPTY";
     const countLabel = String(resolvedGames.length).padStart(2, "0") + " GAMES";
 
-    const rowsHtml = collections.map((c, idx) =>
-      '<button type="button" class="sim-list-row' + (idx === collIdx ? " is-focused" : "") + '" data-coll-idx="' + idx + '">' +
-        rowFolderSvg() +
-        '<span class="sim-row-text">' + c.name + ' (' + c.gameIds.length + ')</span>' +
-      '</button>'
-    ).join("");
-
-    const tilesHtml = resolvedGames.slice(0, tileCount).map((g) =>
-      '<div class="sim-collage-tile">' +
-        '<img src="' + g.sysImg + '" alt="' + g.sysOfficial + '">' +
-        '<span class="sim-collage-badge">' + g.sysShort + '</span>' +
-      '</div>'
-    ).join("");
-
-    host.innerHTML =
-      '<div class="sim-os">' +
-        simHeaderHtml("Collection", isLight) +
-        '<div class="sim-split">' +
-          '<div class="sim-panel-box sim-list-col">' + rowsHtml + '</div>' +
-          '<div class="sim-panel-box sim-card-col">' +
-            '<div class="sim-card-hdr"><span>COLLECTION  •  ' + activeColl.name.toUpperCase() + '</span></div>' +
-            '<div class="sim-card-stage sim-collage-stage" id="sim-collage-stage" title="Click or press X to cycle collage layout">' +
-              '<div class="sim-collage-grid ' + layoutClass + '">' + tilesHtml + '</div>' +
-            '</div>' +
-            '<div class="sim-coll-meta">' +
-              '<div style="min-width:0;">' +
-                '<div class="sim-coll-title">' + activeColl.name + '</div>' +
-                '<div class="sim-coll-systems">' + uniqueSystems + '</div>' +
-              '</div>' +
-              '<span class="sim-coll-pill">' + countLabel + '</span>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        simFooterHtml([
-          { key: "A", label: "Open" },
-          { key: "B", label: "Back" },
-          { key: "X", label: tileCount === 4 ? "2x2" : (tileCount === 2 ? "2-Tile" : "1-Tile") },
-          { key: "Y", label: "New" }
-        ], isLight) +
-      '</div>';
-
-    host.querySelectorAll("[data-coll-idx]").forEach((btn) => {
+    const rows = collections.map((c, idx) => {
+      const btn = el("button", {
+        type: "button",
+        className: "sim-list-row" + (idx === collIdx ? " is-focused" : ""),
+        "data-coll-idx": String(idx)
+      },
+        rowFolderSvg(),
+        el("span", { className: "sim-row-text", text: c.name + " (" + c.gameIds.length + ")" })
+      );
       btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-coll-idx"));
         if (idx === collIdx) {
           collView = "items";
           collItemIdx = 0;
@@ -1553,12 +1607,49 @@
           renderHandheldScreen();
         }
       });
+      return btn;
     });
-    const stageEl = document.getElementById("sim-collage-stage");
-    if (stageEl) {
-      stageEl.style.cursor = "pointer";
-      stageEl.addEventListener("click", () => cycleCollageLayout(1));
-    }
+
+    const tiles = resolvedGames.slice(0, tileCount).map((g) =>
+      el("div", { className: "sim-collage-tile" },
+        el("img", { src: g.sysImg, alt: g.sysOfficial }),
+        el("span", { className: "sim-collage-badge", text: g.sysShort })
+      )
+    );
+
+    const stageEl = el("div", {
+      className: "sim-card-stage sim-collage-stage",
+      id: "sim-collage-stage",
+      title: "Click or press X to cycle collage layout",
+      style: { cursor: "pointer" }
+    }, el("div", { className: "sim-collage-grid " + layoutClass }, tiles));
+    stageEl.addEventListener("click", () => cycleCollageLayout(1));
+
+    host.replaceChildren(
+      el("div", { className: "sim-os" },
+        simHeaderEl("Collection", isLight),
+        el("div", { className: "sim-split" },
+          el("div", { className: "sim-panel-box sim-list-col" }, rows),
+          el("div", { className: "sim-panel-box sim-card-col" },
+            el("div", { className: "sim-card-hdr" }, el("span", { text: "COLLECTION  •  " + activeColl.name.toUpperCase() })),
+            stageEl,
+            el("div", { className: "sim-coll-meta" },
+              el("div", { style: { minWidth: "0" } },
+                el("div", { className: "sim-coll-title", text: activeColl.name }),
+                el("div", { className: "sim-coll-systems", text: uniqueSystems })
+              ),
+              el("span", { className: "sim-coll-pill", text: countLabel })
+            )
+          )
+        ),
+        simFooterEl([
+          { key: "A", label: "Open" },
+          { key: "B", label: "Back" },
+          { key: "X", label: tileCount === 4 ? "2x2" : (tileCount === 2 ? "2-Tile" : "1-Tile") },
+          { key: "Y", label: "New" }
+        ], isLight)
+      )
+    );
   }
 
   function getPicklesItems() {
@@ -1576,29 +1667,16 @@
 
   function renderPicklesScreen(host, isLight) {
     const items = getPicklesItems();
-    const rowsHtml = items.map((it, idx) =>
-      '<button type="button" class="sim-pickles-row' + (idx === picklesIdx ? " is-focused" : "") + '" data-pickles-idx="' + idx + '">' +
-        '<span class="sim-pickles-left">' + picklesIconSvg(it.id) + '<span>' + it.label + '</span></span>' +
-        '<span class="sim-pickles-val">' + it.val + '</span>' +
-      '</button>'
-    ).join("");
-
-    host.innerHTML =
-      '<div class="sim-os">' +
-        '<img class="sim-pickles-bg" src="assets/screens/gameplay_bg.png" alt="">' +
-        simHeaderHtml("Pause", isLight) +
-        '<div class="sim-pickles-list">' + rowsHtml + '</div>' +
-        simFooterHtml([
-          { key: "A", label: "Select" },
-          { key: "B", label: "Resume" },
-          { key: "X", label: "Save" },
-          { key: "Y", label: "Load" }
-        ], isLight) +
-      '</div>';
-
-    host.querySelectorAll("[data-pickles-idx]").forEach((btn) => {
+    const rows = items.map((it, idx) => {
+      const btn = el("button", {
+        type: "button",
+        className: "sim-pickles-row" + (idx === picklesIdx ? " is-focused" : ""),
+        "data-pickles-idx": String(idx)
+      },
+        el("span", { className: "sim-pickles-left" }, picklesIconSvg(it.id), el("span", { text: it.label })),
+        el("span", { className: "sim-pickles-val", text: it.val })
+      );
       btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-pickles-idx"));
         if (idx === picklesIdx) {
           activatePicklesItem();
         } else {
@@ -1607,10 +1685,25 @@
         }
       });
       btn.addEventListener("dblclick", () => {
-        picklesIdx = Number(btn.getAttribute("data-pickles-idx"));
+        picklesIdx = idx;
         activatePicklesItem();
       });
+      return btn;
     });
+
+    host.replaceChildren(
+      el("div", { className: "sim-os" },
+        el("img", { className: "sim-pickles-bg", src: "assets/screens/gameplay_bg.png", alt: "" }),
+        simHeaderEl("Pause", isLight),
+        el("div", { className: "sim-pickles-list" }, rows),
+        simFooterEl([
+          { key: "A", label: "Select" },
+          { key: "B", label: "Resume" },
+          { key: "X", label: "Save" },
+          { key: "Y", label: "Load" }
+        ], isLight)
+      )
+    );
   }
 
   function getWizardConfig() {
@@ -1653,58 +1746,73 @@
     if (wizardIdx >= cfg.opts.length) wizardIdx = cfg.opts.length - 1;
     const mutedNav = isLight ? "#6c6076" : "#aca3ce";
 
-    const optsHtml = cfg.opts.map((opt, idx) => {
+    const opts = cfg.opts.map((opt, idx) => {
       const foc = idx === wizardIdx ? " is-focused" : "";
+      let btn;
       if (cfg.isCustom && opt.id !== "continue") {
-        return (
-          '<button type="button" class="sim-wiz-opt is-custom' + foc + '" data-wiz-idx="' + idx + '">' +
-            '<span>' + opt.label + '</span>' +
-            '<span class="sim-wiz-badge">' + (opt.on ? "ON" : "OFF") + '</span>' +
-          '</button>'
+        btn = el("button", {
+          type: "button",
+          className: "sim-wiz-opt is-custom" + foc,
+          "data-wiz-idx": String(idx)
+        },
+          el("span", { text: opt.label }),
+          el("span", { className: "sim-wiz-badge", text: opt.on ? "ON" : "OFF" })
         );
+      } else {
+        btn = el("button", {
+          type: "button",
+          className: "sim-wiz-opt" + foc,
+          "data-wiz-idx": String(idx),
+          text: opt.label
+        });
       }
-      return '<button type="button" class="sim-wiz-opt' + foc + '" data-wiz-idx="' + idx + '">' + opt.label + '</button>';
-    }).join("");
-
-    host.innerHTML =
-      '<div class="sim-os">' +
-        '<div class="sim-wiz-backdrop">' +
-          simHeaderHtml("Task Toolkit", isLight) +
-          '<div class="sim-split">' +
-            '<div class="sim-panel-box sim-list-col">' +
-              '<div class="sim-list-row is-focused">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Setup & Personalize</span></div>' +
-              '<div class="sim-list-row">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Explore View Mode</span></div>' +
-              '<div class="sim-list-row">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Day/Night Switch</span></div>' +
-              '<div class="sim-list-row">' + rowFolderSvg() + '<span class="sim-row-text">NeoRetro - Uninstall & Restore</span></div>' +
-            '</div>' +
-            '<div class="sim-panel-box sim-card-col">' +
-              '<div class="sim-card-hdr"><span>NEORETRO COMPANION</span></div>' +
-              '<div class="sim-card-stage"><img src="assets/icons/icon_apps.png" alt=""></div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sim-wiz-layer">' +
-          '<div class="sim-wiz-modal">' +
-            '<div class="sim-wiz-title">' + cfg.title + '</div>' +
-            '<div class="sim-wiz-rule"></div>' +
-            '<div class="sim-wiz-sub">' + cfg.sub + '</div>' +
-            '<div class="sim-wiz-rule"></div>' +
-            '<div class="sim-wiz-opts">' + optsHtml + '</div>' +
-            '<div class="sim-wiz-rule"></div>' +
-            '<div class="sim-wiz-ftr">' +
-              '<span class="sim-ftr-item">' + ftrCircleSvg("A", "var(--hh-accent)") + '<span>' + (cfg.isCustom ? "Toggle" : "Select") + '</span></span>' +
-              '<span class="sim-ftr-item">' + ftrCircleSvg("B", mutedNav) + '<span>' + (wizardStep === "profile" ? "Cancel" : "Back") + '</span></span>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
-    host.querySelectorAll("[data-wiz-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        wizardIdx = Number(btn.getAttribute("data-wiz-idx"));
+        wizardIdx = idx;
         activateWizardOption();
       });
+      return btn;
     });
+
+    const toolkitRows = [
+      ["NeoRetro - Setup & Personalize", true],
+      ["NeoRetro - Explore View Mode", false],
+      ["NeoRetro - Day/Night Switch", false],
+      ["NeoRetro - Uninstall & Restore", false]
+    ].map((row) =>
+      el("div", { className: "sim-list-row" + (row[1] ? " is-focused" : "") },
+        rowFolderSvg(),
+        el("span", { className: "sim-row-text", text: row[0] })
+      )
+    );
+
+    host.replaceChildren(
+      el("div", { className: "sim-os" },
+        el("div", { className: "sim-wiz-backdrop" },
+          simHeaderEl("Task Toolkit", isLight),
+          el("div", { className: "sim-split" },
+            el("div", { className: "sim-panel-box sim-list-col" }, toolkitRows),
+            el("div", { className: "sim-panel-box sim-card-col" },
+              el("div", { className: "sim-card-hdr" }, el("span", { text: "NEORETRO COMPANION" })),
+              el("div", { className: "sim-card-stage" }, el("img", { src: "assets/icons/icon_apps.png", alt: "" }))
+            )
+          )
+        ),
+        el("div", { className: "sim-wiz-layer" },
+          el("div", { className: "sim-wiz-modal" },
+            el("div", { className: "sim-wiz-title", text: cfg.title }),
+            el("div", { className: "sim-wiz-rule" }),
+            el("div", { className: "sim-wiz-sub", text: cfg.sub }),
+            el("div", { className: "sim-wiz-rule" }),
+            el("div", { className: "sim-wiz-opts" }, opts),
+            el("div", { className: "sim-wiz-rule" }),
+            el("div", { className: "sim-wiz-ftr" },
+              el("span", { className: "sim-ftr-item" }, ftrCircleSvg("A", "var(--hh-accent)"), el("span", { text: cfg.isCustom ? "Toggle" : "Select" })),
+              el("span", { className: "sim-ftr-item" }, ftrCircleSvg("B", mutedNav), el("span", { text: wizardStep === "profile" ? "Cancel" : "Back" }))
+            )
+          )
+        )
+      )
+    );
   }
 
   function renderHandheldScreen() {
@@ -1728,36 +1836,49 @@
       const cur = CONSOLES[consoleIdx];
       const next = CONSOLES[(consoleIdx + 1) % n];
       const bracketCol = isLight ? "rgba(166, 61, 54, 0.73)" : "rgba(226, 121, 150, 0.69)";
-      host.innerHTML =
-        '<div class="sim-carousel">' +
-          simHeaderHtml("Explore", isLight) +
-          '<div class="sim-stage">' +
-            '<button type="button" class="sim-neighbor" data-step="-1" aria-label="' + prev.name + '"><img src="' + prev.img + '" alt="' + prev.name + '"></button>' +
-            '<div class="sim-pedestal" id="sim-pedestal-btn" role="button" tabindex="0" aria-label="Open ' + cur.name + '">' +
-              pedestalBracketsSvg(bracketCol) +
-              '<span class="sim-ped-tag">' + cur.tag + '</span>' +
-              '<img src="' + cur.img + '" alt="' + cur.name + '">' +
-            '</div>' +
-            '<button type="button" class="sim-neighbor" data-step="1" aria-label="' + next.name + '"><img src="' + next.img + '" alt="' + next.name + '"></button>' +
-          '</div>' +
-          '<div class="sim-label">' + cur.name + '</div>' +
-          simFooterHtml([
+
+      const prevBtn = el("button", { type: "button", className: "sim-neighbor", "data-step": "-1", "aria-label": prev.name },
+        el("img", { src: prev.img, alt: prev.name })
+      );
+      prevBtn.addEventListener("click", () => {
+        consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
+        renderHandheldScreen();
+      });
+
+      const nextBtn = el("button", { type: "button", className: "sim-neighbor", "data-step": "1", "aria-label": next.name },
+        el("img", { src: next.img, alt: next.name })
+      );
+      nextBtn.addEventListener("click", () => {
+        consoleIdx = (consoleIdx + 1) % CONSOLES.length;
+        renderHandheldScreen();
+      });
+
+      const ped = el("div", {
+        className: "sim-pedestal",
+        id: "sim-pedestal-btn",
+        role: "button",
+        tabindex: "0",
+        "aria-label": "Open " + cur.name
+      },
+        pedestalBracketsSvg(bracketCol),
+        el("span", { className: "sim-ped-tag", text: cur.tag }),
+        el("img", { src: cur.img, alt: cur.name })
+      );
+      ped.addEventListener("click", () => handleInput("a"));
+
+      host.replaceChildren(
+        el("div", { className: "sim-carousel" },
+          simHeaderEl("Explore", isLight),
+          el("div", { className: "sim-stage" }, prevBtn, ped, nextBtn),
+          el("div", { className: "sim-label", text: cur.name }),
+          simFooterEl([
             { key: "A", label: "Open" },
             { key: "B", label: "Back" },
             { key: "X", label: "List" },
             { key: "M", label: "Menu" }
-          ], isLight) +
-        '</div>';
-      host.querySelectorAll("[data-step]").forEach((b) => {
-        b.addEventListener("click", () => {
-          consoleIdx = (consoleIdx + Number(b.getAttribute("data-step")) + CONSOLES.length) % CONSOLES.length;
-          renderHandheldScreen();
-        });
-      });
-      const ped = document.getElementById("sim-pedestal-btn");
-      if (ped) {
-        ped.addEventListener("click", () => handleInput("a"));
-      }
+          ], isLight)
+        )
+      );
       updateDemoHint();
       return;
     }
@@ -1793,16 +1914,19 @@
     }
 
     if (currentScreen === "hud") {
-      const spriteSrc = "assets/hud/" + mode + "/" + currentHudKind + "_" + volStep + ".png";
-      host.innerHTML =
-        '<img class="hh-real-shot" src="assets/screens/gameplay_bg.png" alt="Retro gameplay backdrop">' +
-        '<img class="hh-hud-sprite" src="' + spriteSrc + '" alt="NeoRetro opaque ' + currentHudKind + ' overlay step ' + volStep + '">';
+      const safeKind = hasOwn(VALID_HUD_KINDS, currentHudKind) ? currentHudKind : "volume";
+      const safeStep = Math.max(0, Math.min(9, Math.floor(Number(volStep) || 0)));
+      const spriteSrc = "assets/hud/" + mode + "/" + safeKind + "_" + safeStep + ".png";
+      host.replaceChildren(
+        el("img", { className: "hh-real-shot", src: "assets/screens/gameplay_bg.png", alt: "Retro gameplay backdrop" }),
+        el("img", { className: "hh-hud-sprite", src: spriteSrc, alt: "NeoRetro opaque " + safeKind + " overlay step " + safeStep })
+      );
       const ro = document.getElementById("hud-step-readout");
       if (ro) {
-        ro.textContent = I18N[currentLang].demo.hudStepFmt.replace("{step}", String(volStep));
+        ro.textContent = I18N[currentLang].demo.hudStepFmt.replace("{step}", String(safeStep));
       }
       document.querySelectorAll("[data-hud-kind]").forEach((b) => {
-        b.setAttribute("aria-pressed", String(b.getAttribute("data-hud-kind") === currentHudKind));
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-hud-kind") === safeKind));
       });
       updateDemoHint();
       return;
@@ -1811,15 +1935,17 @@
     if (currentScreen === "screensaver") {
       const vidSrc = mode === "dark" ? "assets/video/screensaver_dark.mp4" : "assets/video/screensaver_light.mp4";
       const wakeLabel = currentLang === "ru" ? "Нажмите любую кнопку" : "Press any button to wake";
-      host.innerHTML =
-        '<div class="sim-screensaver-wrap" id="sim-saver-wake">' +
-          '<video class="hh-real-video" autoplay muted loop playsinline>' +
-            '<source src="' + vidSrc + '" type="video/mp4">' +
-          '</video>' +
-          '<span class="sim-screensaver-hint">' + wakeLabel + '</span>' +
-        '</div>';
-      const wakeEl = document.getElementById("sim-saver-wake");
-      if (wakeEl) wakeEl.addEventListener("click", () => setScreen(lastNonSaverScreen || "carousel"));
+      const video = el("video", { className: "hh-real-video", autoplay: true, muted: true, loop: true, playsinline: true },
+        el("source", { src: vidSrc, type: "video/mp4" })
+      );
+      video.muted = true;
+      const wakeEl = el("div", { className: "sim-screensaver-wrap", id: "sim-saver-wake" },
+        video,
+        el("span", { className: "sim-screensaver-hint", text: wakeLabel })
+      );
+      wakeEl.addEventListener("click", () => setScreen(lastNonSaverScreen || "carousel"));
+      host.replaceChildren(wakeEl);
+      video.play().catch(() => {});
       updateDemoHint();
     }
   }
@@ -2260,9 +2386,12 @@
     if (!ov) return;
     const pct = Math.round((volStep / 9) * 100);
     const iconCol = getResolvedTheme() === "light" ? "#241d2e" : "#f6f1e6";
-    ov.innerHTML =
-      barSpeakerSvg(volStep, iconCol) +
-      '<div class="hh-vol-track"><div class="hh-vol-fill" style="width:' + pct + '%"></div></div>';
+    ov.replaceChildren(
+      barSpeakerSvg(volStep, iconCol),
+      el("div", { className: "hh-vol-track" },
+        el("div", { className: "hh-vol-fill", style: { width: pct + "%" } })
+      )
+    );
     ov.hidden = false;
     if (volTimer) clearTimeout(volTimer);
     volTimer = setTimeout(() => { ov.hidden = true; }, 1900);
@@ -2270,33 +2399,29 @@
 
   function renderExploreTab() {
     const dict = I18N[currentLang].exploreModes;
-    const p = dict.panels[currentExploreTab];
+    const safeTab = hasOwn(VALID_EXPLORE_TABS, currentExploreTab) ? currentExploreTab : "hybrid";
+    const p = dict.panels[safeTab];
     const mode = getResolvedTheme();
     document.getElementById("exp-audience").textContent = p.audience;
     document.getElementById("exp-tag").textContent = p.tag;
     document.getElementById("exp-title").textContent = p.title;
     document.getElementById("exp-summary").textContent = p.summary;
     const ul = document.getElementById("exp-bullets");
-    ul.innerHTML = "";
-    p.bullets.forEach((b) => {
-      const li = document.createElement("li");
-      li.textContent = b;
-      ul.appendChild(li);
-    });
+    ul.replaceChildren.apply(ul, p.bullets.map((b) => el("li", { text: b })));
 
     const stage = document.getElementById("exp-shot-stage");
     if (stage) {
       const shots = mode === "dark" ? p.shotsDark : p.shotsLight;
       stage.classList.toggle("dual", shots.length > 1);
-      stage.innerHTML = shots.map((s) =>
-        '<figure class="explore-shot-card">' +
-          '<img src="' + s.src + '" alt="' + s.cap + '" loading="lazy">' +
-          '<figcaption class="explore-shot-cap">' + s.cap + '</figcaption>' +
-        '</figure>'
-      ).join("");
+      stage.replaceChildren.apply(stage, shots.map((s) =>
+        el("figure", { className: "explore-shot-card" },
+          el("img", { src: s.src, alt: s.cap, loading: "lazy" }),
+          el("figcaption", { className: "explore-shot-cap", text: s.cap })
+        )
+      ));
     }
     document.querySelectorAll("[data-explore-tab]").forEach((t) => {
-      const sel = t.getAttribute("data-explore-tab") === currentExploreTab;
+      const sel = t.getAttribute("data-explore-tab") === safeTab;
       t.setAttribute("aria-selected", String(sel));
       t.setAttribute("tabindex", sel ? "0" : "-1");
     });
@@ -2308,6 +2433,7 @@
     const capEl = document.getElementById("video-caption");
     if (!vid || !srcEl) return;
     const mode = getResolvedTheme();
+    const safeClip = hasOwn(VALID_VIDEO_CLIPS, currentVideoClip) ? currentVideoClip : "screensaver";
     const map = {
       screensaver: {
         src: mode === "dark" ? "assets/video/screensaver_dark.mp4" : "assets/video/screensaver_light.mp4",
@@ -2331,7 +2457,7 @@
         preload: "none"
       }
     };
-    const cfg = map[currentVideoClip] || map.screensaver;
+    const cfg = map[safeClip] || map.screensaver;
     if (srcEl.getAttribute("src") !== cfg.src) {
       vid.loop = cfg.loop;
       vid.preload = cfg.preload;
@@ -2343,10 +2469,10 @@
       }
     }
     if (capEl) {
-      capEl.textContent = I18N[currentLang].efficiency.clipCaptions[currentVideoClip] || "";
+      capEl.textContent = I18N[currentLang].efficiency.clipCaptions[safeClip] || "";
     }
     document.querySelectorAll("[data-video-clip]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.getAttribute("data-video-clip") === currentVideoClip));
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-video-clip") === safeClip));
     });
   }
 
@@ -2354,9 +2480,14 @@
     const tbody = document.getElementById("res-tbody");
     if (!tbody) return;
     const rows = I18N[currentLang].resolutions.rows;
-    tbody.innerHTML = rows.map((r) =>
-      "<tr><td><strong>" + r[0] + "</strong></td><td><code>" + r[1] + "</code></td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>"
-    ).join("");
+    tbody.replaceChildren.apply(tbody, rows.map((r) =>
+      el("tr", null,
+        el("td", null, el("strong", { text: r[0] })),
+        el("td", null, el("code", { text: r[1] })),
+        el("td", { text: r[2] }),
+        el("td", { text: r[3] })
+      )
+    ));
   }
 
   function renderCapturesGrid() {
@@ -2364,48 +2495,62 @@
     if (!grid) return;
     const mode = getResolvedTheme();
     const items = I18N[currentLang].captures.items;
-    grid.innerHTML = items.map((it) => {
+    grid.replaceChildren.apply(grid, items.map((it) => {
       const src = mode === "dark" ? it.dark : it.light;
-      return (
-        '<figure class="capture-card">' +
-          '<div class="capture-img-wrap"><img src="' + src + '" alt="' + it.title + '" loading="lazy"></div>' +
-          '<figcaption class="capture-meta">' +
-            '<div class="capture-top"><h3>' + it.title + '</h3><span class="mono-pill">' + it.badge + '</span></div>' +
-            '<p>' + it.desc + '</p>' +
-          '</figcaption>' +
-        '</figure>'
+      return el("figure", { className: "capture-card" },
+        el("div", { className: "capture-img-wrap" }, el("img", { src: src, alt: it.title, loading: "lazy" })),
+        el("figcaption", { className: "capture-meta" },
+          el("div", { className: "capture-top" },
+            el("h3", { text: it.title }),
+            el("span", { className: "mono-pill", text: it.badge })
+          ),
+          el("p", { text: it.desc })
+        )
       );
-    }).join("");
+    }));
   }
 
   function renderCompanionCards() {
     const grid = document.getElementById("companion-grid");
     if (!grid) return;
     const cards = I18N[currentLang].companion.cards;
-    grid.innerHTML = cards.map((c) =>
-      '<article class="panel-card eng-card"><span class="mono-pill">' + c.tag + '</span><h3>' + c.title + '</h3><p>' + c.body + '</p></article>'
-    ).join("");
+    grid.replaceChildren.apply(grid, cards.map((c) =>
+      el("article", { className: "panel-card eng-card" },
+        el("span", { className: "mono-pill", text: c.tag }),
+        el("h3", { text: c.title }),
+        el("p", { text: c.body })
+      )
+    ));
   }
 
   function renderInstallSteps() {
     const ol = document.getElementById("install-steps");
     if (!ol) return;
     const steps = I18N[currentLang].install.steps;
-    ol.innerHTML = steps.map((s) =>
-      '<li class="step-item"><span class="step-num">' + s.num + '</span><div><h4>' + s.title + '</h4><p>' + s.body + '</p></div></li>'
-    ).join("");
+    ol.replaceChildren.apply(ol, steps.map((s) =>
+      el("li", { className: "step-item" },
+        el("span", { className: "step-num", text: s.num }),
+        el("div", null,
+          el("h4", { text: s.title }),
+          el("p", { text: s.body })
+        )
+      )
+    ));
   }
 
   function renderFaq() {
     const list = document.getElementById("faq-list");
     if (!list) return;
     const items = I18N[currentLang].faq.items;
-    list.innerHTML = items.map((it) =>
-      '<details class="faq-item">' +
-        '<summary><span>' + it.q + '</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary>' +
-        '<p class="faq-answer">' + it.a + '</p>' +
-      '</details>'
-    ).join("");
+    list.replaceChildren.apply(list, items.map((it) =>
+      el("details", { className: "faq-item" },
+        el("summary", null,
+          el("span", { text: it.q }),
+          el("span", { className: "faq-toggle-icon", "aria-hidden": "true" })
+        ),
+        el("p", { className: "faq-answer", text: it.a })
+      )
+    ));
   }
 
   function fallbackCopy(text) {
@@ -2424,8 +2569,8 @@
 
   function handleCopy(btn) {
     const key = btn.getAttribute("data-copy-key");
-    const codeEl = document.getElementById("code-" + key);
-    const text = CODE_SNIPPETS[key] || (codeEl ? codeEl.textContent.trim() : "");
+    if (!key || !hasOwn(CODE_SNIPPETS, key)) return;
+    const text = CODE_SNIPPETS[key];
     if (!text) return;
 
     const markCopied = () => {
@@ -2492,19 +2637,25 @@
     });
     document.querySelectorAll("[data-hud-kind]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        currentHudKind = btn.getAttribute("data-hud-kind");
+        const k = btn.getAttribute("data-hud-kind");
+        if (!hasOwn(VALID_HUD_KINDS, k)) return;
+        currentHudKind = k;
         renderHandheldScreen();
       });
     });
     document.querySelectorAll("[data-explore-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        currentExploreTab = btn.getAttribute("data-explore-tab");
+        const tab = btn.getAttribute("data-explore-tab");
+        if (!hasOwn(VALID_EXPLORE_TABS, tab)) return;
+        currentExploreTab = tab;
         renderExploreTab();
       });
     });
     document.querySelectorAll("[data-video-clip]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        currentVideoClip = btn.getAttribute("data-video-clip");
+        const clip = btn.getAttribute("data-video-clip");
+        if (!hasOwn(VALID_VIDEO_CLIPS, clip)) return;
+        currentVideoClip = clip;
         renderShowcaseVideo();
       });
     });

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import configparser
 import html as html_lib
+import http.client
 import http.server
 import io
 import json
@@ -19,7 +20,7 @@ import sys
 import tarfile
 import tempfile
 import time
-import urllib.request
+import urllib.parse
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -681,9 +682,10 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
                 err("INVALID_AUDIO", f"ffprobe failed: {proc.stderr.strip()}", rel)
 
     # RGB config checks (never silently pass no-op stubs as verified hardware scripts)
+    sh_bin = shutil.which("sh") or "/bin/sh"
     for rgb_script in sorted(theme_dir.rglob("rgbconf.sh")):
         rel = str(rgb_script.relative_to(theme_dir))
-        proc = subprocess.run(["sh", "-n", str(rgb_script)], capture_output=True, text=True)
+        proc = subprocess.run([sh_bin, "-n", str(rgb_script)], capture_output=True, text=True)
         if proc.returncode != 0:
             err("INVALID_RGBCONF_SH", f"POSIX shell syntax error: {proc.stderr.strip()}", rel)
             continue
@@ -1100,11 +1102,61 @@ def render_device_frame(
     return str(out_path)
 
 
+def _ssh_bin() -> str:
+    return shutil.which("ssh") or "/usr/bin/ssh"
+
+
+def _validate_ssh_target(host: str, user: str) -> str:
+    h = host.strip()
+    u = user.strip()
+    if not h or h.startswith("-") or any(c.isspace() or ord(c) < 32 for c in h):
+        raise ValueError(f"Invalid SSH host: {host!r}")
+    if "@" in h:
+        u_part, h_part = h.split("@", 1)
+        if not u_part or not h_part or u_part.startswith("-") or h_part.startswith("-"):
+            raise ValueError(f"Invalid SSH target: {host!r}")
+        return h
+    if not u or u.startswith("-") or any(c.isspace() or ord(c) < 32 for c in u):
+        raise ValueError(f"Invalid SSH user: {user!r}")
+    return f"{u}@{h}"
+
+
+def _validate_res(res: str) -> str:
+    if not RES_RE.match(res):
+        raise ValueError(f"Invalid resolution format (expected WxH): {res!r}")
+    return res
+
+
+def _validate_alt(alt: str | None) -> str | None:
+    if alt is None or alt == "all":
+        return alt
+    if not alt or alt in (".", "..") or "/" in alt or "\\" in alt or "\x00" in alt:
+        raise ValueError(f"Invalid alternate name: {alt!r}")
+    return alt
+
+
+def _fetch_local_health(base_url: str, timeout: float = 3.0) -> tuple[int, bytes]:
+    parsed = urllib.parse.urlparse(base_url.rstrip("/") + "/health")
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"Unsupported URL scheme: {parsed.scheme!r}")
+    if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError(f"Preview health checks only allow loopback hosts, got {parsed.hostname!r}")
+    conn_cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
+    conn = conn_cls(parsed.hostname, parsed.port, timeout=timeout)
+    try:
+        path = parsed.path or "/health"
+        conn.request("GET", path)
+        resp = conn.getresponse()
+        return resp.status, resp.read()
+    finally:
+        conn.close()
+
+
 def ssh_probe_dir(target: str, candidates: tuple[str, ...]) -> tuple[str | None, str]:
     joined = " ".join(shlex.quote(c) for c in candidates)
     remote = f"for d in {joined}; do [ -d \"$d\" ] && echo \"$d\" && exit 0; done; exit 1"
     proc = subprocess.run(
-        ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, remote],
+        [_ssh_bin(), "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", target, remote],
         capture_output=True,
         text=True,
     )
@@ -1137,23 +1189,30 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     if args.preview_url:
         try:
-            with urllib.request.urlopen(f"{args.preview_url.rstrip('/')}/health", timeout=3) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-                matches = payload.get("app") == "control-muos-theme" and Path(payload.get("theme_dir", "")).resolve() == theme_dir
-                checks["preview"] = {"reachable": True, "matches_theme": matches, "health": payload}
-                if not matches:
-                    checks["ok"] = False
+            status, body = _fetch_local_health(args.preview_url, timeout=3.0)
+            if status != 200:
+                raise RuntimeError(f"HTTP {status}")
+            payload = json.loads(body.decode("utf-8"))
+            matches = payload.get("app") == "control-muos-theme" and Path(payload.get("theme_dir", "")).resolve() == theme_dir
+            checks["preview"] = {"reachable": True, "matches_theme": matches, "health": payload}
+            if not matches:
+                checks["ok"] = False
         except Exception as exc:
             checks["preview"] = {"reachable": False, "error": str(exc)}
             checks["ok"] = False
 
     device_host = args.device or os.environ.get("MUOS_DEVICE_HOST")
     if device_host:
-        target = device_host if "@" in device_host else f"{args.user}@{device_host}"
-        remote_dir, stderr = ssh_probe_dir(target, REMOTE_THEME_CANDIDATES)
-        checks["device"] = {"target": target, "reachable": remote_dir is not None, "theme_dir": remote_dir, "stderr": stderr}
-        if remote_dir is None:
+        try:
+            target = _validate_ssh_target(device_host, args.user)
+        except ValueError as exc:
+            checks["device"] = {"reachable": False, "error": str(exc)}
             checks["ok"] = False
+        else:
+            remote_dir, stderr = ssh_probe_dir(target, REMOTE_THEME_CANDIDATES)
+            checks["device"] = {"target": target, "reachable": remote_dir is not None, "theme_dir": remote_dir, "stderr": stderr}
+            if remote_dir is None:
+                checks["ok"] = False
     else:
         checks["device"] = {"configured": False, "hint": "Pass --device <ip> or set MUOS_DEVICE_HOST for live RG 40XX H checks"}
 
@@ -1170,7 +1229,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
-    report = validate_theme(Path(args.theme).resolve(), res=args.res, strict_rgb=args.strict_rgb)
+    res = _validate_res(args.res)
+    report = validate_theme(Path(args.theme).resolve(), res=res, strict_rgb=args.strict_rgb)
     if args.json_out:
         out_p = Path(args.json_out).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -1189,14 +1249,16 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def cmd_render(args: argparse.Namespace) -> int:
+    res = _validate_res(args.res)
+    alt_arg = _validate_alt(args.alt)
     theme_dir = Path(args.theme).resolve()
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     screens = ["muxlaunch", "muxplore", "muxconfig"] if args.screen == "all" else [args.screen]
-    if args.alt == "all":
+    if alt_arg == "all":
         alts: list[str | None] = [a for a in list_alternates(theme_dir) if (theme_dir / "alternate" / f"{a}.ini").is_file()] or [None]
-    elif args.alt:
-        alts = [args.alt]
+    elif alt_arg:
+        alts = [alt_arg]
     else:
         active = theme_dir / "active.txt"
         alts = [active.read_text(encoding="utf-8").strip()] if active.is_file() else [None]
@@ -1205,14 +1267,14 @@ def cmd_render(args: argparse.Namespace) -> int:
     for alt in alts:
         alt_tag = slugify(alt) if alt else "base"
         for scr in screens:
-            png_path = out_dir / f"{scr}_{alt_tag}_{args.res}.png"
-            meta = render_screen(theme_dir, scr, args.res, alt, png_path)
+            png_path = out_dir / f"{scr}_{alt_tag}_{res}.png"
+            meta = render_screen(theme_dir, scr, res, alt, png_path)
             if args.device_frame:
                 dev_path = out_dir / f"{scr}_{alt_tag}_rg40xxh.png"
-                meta["device_frame_path"] = render_device_frame(theme_dir, args.res, png_path, meta["rgb"], dev_path)
+                meta["device_frame_path"] = render_device_frame(theme_dir, res, png_path, meta["rgb"], dev_path)
             rendered.append(meta)
 
-    manifest = {"theme_dir": str(theme_dir), "resolution": args.res, "count": len(rendered), "renders": rendered}
+    manifest = {"theme_dir": str(theme_dir), "resolution": res, "count": len(rendered), "renders": rendered}
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     if args.json:
         print(json.dumps(manifest, indent=2))
@@ -1225,11 +1287,12 @@ def cmd_render(args: argparse.Namespace) -> int:
 
 
 def cmd_package(args: argparse.Namespace) -> int:
+    res = _validate_res(args.res)
     theme_dir = Path(args.theme).resolve()
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    val = validate_theme(theme_dir, res=args.res, strict_rgb=args.strict_rgb)
+    val = validate_theme(theme_dir, res=res, strict_rgb=args.strict_rgb)
     if not val["ok"]:
         print(json.dumps(val, indent=2))
         return 1
@@ -1242,12 +1305,12 @@ def cmd_package(args: argparse.Namespace) -> int:
     shutil.copytree(theme_dir, open_dir)
 
     # muOS Theme Picker reads {res}/preview.png (~45% of screen size)
-    preview_path = open_dir / args.res / "preview.png"
+    preview_path = open_dir / res / "preview.png"
     if not preview_path.is_file():
         active = theme_dir / "active.txt"
         alt = active.read_text(encoding="utf-8").strip() if active.is_file() else None
         full_tmp = out_dir / ".tmp-preview-full.png"
-        render_screen(theme_dir, "muxlaunch", args.res, alt, full_tmp)
+        render_screen(theme_dir, "muxlaunch", res, alt, full_tmp)
         with Image.open(full_tmp) as im:
             pw, ph = max(1, round(im.width * 0.45)), max(1, round(im.height * 0.45))
             preview_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1257,7 +1320,7 @@ def cmd_package(args: argparse.Namespace) -> int:
     archive_path = out_dir / f"{slug}.muxthm"
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for fp in sorted(open_dir.rglob("*")):
-            if fp.is_file():
+            if fp.is_file() and not fp.is_symlink():
                 zf.write(fp, arcname=str(fp.relative_to(open_dir)))
 
     with zipfile.ZipFile(archive_path, "r") as zf:
@@ -1367,7 +1430,8 @@ def build_static_preview(theme_dir: Path, res: str, out_dir: Path, allow_invalid
 
 
 def cmd_preview_build(args: argparse.Namespace) -> int:
-    ok, result = build_static_preview(Path(args.theme).resolve(), args.res, Path(args.out).resolve(), allow_invalid=args.allow_invalid)
+    res = _validate_res(args.res)
+    ok, result = build_static_preview(Path(args.theme).resolve(), res, Path(args.out).resolve(), allow_invalid=args.allow_invalid)
     print(json.dumps(result, indent=2))
     return 0 if ok else 1
 
@@ -1423,16 +1487,17 @@ def cmd_preview_serve(args: argparse.Namespace) -> int:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        return 0
     finally:
         server.server_close()
     return 0
 
 
 def cmd_preview_start(args: argparse.Namespace) -> int:
+    res = _validate_res(args.res)
     theme_dir = Path(args.theme).resolve()
     out_dir = Path(args.out).resolve()
-    ok, result = build_static_preview(theme_dir, args.res, out_dir, allow_invalid=args.allow_invalid)
+    ok, result = build_static_preview(theme_dir, res, out_dir, allow_invalid=args.allow_invalid)
     if not ok:
         print("Refusing to start preview for invalid theme (pass --allow-invalid to override).", file=sys.stderr)
         print(json.dumps(result, indent=2), file=sys.stderr)
@@ -1466,20 +1531,21 @@ def cmd_preview_start(args: argparse.Namespace) -> int:
         if state_path.is_file():
             try:
                 candidate = json.loads(state_path.read_text(encoding="utf-8"))
-                with urllib.request.urlopen(f"{candidate['url']}/health", timeout=0.5) as resp:
-                    if resp.status == 200:
-                        state = candidate
-                        break
-            except Exception:
-                pass
+                status, _body = _fetch_local_health(str(candidate["url"]), timeout=0.5)
+                if status == 200:
+                    state = candidate
+                    break
+            except (OSError, ValueError, KeyError, http.client.HTTPException):
+                time.sleep(0.1)
+                continue
         time.sleep(0.1)
 
     if state is None:
         try:
             os.kill(proc.pid, signal.SIGTERM)
             proc.wait(timeout=2)
-        except Exception:
-            pass
+        except (OSError, subprocess.TimeoutExpired):
+            proc.kill()
         state_path.unlink(missing_ok=True)
         log_text = log_path.read_text(encoding="utf-8", errors="replace").strip()
         print("Preview server failed to become ready.", file=sys.stderr)
@@ -1498,6 +1564,9 @@ def cmd_preview_stop(args: argparse.Namespace) -> int:
         return 1
     state = json.loads(state_path.read_text(encoding="utf-8"))
     pid = int(state["pid"])
+    if pid <= 1:
+        print(f"Refusing to kill invalid pid={pid} from {state_path}", file=sys.stderr)
+        return 1
     was_alive = True
     try:
         os.kill(pid, signal.SIGTERM)
@@ -1526,8 +1595,13 @@ def cmd_device(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    target = host if "@" in host else f"{args.user}@{host}"
+    try:
+        target = _validate_ssh_target(host, args.user)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     theme_dir = Path(args.theme).resolve()
+    ssh_bin = _ssh_bin()
 
     if args.device_cmd == "check":
         remote_dir, stderr = ssh_probe_dir(target, REMOTE_THEME_CANDIDATES)
@@ -1548,14 +1622,25 @@ def cmd_device(args: argparse.Namespace) -> int:
             if not remote_base:
                 print(f"Could not locate remote muOS theme dir on {target}: {stderr}", file=sys.stderr)
                 return 1
+        rb_parts = [p for p in remote_base.split("/") if p]
+        if not remote_base.startswith("/") or len(rb_parts) < 3 or ".." in rb_parts:
+            print(f"Refusing unsafe remote base path: {remote_base!r}", file=sys.stderr)
+            return 1
         slug = slugify((theme_dir / "name.txt").read_text(encoding="utf-8").strip())
+        if not slug or slug in (".", "..") or "/" in slug:
+            print(f"Refusing unsafe theme slug: {slug!r}", file=sys.stderr)
+            return 1
         remote_slug = f"{remote_base.rstrip('/')}/{slug}"
-        local_files = sorted(str(p.relative_to(theme_dir)) for p in theme_dir.rglob("*") if p.is_file())
+        local_files = sorted(
+            str(p.relative_to(theme_dir))
+            for p in theme_dir.rglob("*")
+            if p.is_file() and not p.is_symlink()
+        )
 
         if args.dry_run:
             probe_cmd = f"if [ -d {shlex.quote(remote_slug)} ]; then cd {shlex.quote(remote_slug)} && find . -type f | sed 's|^\\./||' | sort; fi"
             proc = subprocess.run(
-                ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, probe_cmd],
+                [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", target, probe_cmd],
                 capture_output=True,
                 text=True,
             )
@@ -1586,12 +1671,12 @@ def cmd_device(args: argparse.Namespace) -> int:
         tar_bytes = buf.getvalue()
 
         remote_cmd = (
-            f"rm -rf {shlex.quote(remote_slug)} && "
-            f"mkdir -p {shlex.quote(remote_slug)} && "
+            f"rm -rf -- {shlex.quote(remote_slug)} && "
+            f"mkdir -p -- {shlex.quote(remote_slug)} && "
             f"tar -xzf - -C {shlex.quote(remote_slug)}"
         )
         proc = subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", target, remote_cmd],
+            [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", target, remote_cmd],
             input=tar_bytes,
             capture_output=True,
         )
@@ -1607,12 +1692,11 @@ def cmd_device(args: argparse.Namespace) -> int:
         out_png = out_dir / "rg40xxh-live.png"
         if not args.from_saved:
             remote_cmd = (
-                "tmp=/tmp/muos-verify-$$.png; "
-                "/opt/muos/frontend/mufbset -g \"$tmp\" >/dev/null 2>&1 && cat \"$tmp\"; "
-                "rc=$?; rm -f \"$tmp\"; exit $rc"
+                "tmp=$(mktemp /tmp/muos-verify-XXXXXX.png) && "
+                "{ /opt/muos/frontend/mufbset -g \"$tmp\" >/dev/null 2>&1 && cat \"$tmp\"; rc=$?; rm -f -- \"$tmp\"; exit $rc; }"
             )
             cap = subprocess.run(
-                ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", target, remote_cmd],
+                [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", target, remote_cmd],
                 capture_output=True,
             )
             if cap.returncode == 0 and cap.stdout:
@@ -1632,7 +1716,7 @@ def cmd_device(args: argparse.Namespace) -> int:
             return 1
         list_cmd = f"ls -t {shlex.quote(shot_dir)}/*.png 2>/dev/null | head -n 1"
         latest = subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, list_cmd],
+            [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", target, list_cmd],
             capture_output=True,
             text=True,
         )
@@ -1645,7 +1729,7 @@ def cmd_device(args: argparse.Namespace) -> int:
             )
             return 2
         pull = subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", target, f"cat {shlex.quote(remote_png)}"],
+            [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", target, f"cat -- {shlex.quote(remote_png)}"],
             capture_output=True,
         )
         if pull.returncode != 0 or not pull.stdout:
