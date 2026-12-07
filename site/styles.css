@@ -1469,6 +1469,109 @@ body.lightbox-lock {
   }
 }
 
+/* Exact MustardOS/frontend common/ui/nav.c play_shake() (level=2 -> 4px = 0.625cqw):
+   80ms ease-in-out out -> 20ms hold -> 130ms ease-in-out back (230ms total) */
+@keyframes simNavShakeUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  34.8% {
+    transform: translate3d(0, -0.625cqw, 0);
+    animation-timing-function: linear;
+  }
+  43.5% {
+    transform: translate3d(0, -0.625cqw, 0);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes simNavShakeDown {
+  0% {
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  34.8% {
+    transform: translate3d(0, 0.625cqw, 0);
+    animation-timing-function: linear;
+  }
+  43.5% {
+    transform: translate3d(0, 0.625cqw, 0);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes simNavShakeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  34.8% {
+    transform: translate3d(-0.625cqw, 0, 0);
+    animation-timing-function: linear;
+  }
+  43.5% {
+    transform: translate3d(-0.625cqw, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes simNavShakeRight {
+  0% {
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  34.8% {
+    transform: translate3d(0.625cqw, 0, 0);
+    animation-timing-function: linear;
+  }
+  43.5% {
+    transform: translate3d(0.625cqw, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sim-shake-up {
+  animation: simNavShakeUp 230ms linear both;
+  will-change: transform;
+}
+
+.sim-shake-down {
+  animation: simNavShakeDown 230ms linear both;
+  will-change: transform;
+}
+
+.sim-shake-left {
+  animation: simNavShakeLeft 230ms linear both;
+  will-change: transform;
+}
+
+.sim-shake-right {
+  animation: simNavShakeRight 230ms linear both;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-shake-up,
+  .sim-shake-down,
+  .sim-shake-left,
+  .sim-shake-right {
+    animation: none;
+  }
+}
+
 .sim-screen-enter {
   animation: simScreenFade 115ms ease-out;
 }
@@ -2240,6 +2343,7 @@ body.lightbox-lock {
 }
 
 .sim-tile.is-focused {
+  z-index: 3;
   background: var(--hh-foc-bg);
   border-color: var(--hh-accent);
   color: var(--hh-foc-fg);
@@ -2326,6 +2430,7 @@ body.lightbox-lock {
 }
 
 .sim-list-row.is-focused {
+  z-index: 2;
   background: var(--hh-foc-bg);
   color: var(--hh-foc-fg);
   border-color: color-mix(in srgb, var(--hh-accent) 45%, transparent);
@@ -2679,6 +2784,7 @@ body.lightbox-lock {
 }
 
 .sim-pickles-row.is-focused {
+  z-index: 2;
   background: var(--hh-foc-bg);
   color: var(--hh-foc-fg);
   border-color: color-mix(in srgb, var(--hh-accent) 55%, transparent);
@@ -2772,6 +2878,7 @@ body.lightbox-lock {
 }
 
 .sim-wiz-opt {
+  position: relative;
   width: 100%;
   padding: 1.15cqw 1.6cqw;
   border-radius: 0.7cqw;
@@ -2801,6 +2908,7 @@ body.lightbox-lock {
 }
 
 .sim-wiz-opt.is-focused {
+  z-index: 2;
   background: var(--hh-accent);
   color: var(--hh-wiz-sel-fg);
 }

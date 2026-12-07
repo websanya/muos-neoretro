@@ -961,6 +961,7 @@
   let isDemoFullscreen = false;
   let carouselMode = "systems"; // "systems" | "games"
   let carouselAnimDir = 0; // -1 prev, +1 next, 0 none
+  let pendingShakeDir = null; // "up" | "down" | "left" | "right" | null
   let mountedScreen = null;
   let mountedTheme = null;
   let mountedSubMode = null;
@@ -1547,11 +1548,51 @@
     }
   }
 
+  const SHAKE_CLASSES = ["sim-shake-up", "sim-shake-down", "sim-shake-left", "sim-shake-right"];
+
+  function consumeShakeDir() {
+    const dir = pendingShakeDir;
+    pendingShakeDir = null;
+    return dir;
+  }
+
+  function inferGridDir(fromIdx, toIdx, cols) {
+    if (fromIdx === toIdx) return null;
+    const fr = Math.floor(fromIdx / cols);
+    const tr = Math.floor(toIdx / cols);
+    const fc = fromIdx % cols;
+    const tc = toIdx % cols;
+    if (tr < fr) return "up";
+    if (tr > fr) return "down";
+    if (tc < fc) return "left";
+    if (tc > fc) return "right";
+    return null;
+  }
+
+  function playNavShake(container, targetEl, dir) {
+    if (container) {
+      container.querySelectorAll(".sim-shake-up, .sim-shake-down, .sim-shake-left, .sim-shake-right").forEach((n) => {
+        n.classList.remove("sim-shake-up", "sim-shake-down", "sim-shake-left", "sim-shake-right");
+        n.onanimationend = null;
+      });
+    }
+    if (!targetEl || !dir) return;
+    const cls = "sim-shake-" + dir;
+    if (SHAKE_CLASSES.indexOf(cls) === -1) return;
+    void targetEl.offsetWidth;
+    targetEl.classList.add(cls);
+    targetEl.onanimationend = () => {
+      targetEl.classList.remove(cls);
+      targetEl.onanimationend = null;
+    };
+  }
+
   function setScreen(scr) {
     if (!hasOwn(VALID_SCREENS, scr)) return;
     if (scr !== "screensaver") {
       lastNonSaverScreen = scr;
     }
+    pendingShakeDir = null;
     currentScreen = scr;
     document.querySelectorAll("[data-demo-screen]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-demo-screen") === scr));
@@ -1593,9 +1634,13 @@
         )
       ));
     }
+    let focusedTile = null;
     host.querySelectorAll(".sim-tile").forEach((t, idx) => {
-      t.classList.toggle("is-focused", idx === mainIdx);
+      const foc = idx === mainIdx;
+      t.classList.toggle("is-focused", foc);
+      if (foc) focusedTile = t;
     });
+    playNavShake(host.querySelector(".sim-tile-grid"), focusedTile, consumeShakeDir());
   }
 
   function renderMainMenuScreen(host, isLight, forceMount) {
@@ -1604,6 +1649,7 @@
       updateMainMenuInPlace(host, isLight);
       return;
     }
+    pendingShakeDir = null;
 
     const item = MAIN_MENU_ITEMS[mainIdx];
     const vidSrc = isLight ? "assets/video/muxlaunch_light.mp4" : "assets/video/muxlaunch_dark.mp4";
@@ -1639,6 +1685,7 @@
         if (idx === mainIdx) {
           activateMainMenuItem();
         } else {
+          pendingShakeDir = inferGridDir(mainIdx, idx, 4);
           mainIdx = idx;
           renderHandheldScreen(false);
         }
@@ -1721,13 +1768,18 @@
     if (listView === "systems") {
       const cur = CONSOLES[consoleIdx];
       if (!forceMount && mountedScreen === "list" && mountedTheme === mode && mountedSubMode === subKey && host.querySelector(".sim-split")) {
+        let focusedRow = null;
         host.querySelectorAll(".sim-list-row").forEach((r, idx) => {
-          r.classList.toggle("is-focused", idx === consoleIdx);
+          const foc = idx === consoleIdx;
+          r.classList.toggle("is-focused", foc);
+          if (foc) focusedRow = r;
         });
         const oldCard = host.querySelector(".sim-card-col");
         if (oldCard) oldCard.replaceWith(buildSystemCardCol(cur));
+        playNavShake(host.querySelector(".sim-list-col"), focusedRow, consumeShakeDir());
         return;
       }
+      pendingShakeDir = null;
 
       const rows = CONSOLES.map((sys, idx) => {
         const btn = el("button", {
@@ -1744,6 +1796,7 @@
             gameIdx = 0;
             renderHandheldScreen(true);
           } else {
+            pendingShakeDir = idx > consoleIdx ? "down" : "up";
             consoleIdx = idx;
             renderHandheldScreen(false);
           }
@@ -1795,13 +1848,18 @@
     const hdrTitle = isHistory ? "History" : sys.short;
 
     if (!forceMount && mountedScreen === "list" && mountedTheme === mode && mountedSubMode === subKey && host.querySelector(".sim-split")) {
+      let focusedRow = null;
       host.querySelectorAll(".sim-list-row").forEach((r, idx) => {
-        r.classList.toggle("is-focused", idx === gameIdx);
+        const foc = idx === gameIdx;
+        r.classList.toggle("is-focused", foc);
+        if (foc) focusedRow = r;
       });
       const oldCard = host.querySelector(".sim-card-col");
       if (oldCard && cur) oldCard.replaceWith(buildGameCardCol(cur));
+      playNavShake(host.querySelector(".sim-list-col"), focusedRow, consumeShakeDir());
       return;
     }
+    pendingShakeDir = null;
 
     const rows = items.map((g, idx) => {
       const btn = el("button", {
@@ -1818,6 +1876,7 @@
           const targetSys = CONSOLES.find((c) => c.id === g.sysId) || sys;
           launchGame(g, targetSys);
         } else {
+          pendingShakeDir = idx > gameIdx ? "down" : "up";
           gameIdx = idx;
           renderHandheldScreen(false);
         }
@@ -1851,7 +1910,37 @@
     mountedSubMode = subKey;
   }
 
-  function renderCollectionScreen(host, isLight) {
+  function buildCollageCardCol(activeColl, resolvedGames) {
+    const layoutCounts = [4, 2, 1];
+    const desired = layoutCounts[collLayoutIdx % layoutCounts.length];
+    const tileCount = Math.max(1, Math.min(desired, resolvedGames.length || 1));
+    const layoutClass = tileCount >= 4 ? "layout-4" : (tileCount >= 2 ? "layout-2" : "layout-1");
+    const uniqueSystems = Array.from(new Set(resolvedGames.map((g) => g.sysShort))).join("  •  ") || "EMPTY";
+    const countLabel = String(resolvedGames.length).padStart(2, "0") + " GAMES";
+    const tiles = resolvedGames.slice(0, tileCount).map((g) => renderCoverArtCard(g, "is-tile"));
+
+    const stageEl = el("div", {
+      className: "sim-card-stage sim-collage-stage",
+      id: "sim-collage-stage",
+      title: "Click or press X to cycle collage layout",
+      style: { cursor: "pointer" }
+    }, el("div", { className: "sim-collage-grid " + layoutClass }, tiles));
+    stageEl.addEventListener("click", () => cycleCollageLayout(1));
+
+    return el("div", { className: "sim-panel-box sim-card-col" },
+      el("div", { className: "sim-card-hdr" }, el("span", { text: "COLLECTION  •  " + activeColl.name.toUpperCase() })),
+      stageEl,
+      el("div", { className: "sim-coll-meta" },
+        el("div", { style: { minWidth: "0" } },
+          el("div", { className: "sim-coll-title", text: activeColl.name }),
+          el("div", { className: "sim-coll-systems", text: uniqueSystems })
+        ),
+        el("span", { className: "sim-coll-pill", text: countLabel })
+      )
+    );
+  }
+
+  function renderCollectionScreen(host, isLight, forceMount) {
     const mode = isLight ? "light" : "dark";
     if (collIdx >= collections.length) collIdx = Math.max(0, collections.length - 1);
     const activeColl = collections[collIdx];
@@ -1860,6 +1949,20 @@
     if (collView === "items") {
       if (collItemIdx >= resolvedGames.length) collItemIdx = Math.max(0, resolvedGames.length - 1);
       const cur = resolvedGames[collItemIdx];
+      if (!forceMount && mountedScreen === "collection" && mountedTheme === mode && mountedSubMode === "coll:items" && host.querySelector(".sim-split")) {
+        let focusedRow = null;
+        host.querySelectorAll(".sim-list-row").forEach((r, idx) => {
+          const foc = idx === collItemIdx;
+          r.classList.toggle("is-focused", foc);
+          if (foc) focusedRow = r;
+        });
+        const oldCard = host.querySelector(".sim-card-col");
+        if (oldCard && cur) oldCard.replaceWith(buildGameCardCol(cur));
+        playNavShake(host.querySelector(".sim-list-col"), focusedRow, consumeShakeDir());
+        return;
+      }
+      pendingShakeDir = null;
+
       const rows = resolvedGames.length
         ? resolvedGames.map((g, idx) => {
             const btn = el("button", {
@@ -1876,6 +1979,7 @@
                 const targetSys = CONSOLES.find((c) => c.id === g.sysId) || CONSOLES[0];
                 launchGame(g, targetSys);
               } else {
+                pendingShakeDir = idx > collItemIdx ? "down" : "up";
                 collItemIdx = idx;
                 renderHandheldScreen(false);
               }
@@ -1908,12 +2012,19 @@
       return;
     }
 
-    const layoutCounts = [4, 2, 1];
-    const desired = layoutCounts[collLayoutIdx % layoutCounts.length];
-    const tileCount = Math.max(1, Math.min(desired, resolvedGames.length || 1));
-    const layoutClass = tileCount >= 4 ? "layout-4" : (tileCount >= 2 ? "layout-2" : "layout-1");
-    const uniqueSystems = Array.from(new Set(resolvedGames.map((g) => g.sysShort))).join("  •  ") || "EMPTY";
-    const countLabel = String(resolvedGames.length).padStart(2, "0") + " GAMES";
+    if (!forceMount && mountedScreen === "collection" && mountedTheme === mode && mountedSubMode === "coll:root" && host.querySelector(".sim-split")) {
+      let focusedRow = null;
+      host.querySelectorAll(".sim-list-row").forEach((r, idx) => {
+        const foc = idx === collIdx;
+        r.classList.toggle("is-focused", foc);
+        if (foc) focusedRow = r;
+      });
+      const oldCard = host.querySelector(".sim-card-col");
+      if (oldCard) oldCard.replaceWith(buildCollageCardCol(activeColl, resolvedGames));
+      playNavShake(host.querySelector(".sim-list-col"), focusedRow, consumeShakeDir());
+      return;
+    }
+    pendingShakeDir = null;
 
     const rows = collections.map((c, idx) => {
       const btn = el("button", {
@@ -1930,6 +2041,7 @@
           collItemIdx = 0;
           renderHandheldScreen(true);
         } else {
+          pendingShakeDir = idx > collIdx ? "down" : "up";
           collIdx = idx;
           renderHandheldScreen(false);
         }
@@ -1937,32 +2049,12 @@
       return btn;
     });
 
-    const tiles = resolvedGames.slice(0, tileCount).map((g) => renderCoverArtCard(g, "is-tile"));
-
-    const stageEl = el("div", {
-      className: "sim-card-stage sim-collage-stage",
-      id: "sim-collage-stage",
-      title: "Click or press X to cycle collage layout",
-      style: { cursor: "pointer" }
-    }, el("div", { className: "sim-collage-grid " + layoutClass }, tiles));
-    stageEl.addEventListener("click", () => cycleCollageLayout(1));
-
     host.replaceChildren(
       el("div", { className: "sim-os" + (mountedScreen !== "collection" ? " sim-screen-enter" : "") },
         simHeaderEl("Collection", isLight),
         el("div", { className: "sim-split" },
           el("div", { className: "sim-panel-box sim-list-col is-compact-list" }, rows),
-          el("div", { className: "sim-panel-box sim-card-col" },
-            el("div", { className: "sim-card-hdr" }, el("span", { text: "COLLECTION  •  " + activeColl.name.toUpperCase() })),
-            stageEl,
-            el("div", { className: "sim-coll-meta" },
-              el("div", { style: { minWidth: "0" } },
-                el("div", { className: "sim-coll-title", text: activeColl.name }),
-                el("div", { className: "sim-coll-systems", text: uniqueSystems })
-              ),
-              el("span", { className: "sim-coll-pill", text: countLabel })
-            )
-          )
+          buildCollageCardCol(activeColl, resolvedGames)
         ),
         simFooterEl([
           { key: "A", label: "Open" },
@@ -1993,11 +2085,16 @@
   function renderPicklesScreen(host, isLight, forceMount) {
     const mode = isLight ? "light" : "dark";
     if (!forceMount && mountedScreen === "pickles" && mountedTheme === mode && host.querySelector(".sim-pickles-list")) {
+      let focusedRow = null;
       host.querySelectorAll(".sim-pickles-row").forEach((r, idx) => {
-        r.classList.toggle("is-focused", idx === picklesIdx);
+        const foc = idx === picklesIdx;
+        r.classList.toggle("is-focused", foc);
+        if (foc) focusedRow = r;
       });
+      playNavShake(host.querySelector(".sim-pickles-list"), focusedRow, consumeShakeDir());
       return;
     }
+    pendingShakeDir = null;
 
     const items = getPicklesItems();
     const rows = items.map((it, idx) => {
@@ -2013,6 +2110,7 @@
         if (idx === picklesIdx) {
           activatePicklesItem();
         } else {
+          pendingShakeDir = idx > picklesIdx ? "down" : "up";
           picklesIdx = idx;
           renderHandheldScreen(false);
         }
@@ -2082,11 +2180,16 @@
     if (wizardIdx >= cfg.opts.length) wizardIdx = cfg.opts.length - 1;
 
     if (!forceMount && mountedScreen === "wizard" && mountedTheme === mode && mountedSubMode === subKey && host.querySelector(".sim-wiz-modal")) {
+      let focusedOpt = null;
       host.querySelectorAll(".sim-wiz-opt").forEach((b, idx) => {
-        b.classList.toggle("is-focused", idx === wizardIdx);
+        const foc = idx === wizardIdx;
+        b.classList.toggle("is-focused", foc);
+        if (foc) focusedOpt = b;
       });
+      playNavShake(host.querySelector(".sim-wiz-opts"), focusedOpt, consumeShakeDir());
       return;
     }
+    pendingShakeDir = null;
 
     const mutedNav = isLight ? "#6c6076" : "#aca3ce";
     const opts = cfg.opts.map((opt, idx) => {
@@ -2314,7 +2417,7 @@
     }
 
     if (currentScreen === "collection") {
-      renderCollectionScreen(host, isLight);
+      renderCollectionScreen(host, isLight, shouldMount);
       updateDemoHint();
       return;
     }
@@ -2620,12 +2723,15 @@
 
     if (currentScreen === "main") {
       if (action === "left") {
+        pendingShakeDir = "left";
         mainIdx = (mainIdx - 1 + MAIN_MENU_ITEMS.length) % MAIN_MENU_ITEMS.length;
         renderHandheldScreen(false);
       } else if (action === "right") {
+        pendingShakeDir = "right";
         mainIdx = (mainIdx + 1) % MAIN_MENU_ITEMS.length;
         renderHandheldScreen(false);
       } else if (action === "up" || action === "down") {
+        pendingShakeDir = action;
         mainIdx = (mainIdx + 4) % MAIN_MENU_ITEMS.length;
         renderHandheldScreen(false);
       } else if (action === "a") {
@@ -2648,15 +2754,19 @@
     if (currentScreen === "list") {
       if (listView === "systems") {
         if (action === "up") {
+          pendingShakeDir = "up";
           consoleIdx = (consoleIdx - 1 + CONSOLES.length) % CONSOLES.length;
           renderHandheldScreen(false);
         } else if (action === "down") {
+          pendingShakeDir = "down";
           consoleIdx = (consoleIdx + 1) % CONSOLES.length;
           renderHandheldScreen(false);
         } else if (action === "left") {
+          pendingShakeDir = "up";
           consoleIdx = (consoleIdx - 4 + CONSOLES.length) % CONSOLES.length;
           renderHandheldScreen(false);
         } else if (action === "right") {
+          pendingShakeDir = "down";
           consoleIdx = (consoleIdx + 4) % CONSOLES.length;
           renderHandheldScreen(false);
         } else if (action === "a") {
@@ -2678,9 +2788,11 @@
         const items = isHistory ? historyIds.map(findGameById).filter(Boolean) : sys.games;
         if (!items.length) return;
         if (action === "up") {
+          pendingShakeDir = "up";
           gameIdx = (gameIdx - 1 + items.length) % items.length;
           renderHandheldScreen(false);
         } else if (action === "down") {
+          pendingShakeDir = "down";
           gameIdx = (gameIdx + 1) % items.length;
           renderHandheldScreen(false);
         } else if (action === "left" && !isHistory) {
@@ -2717,9 +2829,11 @@
     if (currentScreen === "collection") {
       if (collView === "root") {
         if (action === "up") {
+          pendingShakeDir = "up";
           collIdx = (collIdx - 1 + collections.length) % collections.length;
           renderHandheldScreen(false);
         } else if (action === "down") {
+          pendingShakeDir = "down";
           collIdx = (collIdx + 1) % collections.length;
           renderHandheldScreen(false);
         } else if (action === "left") {
@@ -2737,12 +2851,12 @@
           if (existing === -1) {
             collections.push({ id: "weekend", name: "Weekend Picks", gameIds: ["fc-alwa", "gba-cel", "md-xc", "n64-jam"] });
             collIdx = collections.length - 1;
-            renderHandheldScreen(false);
+            renderHandheldScreen(true);
             showToast(currentLang === "ru" ? "Добавлена коллекция Weekend Picks" : "Added Weekend Picks collection");
           } else {
             collections.splice(existing, 1);
             collIdx = Math.min(collIdx, collections.length - 1);
-            renderHandheldScreen(false);
+            renderHandheldScreen(true);
             showToast(currentLang === "ru" ? "Удалена коллекция Weekend Picks" : "Removed Weekend Picks");
           }
         }
@@ -2750,9 +2864,11 @@
         const activeColl = collections[collIdx];
         const items = activeColl.gameIds.map(findGameById).filter(Boolean);
         if (action === "up" && items.length) {
+          pendingShakeDir = "up";
           collItemIdx = (collItemIdx - 1 + items.length) % items.length;
           renderHandheldScreen(false);
         } else if (action === "down" && items.length) {
+          pendingShakeDir = "down";
           collItemIdx = (collItemIdx + 1) % items.length;
           renderHandheldScreen(false);
         } else if (action === "a" && items[collItemIdx]) {
@@ -2775,9 +2891,11 @@
     if (currentScreen === "pickles") {
       const items = getPicklesItems();
       if (action === "up") {
+        pendingShakeDir = "up";
         picklesIdx = (picklesIdx - 1 + items.length) % items.length;
         renderHandheldScreen(false);
       } else if (action === "down") {
+        pendingShakeDir = "down";
         picklesIdx = (picklesIdx + 1) % items.length;
         renderHandheldScreen(false);
       } else if (action === "left" || action === "right") {
@@ -2803,9 +2921,11 @@
     if (currentScreen === "wizard") {
       const cfg = getWizardConfig();
       if (action === "up") {
+        pendingShakeDir = "up";
         wizardIdx = (wizardIdx - 1 + cfg.opts.length) % cfg.opts.length;
         renderHandheldScreen(false);
       } else if (action === "down") {
+        pendingShakeDir = "down";
         wizardIdx = (wizardIdx + 1) % cfg.opts.length;
         renderHandheldScreen(false);
       } else if ((action === "left" || action === "right") && wizardStep === "custom") {
