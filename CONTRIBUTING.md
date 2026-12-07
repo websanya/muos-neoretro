@@ -1,6 +1,6 @@
 # Contributing to NeoRetro
 
-Pull requests and bug reports are welcome. Keep PRs focused on one change and validate the themes before opening one.
+Pull requests and bug reports are welcome. Keep PRs focused on one change and validate the themes before opening a PR.
 
 ## Repository layout
 

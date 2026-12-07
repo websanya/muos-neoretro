@@ -14,7 +14,7 @@ Report privately through [GitHub Security Advisories](https://github.com/websany
 
 ## Operational security notes
 
-- **Verify release archives before installing.** Tagged releases ship `SHA256SUMS.txt`, a CycloneDX SBOM, and GitHub build provenance attestations (`gh attestation verify`) for `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`, and `NeoRetro-Companion.muxzip`.
-- **Standalone themes run no daemons.** `NeoRetro-Dark.muxthm` and `NeoRetro-Light.muxthm` contain only standard muOS scheme files, graphics, fonts, media loops, and `rgbconf.sh` LED scripts.
-- **Companion runs as root on muOS.** `NeoRetro-Companion.muxzip` is optional. Pick the `Lite` profile if you want static device artwork with zero background services. Do not copy untrusted `config.env` or `nogrid_manifest.txt` files onto your SD card.
-- **No network exposure on the handheld.** Neither the themes nor Companion open listening sockets or make outbound network requests on the device. `NeoRetro - Uninstall & Restore` stops background scripts and restores every backed-up file.
+- Verify release archives before installing: tagged releases ship `SHA256SUMS.txt`, a CycloneDX SBOM, and GitHub build provenance attestations (`gh attestation verify`) for `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`, and `NeoRetro-Companion.muxzip`.
+- Standalone themes (`NeoRetro-Dark.muxthm` and `NeoRetro-Light.muxthm`) run no daemons and contain only standard muOS scheme files, graphics, fonts, media loops, and `rgbconf.sh` LED scripts.
+- `NeoRetro-Companion.muxzip` is optional and runs as root on muOS. Pick the `Lite` profile if you want static device artwork with zero background services, and do not copy untrusted `config.env` or `nogrid_manifest.txt` files onto your SD card.
+- Neither the themes nor Companion open listening sockets or make outbound network requests on the handheld. `NeoRetro - Uninstall & Restore` stops background scripts and restores every backed-up file.

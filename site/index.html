@@ -128,7 +128,7 @@
         <div class="hero-copy">
           <p class="kicker-pill" data-i18n="hero.kicker">muOS 2606.0 Andromeda+ • 5 resolutions</p>
           <h1 class="hero-title" data-i18n="hero.headline">Dark &amp; Light themes for all 5 muOS resolutions.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">Two standalone .muxthm themes built per resolution from 640×480 to 1280×720. Includes opaque in-game HUDs for Pickles and RetroArch, a horizontal Explore carousel, and an optional Companion pack.</p>
+          <p class="hero-lead" data-i18n="hero.subhead">Two standalone .muxthm themes built per resolution from 640×480 to 1280×720. Both include opaque in-game HUDs for Pickles and RetroArch, a horizontal Explore carousel, and an optional Companion pack.</p>
 
           <ul class="fact-chips" aria-label="Key technical specs">
             <li class="fact-chip" data-i18n="hero.facts.0">6 accents + stick RGB</li>
@@ -321,7 +321,7 @@ python3 tools/build-release.py</code></pre>
           <div class="accent-stack">
             <article class="accent-card accent-jade">
               <h3 data-i18n="efficiency.points.0.title">-85% video decode CPU and 5°C cooler at idle</h3>
-              <p data-i18n="efficiency.points.0.body">Native-resolution MPEG-4 ASP (-bf 0, aligned GOP, BT.601 limited range) skips LVGL software scaling. It cuts video_decode from 33.8% to 5.0% and drops total muxfrontend CPU from 59.6% to 21.6%.</p>
+              <p data-i18n="efficiency.points.0.body">Native-resolution MPEG-4 ASP (-bf 0, aligned GOP, BT.601 limited range) skips LVGL software scaling. Skipping that scaling step cuts video_decode from 33.8% to 5.0% and drops total muxfrontend CPU from 59.6% to 21.6%.</p>
             </article>
             <article class="accent-card accent-gold">
               <h3 data-i18n="efficiency.points.1.title">21s screensaver with fade-outs and dithering</h3>
@@ -501,7 +501,7 @@ python3 tools/build-release.py</code></pre>
           <div class="companion-copy">
             <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Related project</span>
             <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">muos-observer for muOS</h2>
-            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. It is also the tool I used to measure NeoRetro's -85% video decode CPU drop.</p>
+            <p class="companion-body" data-i18n="footer.ecosystemCard.body">muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro's -85% video decode CPU drop.</p>
           </div>
           <div class="companion-cta">
             <a class="btn btn-primary" data-eco-link="observerUrl" href="https://websanya.github.io/muos-observer/" target="_blank" rel="noopener noreferrer">
