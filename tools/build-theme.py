@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoRetro v1.1.0 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
+"""NeoRetro v1.1.1 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
 
 Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
 all 5 official muOS resolutions:
@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2606.0_ANDROMEDA"
-RELEASE_SEMVER = "1.1.0"
+RELEASE_SEMVER = "1.1.1"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 

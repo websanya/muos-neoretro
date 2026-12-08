@@ -34,6 +34,7 @@ jobs:
         run: |
           node --check site/app.js
           node --check site/theme-init.js
+          node --check site/ru-redirect.js
           if grep -rn "innerHTML" site/; then
             echo "ERROR: innerHTML found in site/" >&2
             exit 1

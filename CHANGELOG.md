@@ -4,6 +4,17 @@ All notable changes to NeoRetro (`NeoRetro Dark`, `NeoRetro Light`, and `NeoRetr
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-08
+
+### Changed
+- Made the upper `muxlaunch` Main Menu showcase Weblate-friendly by default across all 5 resolutions: removed baked English headings and spec tables from `image/static/muxlaunch/*.png`, moved the 8-pill active indicator to the top row, enabled live translated LVGL `CURRENT_ITEM_LABEL` (`LV_ALIGN_TOP_LEFT`) in `scheme/muxlaunch.ini`, and paired it with universal system paths and language-neutral technical chips (`--showcase-style en-specs` keeps the legacy English 2x2 spec card when building from source).
+- Rebuilt the GitHub Pages browser preview (`site/`) with a full-width RG 40XX H stage above the fold, Theater Fullscreen (`F` / `Esc`) with `RG 40XX H` vs `Screen 4:3` switching, mobile touch controls, click-to-zoom screenshot lightbox, live `muxlaunch.mp4` playback, and muOS Andromeda's directional `4px` (`230ms`) selection shake animation matching `MustardOS/frontend/common/ui/nav.c`.
+- Updated the `1280x640` EN and RU social preview cards (`social-preview-1280x640*.png`, `site/og-image*.png`) with live RG 40XX H carousel and compact-bar captures, and added `site/ru/` with Russian Open Graph metadata and redirect to `/?lang=ru`.
+
+### Fixed
+- Hardened Companion shell scripts, Python build/runtime helpers, landing page CSP (zero `innerHTML`, zero inline scripts), and GitHub Actions workflows (pinned action SHAs, least-privilege permissions, SBOM + build provenance attestation).
+- Split `.github/workflows/pages.yml` into separate `build` and `deploy` jobs to prevent GitHub Pages artifact-indexing race failures on push.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
