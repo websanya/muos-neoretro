@@ -1425,25 +1425,26 @@ _BAYER_4X4 = (
 
 
 def _render_xmb_wallpaper(w: int, h: int, sc: float, mode: str, pal: dict) -> Image.Image:
-    """Generate a velvety, zero-banding RetroArch XMB backdrop in NeoRetro Dark or Light.
+    """Generate a full-bleed, velvety, zero-banding RetroArch XMB silk-wave backdrop.
 
-    Renders a smooth studio gradient with a subtle XMB silk-wave sheen and ambient glow
-    using analytical float falloff + 4x4 Bayer dithering (24-bit RGB PNG, no posterization),
-    topped with the signature NeoRetro micro dot-grid and 2px accent hairline.
+    Deliberately avoids top/bottom bezel stripes and Pickles boxes so XMB reads as pure
+    Sony-style handheld XMB in NeoRetro Dark (midnight plum) and Light (warm archival paper).
     """
     import math
 
+    del sc  # full-bleed resolution-independent analytical wave
     is_light = (mode == "light")
-    bg_top = _hex_rgb(pal["bg"])
-    bg_bot = _hex_rgb(pal["bg2"]) if is_light else (
-        max(0, bg_top[0] - 6),
-        max(0, bg_top[1] - 5),
-        max(0, bg_top[2] - 10),
-    )
+    bg_raw = _hex_rgb(pal["bg"])
+    if is_light:
+        bg_top = tuple(int(bg_raw[i] * 0.65 + (255, 253, 247)[i] * 0.35) for i in range(3))
+        bg_bot = _hex_rgb(pal["selection"])
+    else:
+        bg_top = bg_raw
+        bg_bot = _hex_rgb(pal["sidebar"])
     acc = _hex_rgb(pal["accent"])
-    hi_col = (255, 253, 247) if is_light else acc
+    hi_col = (255, 253, 247)
 
-    # Compute smooth float field at half resolution then bicubic-upscale for speed + silky smoothness
+    # Smooth float field at half resolution + bicubic upscale + 4x4 Bayer dithering -> zero banding
     sw, sh = max(160, w // 2), max(120, h // 2)
     buf = bytearray(sw * sh * 3)
     pos = 0
@@ -1456,36 +1457,50 @@ def _render_xmb_wallpaper(w: int, h: int, sc: float, mode: str, pal: dict) -> Im
         for sx in range(sw):
             nx = sx / max(1, sw - 1)
             # Soft ambient studio lift behind XMB active column
-            dx = (nx - 0.28) / 0.58
-            dy = (ny - 0.46) / 0.54
+            dx = (nx - 0.28) / 0.56
+            dy = (ny - 0.46) / 0.52
             glow = math.exp(-(dx * dx + dy * dy))
 
-            # Subtle iconic XMB flowing horizontal silk ribbon sheen (two gentle crossing sines)
-            wave1 = 0.52 + 0.08 * math.sin(nx * 4.4 + 0.4)
-            wave2 = 0.56 + 0.06 * math.sin(nx * 3.1 + 2.3)
-            dw1 = (ny - wave1) / 0.13
-            dw2 = (ny - wave2) / 0.18
-            ribbon = math.exp(-dw1 * dw1) * 0.65 + math.exp(-dw2 * dw2) * 0.40
+            # Iconic XMB dual crossing horizontal silk ribbons
+            wave1 = 0.50 + 0.085 * math.sin(nx * 4.2 + 0.35)
+            wave2 = 0.57 + 0.065 * math.sin(nx * 3.0 + 2.25)
+            dw1 = (ny - wave1) / 0.12
+            dw2 = (ny - wave2) / 0.17
+            rib1 = math.exp(-dw1 * dw1)
+            rib2 = math.exp(-dw2 * dw2)
+            ribbon = rib1 * 0.68 + rib2 * 0.42
+            crest = math.exp(-((ny - (wave1 - 0.025)) / 0.045) ** 2)
 
             if is_light:
-                # Warm sunlit paper highlight + whisper-soft accent silk ribbon
-                g_mix = 0.34 * glow
-                a_mix = 0.065 * ribbon
+                # Warm sunlit paper highlight + clearly visible silk ribbon & cream sheen crest
+                g_mix = 0.28 * glow
+                a_mix = 0.145 * ribbon
+                c_mix = 0.26 * crest
                 r = base_r * (1.0 - g_mix) + hi_col[0] * g_mix
                 g = base_g * (1.0 - g_mix) + hi_col[1] * g_mix
                 b = base_b * (1.0 - g_mix) + hi_col[2] * g_mix
                 r = r * (1.0 - a_mix) + acc[0] * a_mix
                 g = g * (1.0 - a_mix) + acc[1] * a_mix
                 b = b * (1.0 - a_mix) + acc[2] * a_mix
+                r = r * (1.0 - c_mix) + hi_col[0] * c_mix
+                g = g * (1.0 - c_mix) + hi_col[1] * c_mix
+                b = b * (1.0 - c_mix) + hi_col[2] * c_mix
+                vx = (nx - 0.5) * 1.4
+                vy = (ny - 0.5) * 1.4
+                vig = max(0.935, 1.0 - 0.065 * (vx * vx + vy * vy))
+                r *= vig
+                g *= vig
+                b *= vig
             else:
-                # Deep midnight plum with refined accent glow + calm XMB silk wave
-                a_mix = 0.11 * glow + 0.085 * ribbon
+                # Deep midnight plum with refined accent glow + calm flowing XMB silk wave
+                a_mix = 0.115 * glow + 0.105 * ribbon
+                c_mix = 0.045 * crest
                 r = base_r * (1.0 - a_mix) + acc[0] * a_mix
                 g = base_g * (1.0 - a_mix) + acc[1] * a_mix
                 b = base_b * (1.0 - a_mix) + acc[2] * a_mix
-
-            # Subtle edge vignette on dark for focus
-            if not is_light:
+                r = r * (1.0 - c_mix) + hi_col[0] * c_mix
+                g = g * (1.0 - c_mix) + hi_col[1] * c_mix
+                b = b * (1.0 - c_mix) + hi_col[2] * c_mix
                 vx = (nx - 0.5) * 1.4
                 vy = (ny - 0.5) * 1.4
                 vig = max(0.82, 1.0 - 0.16 * (vx * vx + vy * vy))
@@ -1493,29 +1508,14 @@ def _render_xmb_wallpaper(w: int, h: int, sc: float, mode: str, pal: dict) -> Im
                 g *= vig
                 b *= vig
 
-            # Stationary 4x4 Bayer ordered dither (+-0.45 LSB) to kill dark-mode 8-bit banding
+            # Stationary 4x4 Bayer ordered dither (+-0.45 LSB) eliminates 8-bit banding cleanly
             dith = (by_row[sx & 3] / 16.0 - 0.46875) * 0.9
             buf[pos] = max(0, min(255, int(r + 0.5 + dith)))
             buf[pos + 1] = max(0, min(255, int(g + 0.5 + dith)))
             buf[pos + 2] = max(0, min(255, int(b + 0.5 + dith)))
             pos += 3
 
-    base_im = Image.frombytes("RGB", (sw, sh), bytes(buf)).resize((w, h), Image.Resampling.BICUBIC).convert("RGBA")
-
-    # Signature subtle NeoRetro micro dot-grid + 2px top accent hairline at native resolution
-    ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    od = ImageDraw.Draw(ov)
-    step = max(14, round(16 * sc))
-    dot_col = (92, 76, 56, 15) if is_light else (255, 255, 255, 11)
-    for dy in range(step // 2, h, step):
-        for dx in range(step // 2, w, step):
-            od.point((dx, dy), fill=dot_col)
-    bw = max(2, round(2 * sc))
-    od.rectangle([0, 0, w - 1, bw - 1], fill=(*acc, 235 if is_light else 220))
-    bdr = _hex_rgb(pal["border_dark"])
-    od.rectangle([0, h - 1, w - 1, h - 1], fill=(*bdr, 120))
-
-    return Image.alpha_composite(base_im, ov).convert("RGB")
+    return Image.frombytes("RGB", (sw, sh), bytes(buf)).resize((w, h), Image.Resampling.BICUBIC)
 
 
 def write_retroarch_assets(stage_comp: Path) -> None:

@@ -26,19 +26,28 @@ menu_shader_pipeline = "2"
 menu_use_preferred_system_color_theme = "false"
 menu_wallpaper = ""
 menu_wallpaper_opacity = "0.300000"
+menu_xmb_vertical_fade_factor = "100"
 ozone_font = ""
+ozone_font_scale = "0"
+ozone_font_scale_factor_footer = "1.000000"
+ozone_font_scale_factor_sublabel = "1.000000"
+ozone_font_scale_factor_time = "1.000000"
 ozone_menu_color_theme = "1"
 rgui_background_filler_thickness_enable = "false"
 rgui_border_filler_enable = "false"
 rgui_border_filler_thickness_enable = "false"
+rgui_extended_ascii = "false"
+rgui_internal_upscale_level = "0"
 rgui_menu_color_theme = "3"
 rgui_menu_theme_preset = ""
+rgui_particle_effect = "0"
 savestate_auto_save = "true"
 video_font_path = ""
 video_message_color = "ffff00"
 video_vsync = "true"
 xmb_alpha_factor = "90"
 xmb_font = ""
+xmb_layout = "0"
 xmb_menu_color_theme = "4"
 xmb_shadows_enable = "false"
 xmb_theme = "0"
@@ -95,8 +104,10 @@ class TestRetroArchThemeSync(unittest.TestCase):
                 # RGUI hover text must hit AA+ (>= 5.5:1)
                 self.assertGreaterEqual(_contrast(pal["rgui_hover"], pal["bg"]), 5.5)
                 self.assertGreaterEqual(_contrast(pal["rgui_hover"], pal["bg2"]), 5.0)
-                # Accent title must hit AA (>= 4.5:1)
+                # Accent title & RGUI distinct header must hit AA (>= 4.5:1) and differ from hover
                 self.assertGreaterEqual(_contrast(pal["accent"], pal["bg"]), 4.5)
+                self.assertGreaterEqual(_contrast(pal["rgui_title"], pal["bg"]), 4.5)
+                self.assertNotEqual(pal["rgui_title"], pal["rgui_hover"])
 
     def test_apply_legacy_ozone_xmb_rgui_dark_and_light(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -115,14 +126,21 @@ class TestRetroArchThemeSync(unittest.TestCase):
             vals = ra.read_cfg_values(cfg)
             self.assertEqual(vals["menu_driver"], "ozone")
             self.assertEqual(vals["ozone_menu_color_theme"], "7")
-            self.assertEqual(vals["xmb_theme"], "0")
+            self.assertEqual(vals["ozone_font_scale"], "2")
+            self.assertEqual(vals["ozone_font_scale_factor_footer"], "1.120000")
+            self.assertEqual(vals["xmb_theme"], "9")
+            self.assertEqual(vals["xmb_layout"], "2")
             self.assertEqual(vals["xmb_menu_color_theme"], "10")
+            self.assertEqual(vals["menu_xmb_vertical_fade_factor"], "45")
             self.assertEqual(vals["menu_shader_pipeline"], "0")
             self.assertEqual(vals["menu_wallpaper_opacity"], "1.000000")
             self.assertEqual((vals["menu_font_color_red"], vals["menu_font_color_green"], vals["menu_font_color_blue"]), ("246", "241", "230"))
             self.assertEqual(vals["rgui_menu_color_theme"], "0")
             self.assertTrue(vals["rgui_menu_theme_preset"].endswith("neoretro_dark_rose.cfg"))
             self.assertEqual(vals["rgui_border_filler_enable"], "true")
+            self.assertEqual(vals["rgui_border_filler_thickness_enable"], "false")
+            self.assertEqual(vals["rgui_extended_ascii"], "true")
+            self.assertEqual(vals["rgui_internal_upscale_level"], "0")
             self.assertEqual(vals["menu_rgui_shadows"], "true")
             self.assertTrue(vals["ozone_font"].endswith("IBMPlexSans-SemiBold.ttf"))
             self.assertTrue(vals["xmb_font"].endswith("IBMPlexSans-SemiBold.ttf"))
@@ -143,9 +161,10 @@ class TestRetroArchThemeSync(unittest.TestCase):
             self.assertEqual(res_light["ozone_theme"], "9")
             vals2 = ra.read_cfg_values(cfg)
             self.assertEqual(vals2["menu_driver"], "xmb")
-            self.assertEqual(vals2["xmb_theme"], "8")
+            self.assertEqual(vals2["xmb_theme"], "10")
+            self.assertEqual(vals2["xmb_layout"], "0")
             self.assertEqual(vals2["xmb_shadows_enable"], "false")
-            self.assertEqual(vals2["menu_rgui_shadows"], "false")
+            self.assertEqual(vals2["menu_rgui_shadows"], "true")
             self.assertIn("/1280x720/neoretro_light_terracotta.png", vals2["menu_wallpaper"])
             self.assertEqual((vals2["menu_font_color_red"], vals2["menu_font_color_green"], vals2["menu_font_color_blue"]), ("36", "29", "46"))
 
@@ -219,7 +238,7 @@ class TestRetroArchThemeSync(unittest.TestCase):
             )
             self.assertEqual(res["mode"], "light")
             self.assertEqual(res["accent"], "cool")
-            self.assertEqual(res["ozone_theme"], "0")
+            self.assertEqual(res["ozone_theme"], "9")
             vals = ra.read_cfg_values(cfg)
             self.assertTrue(vals["rgui_menu_theme_preset"].endswith("neoretro_light_jade.cfg"))
 

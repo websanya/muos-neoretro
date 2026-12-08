@@ -57,13 +57,19 @@ MANAGED_KEYS: tuple[str, ...] = (
     # Ozone
     "ozone_menu_color_theme",
     "ozone_font",
+    "ozone_font_scale",
+    "ozone_font_scale_factor_footer",
+    "ozone_font_scale_factor_sublabel",
+    "ozone_font_scale_factor_time",
     "menu_use_preferred_system_color_theme",
     # XMB
     "xmb_theme",
+    "xmb_layout",
     "xmb_menu_color_theme",
     "xmb_font",
     "xmb_shadows_enable",
     "xmb_alpha_factor",
+    "menu_xmb_vertical_fade_factor",
     "menu_shader_pipeline",
     "menu_wallpaper",
     "menu_wallpaper_opacity",
@@ -78,12 +84,17 @@ MANAGED_KEYS: tuple[str, ...] = (
     "rgui_border_filler_enable",
     "rgui_border_filler_thickness_enable",
     "rgui_background_filler_thickness_enable",
+    "rgui_extended_ascii",
+    "rgui_internal_upscale_level",
+    "rgui_particle_effect",
     # Shared in-game OSD
     "video_font_path",
     "video_message_color",
 )
 
 # Canonical 6 NeoRetro palettes synced 1:1 with tools/build-theme.py
+# RGUI separates header (`rgui_title` = complementary accent2) from active focus (`rgui_hover` = primary accent)
+# so the eye snaps immediately to the selected item on a 4.0" screen.
 RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
     ("dark", "primary"): {
         "slug": "neoretro_dark_rose",
@@ -94,20 +105,22 @@ RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
         "selection": "362E5C",
         "entries_border": "3A3160",
         "msg_bg": "201B36",
-        "border_dark": "2B2445",
-        "border_light": "41386B",
+        "border_dark": "221C38",
+        "border_light": "30284E",
         "ink": "F6F1E6",
         "muted": "ACA3CE",
         "accent": "E27996",
-        "rgui_hover": "FF82A4",
+        "rgui_title": "56D4CA",   # Calm cyan accent2 header -> zero collision with rose cursor
+        "rgui_hover": "FF82A4",   # High-contrast primary rose selection
         "shadow": "0A0814",
-        "particle": "41386B",
+        "particle": "30284E",
         "osd_color": "e27996",
         "font_rgb": (246, 241, 230),
-        "xmb_theme": "0",       # Monochrome (light icons on dark plum)
+        "xmb_theme": "9",         # Automatic (crisp light technical line-art, no solid white stickers)
+        "xmb_alpha": "90",
         "xmb_shadows": "true",
         "rgui_shadows": "true",
-        "ozone_int": "7",       # Dracula (#282A36 bg + #FF79C6 rose + #F8F8F2 ink)
+        "ozone_int": "7",         # Dracula (#282A36 bg + #FF79C6 rose + #F8F8F2 ink)
         "ozone_str": "dracula",
     },
     ("dark", "cool"): {
@@ -119,20 +132,22 @@ RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
         "selection": "26444E",
         "entries_border": "2F4C5A",
         "msg_bg": "1B2536",
-        "border_dark": "263B47",
-        "border_light": "3C6675",
+        "border_dark": "1D2E38",
+        "border_light": "2B4350",
         "ink": "F6F1E6",
         "muted": "ACA3CE",
         "accent": "56D4CA",
-        "rgui_hover": "6DE8DE",
+        "rgui_title": "E27996",   # Rose accent2 header
+        "rgui_hover": "6DE8DE",   # High-contrast cyan selection
         "shadow": "0A0814",
-        "particle": "3C6675",
+        "particle": "2B4350",
         "osd_color": "56d4ca",
         "font_rgb": (246, 241, 230),
-        "xmb_theme": "0",
+        "xmb_theme": "9",
+        "xmb_alpha": "90",
         "xmb_shadows": "true",
         "rgui_shadows": "true",
-        "ozone_int": "2",       # Nord (#2E3440 slate + cool cyan border)
+        "ozone_int": "2",         # Nord (#2E3440 slate + cool cyan border)
         "ozone_str": "nord",
     },
     ("dark", "warm"): {
@@ -144,20 +159,22 @@ RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
         "selection": "463925",
         "entries_border": "4C4030",
         "msg_bg": "262030",
-        "border_dark": "3C3126",
-        "border_light": "5D4C37",
+        "border_dark": "2D251E",
+        "border_light": "3F3328",
         "ink": "F6F1E6",
         "muted": "ACA3CE",
         "accent": "DFC07A",
-        "rgui_hover": "F2D28B",
+        "rgui_title": "56D4CA",   # Cyan accent2 header
+        "rgui_hover": "F2D28B",   # High-contrast amber selection
         "shadow": "0A0814",
-        "particle": "5D4C37",
+        "particle": "3F3328",
         "osd_color": "dfc07a",
         "font_rgb": (246, 241, 230),
-        "xmb_theme": "0",
+        "xmb_theme": "9",
+        "xmb_alpha": "90",
         "xmb_shadows": "true",
         "rgui_shadows": "true",
-        "ozone_int": "3",       # Gruvbox Dark (#282828 warm dark + #EBDBB2 ink + amber)
+        "ozone_int": "3",         # Gruvbox Dark (#282828 warm dark + #EBDBB2 ink + amber)
         "ozone_str": "gruvbox_dark",
     },
     ("light", "primary"): {
@@ -169,20 +186,22 @@ RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
         "selection": "E5DAC6",
         "entries_border": "D5C8B3",
         "msg_bg": "FFFDF7",
-        "border_dark": "B3A38B",
-        "border_light": "C9BA9F",
+        "border_dark": "C7B9A2",
+        "border_light": "D8CCB8",
         "ink": "241D2E",
         "muted": "6C6076",
         "accent": "A84B42",
-        "rgui_hover": "962F28",
-        "shadow": "D8CCB8",
-        "particle": "C9BA9F",
-        "osd_color": "f6f1e6",  # Crisp warm cream stays readable over dark gameplay frames
+        "rgui_title": "26756A",   # Mineral teal accent2 header (~5.0:1 on #F4EDE0)
+        "rgui_hover": "9E3229",   # Punchy deep terracotta selection (~6.7:1)
+        "shadow": "E4D9C6",       # Ultra-soft warm paper letterpress shadow
+        "particle": "D8CCB8",
+        "osd_color": "f6f1e6",    # Crisp warm cream stays readable over dark gameplay frames
         "font_rgb": (36, 29, 46),
-        "xmb_theme": "8",       # Monochrome Inverted (dark icons on warm paper)
+        "xmb_theme": "10",        # Automatic Inverted (crisp dark line-art, no solid black blobs)
+        "xmb_alpha": "88",
         "xmb_shadows": "false",
-        "rgui_shadows": "false",
-        "ozone_int": "9",       # Solarized Light (#FDF6E3 paper + #EEE8D5 + #DC322F terracotta)
+        "rgui_shadows": "true",   # Subtle warm sand letterpress depth on archival paper
+        "ozone_int": "9",         # Solarized Light (warm cream paper #FDF6E3 + terracotta)
         "ozone_str": "solarized_light",
     },
     ("light", "cool"): {
@@ -194,21 +213,23 @@ RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
         "selection": "D6E5DE",
         "entries_border": "C5D4CC",
         "msg_bg": "FFFDF7",
-        "border_dark": "9FB4AA",
-        "border_light": "B8C9C0",
+        "border_dark": "B6C7BF",
+        "border_light": "CAD8D1",
         "ink": "1D2B27",
         "muted": "5A6B66",
         "accent": "26756A",
-        "rgui_hover": "18574F",
-        "shadow": "D0DBD5",
-        "particle": "B8C9C0",
+        "rgui_title": "A84B42",   # Terracotta accent2 header
+        "rgui_hover": "18574F",   # Deep jade selection
+        "shadow": "DCE5E0",
+        "particle": "CAD8D1",
         "osd_color": "56d4ca",
         "font_rgb": (29, 43, 39),
-        "xmb_theme": "8",
+        "xmb_theme": "10",
+        "xmb_alpha": "88",
         "xmb_shadows": "false",
-        "rgui_shadows": "false",
-        "ozone_int": "0",       # Basic Light (clean bright surface + #10BEC5 teal cursor)
-        "ozone_str": "light",
+        "rgui_shadows": "true",
+        "ozone_int": "9",         # Solarized Light keeps warm archival paper instead of harsh #FFF
+        "ozone_str": "solarized_light",
     },
     ("light", "warm"): {
         "slug": "neoretro_light_cobalt",
@@ -219,21 +240,23 @@ RA_PALETTES: dict[tuple[str, str], dict[str, Any]] = {
         "selection": "D9E2EC",
         "entries_border": "C4CFDC",
         "msg_bg": "FFFDF7",
-        "border_dark": "9FAAB8",
-        "border_light": "B8C2CE",
+        "border_dark": "B6C2D0",
+        "border_light": "CAD3DE",
         "ink": "1E2734",
         "muted": "5A6576",
         "accent": "3C628F",
-        "rgui_hover": "264973",
-        "shadow": "CFD6DF",
-        "particle": "B8C2CE",
+        "rgui_title": "26756A",   # Jade accent2 header
+        "rgui_hover": "264973",   # Deep cobalt selection
+        "shadow": "DCE2EA",
+        "particle": "CAD3DE",
         "osd_color": "8eb8ff",
         "font_rgb": (30, 39, 52),
-        "xmb_theme": "8",
+        "xmb_theme": "10",
+        "xmb_alpha": "88",
         "xmb_shadows": "false",
-        "rgui_shadows": "false",
-        "ozone_int": "0",       # Basic Light (clean bright surface + #374CFF cobalt accent)
-        "ozone_str": "light",
+        "rgui_shadows": "true",
+        "ozone_int": "9",         # Solarized Light keeps warm archival paper instead of harsh #FFF
+        "ozone_str": "solarized_light",
     },
 }
 
@@ -447,7 +470,7 @@ def render_rgui_preset_text(pal: dict[str, Any]) -> str:
         f"# {pal['label']} — RetroArch RGUI Custom Theme Preset\n"
         f'rgui_entry_normal_color = "0xFF{pal["ink"]}"\n'
         f'rgui_entry_hover_color = "0xFF{pal["rgui_hover"]}"\n'
-        f'rgui_title_color = "0xFF{pal["accent"]}"\n'
+        f'rgui_title_color = "0xFF{pal["rgui_title"]}"\n'
         f'rgui_bg_dark_color = "0xFF{pal["bg"]}"\n'
         f'rgui_bg_light_color = "0xFF{pal["bg2"]}"\n'
         f'rgui_border_dark_color = "0xFF{pal["border_dark"]}"\n'
@@ -576,15 +599,22 @@ def apply_theme(
         ozone_tier = "builtin_int" if use_legacy_int else "builtin_str"
 
     r_col, g_col, b_col = pal["font_rgb"]
+    is_compact_handheld = res in ("640x480", "720x480", "720x720")
     updates: dict[str, str | None] = {
-        # Ozone
+        # Ozone (lift tiny footer/sublabel/clock sizes on 4.0" screens while preserving main list scale)
         "ozone_menu_color_theme": ozone_theme_val,
+        "ozone_font_scale": "2",
+        "ozone_font_scale_factor_footer": "1.120000" if is_compact_handheld else "1.050000",
+        "ozone_font_scale_factor_sublabel": "1.120000" if is_compact_handheld else "1.050000",
+        "ozone_font_scale_factor_time": "1.080000" if is_compact_handheld else "1.000000",
         "menu_use_preferred_system_color_theme": "false",
-        # XMB
+        # XMB (PSP handheld layout gives 1.5x crisp handheld proportions without touching Ozone scale)
         "xmb_theme": pal["xmb_theme"],
+        "xmb_layout": "2" if is_compact_handheld else "0",
         "xmb_menu_color_theme": "10" if xmb_wall_str else ("9" if resolved_mode == "light" else "1"),
         "xmb_shadows_enable": pal["xmb_shadows"],
-        "xmb_alpha_factor": "100",
+        "xmb_alpha_factor": pal["xmb_alpha"],
+        "menu_xmb_vertical_fade_factor": "45",
         "menu_shader_pipeline": "0" if xmb_wall_str else "2",
         "menu_wallpaper": xmb_wall_str,
         "menu_wallpaper_opacity": "1.000000" if xmb_wall_str else "0.300000",
@@ -592,13 +622,16 @@ def apply_theme(
         "menu_font_color_red": str(r_col),
         "menu_font_color_green": str(g_col),
         "menu_font_color_blue": str(b_col),
-        # RGUI
+        # RGUI (1-tile calm architectural frame + safe 1x internal resolution on compact screens)
         "rgui_menu_color_theme": "0",
         "rgui_menu_theme_preset": str(rgui_preset),
         "menu_rgui_shadows": pal["rgui_shadows"],
         "rgui_border_filler_enable": "true",
-        "rgui_border_filler_thickness_enable": "true",
+        "rgui_border_filler_thickness_enable": "false",
         "rgui_background_filler_thickness_enable": "false",
+        "rgui_extended_ascii": "true",
+        "rgui_internal_upscale_level": "0" if is_compact_handheld else "1",
+        "rgui_particle_effect": "0",
         # Shared OSD
         "video_message_color": pal["osd_color"],
     }
