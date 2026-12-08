@@ -193,6 +193,10 @@ video {
   max-width: 100%;
 }
 
+img {
+  height: auto;
+}
+
 a {
   color: var(--accent-2);
   text-decoration: none;
@@ -3393,6 +3397,7 @@ body.lightbox-lock {
 
 .multi-res-card img {
   width: 100%;
+  height: auto;
   border-radius: 6px;
 }
 
