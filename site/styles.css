@@ -1386,20 +1386,20 @@ body.lightbox-lock {
 }
 
 /* Exact measured percentages from rg40xxh-chassis.webp (1200x612) */
-.hit-dpad-u { left: 10.8%; top: 17.5%; width: 5.0%; height: 10.0%; }
-.hit-dpad-d { left: 10.8%; top: 34.5%; width: 5.0%; height: 10.0%; }
-.hit-dpad-l { left: 6.5%; top: 26.5%; width: 5.3%; height: 9.3%; }
-.hit-dpad-r { left: 14.8%; top: 26.5%; width: 5.4%; height: 9.3%; }
+.hit-dpad-u { left: 11.58%; top: 19.28%; width: 3.67%; height: 8.99%; border-radius: 6px 6px 2px 2px; }
+.hit-dpad-d { left: 11.58%; top: 35.46%; width: 3.67%; height: 8.82%; border-radius: 2px 2px 6px 6px; }
+.hit-dpad-l { left: 7.17%; top: 28.27%; width: 4.42%; height: 7.19%; border-radius: 6px 2px 2px 6px; }
+.hit-dpad-r { left: 15.25%; top: 28.27%; width: 4.50%; height: 7.19%; border-radius: 2px 6px 6px 2px; }
 
-.hit-menu { left: 14.9%; top: 77.8%; width: 5.2%; aspect-ratio: 1 / 1; }
+.hit-menu { left: 15.58%; top: 79.90%; width: 4.00%; aspect-ratio: 1 / 1; }
 
-.hit-x { left: 84.05%; top: 17.3%; width: 5.6%; aspect-ratio: 1 / 1; }
-.hit-y { left: 79.1%; top: 25.8%; width: 5.6%; aspect-ratio: 1 / 1; }
-.hit-a { left: 89.0%; top: 26.3%; width: 5.6%; aspect-ratio: 1 / 1; }
-.hit-b { left: 83.95%; top: 35.7%; width: 5.6%; aspect-ratio: 1 / 1; }
+.hit-x { left: 84.17%; top: 16.99%; width: 5.33%; aspect-ratio: 1 / 1; }
+.hit-y { left: 79.25%; top: 26.47%; width: 5.33%; aspect-ratio: 1 / 1; }
+.hit-a { left: 89.08%; top: 26.47%; width: 5.33%; aspect-ratio: 1 / 1; }
+.hit-b { left: 84.17%; top: 35.95%; width: 5.33%; aspect-ratio: 1 / 1; }
 
-.hit-se { left: 80.2%; top: 79.0%; width: 6.0%; height: 7.2%; }
-.hit-st { left: 86.2%; top: 79.0%; width: 6.0%; height: 7.2%; }
+.hit-se { left: 80.83%; top: 81.21%; width: 4.58%; height: 5.23%; }
+.hit-st { left: 86.92%; top: 81.21%; width: 4.58%; height: 5.23%; }
 
 /* On-Screen Compact Gamepad Dock (Screen 4:3 mode & default Mobile view) */
 .hh-pad-dock {
