@@ -222,12 +222,17 @@ PALETTES["Light_Cobalt"] = {
 }
 
 # 100% Generic, device-agnostic Main Menu Showcase metadata (personalized on-device by Companion!)
+# Default showcase style (`weblate`) renders ZERO baked English prose in Zone B:
+# LVGL draws the live Weblate-translated title via CURRENT_ITEM_LABEL, paired with
+# universal technical paths and language-neutral telemetry chips below.
 LAUNCH_ITEMS = [
     {
         "id": "explore",
         "code": "01 // CONTENT  •  EXPLORE",
         "title": "Explore Content",
         "path": "ROM Library  •  All Assigned Systems",
+        "weblate_path": "MUOS/info/catalogue",
+        "weblate_tags": ["{res}", "Pickles • RA", "SD1 / SD2"],
         "specs": [
             ("STORAGE", "Unified ROM Library"),
             ("CATALOGUE", "MUOS/info/catalogue"),
@@ -243,6 +248,8 @@ LAUNCH_ITEMS = [
         "code": "02 // MUXCOLLECT",
         "title": "Collection",
         "path": "MUOS/info/collection  •  Curated Sets",
+        "weblate_path": "MUOS/info/collection",
+        "weblate_tags": ["2×2 • 2×1 • 1×1", "inotify", "PNG"],
         "specs": [
             ("ADD TITLE", "[Y] in Explore / History"),
             ("STORAGE", "Plaintext Set Lists"),
@@ -258,6 +265,8 @@ LAUNCH_ITEMS = [
         "code": "03 // MUXHISTORY",
         "title": "History",
         "path": "Recent Play Sessions  •  Quick Resume",
+        "weblate_path": "MUOS/info/history",
+        "weblate_tags": ["Pickles • RA", "0..9 HUD", "{res}"],
         "specs": [
             ("ORDERING", "Most Recently Played"),
             ("RESUME", "Auto Save / Load State"),
@@ -273,6 +282,8 @@ LAUNCH_ITEMS = [
         "code": "04 // MUXAPP",
         "title": "Applications",
         "path": "Utilities  •  Task Toolkit  •  Tools",
+        "weblate_path": "MUOS/application",
+        "weblate_tags": ["PortMaster", "POSIX sh", "Python 3.11"],
         "specs": [
             ("PACKAGES", "Archive Manager (.muxzip)"),
             ("SCRIPTS", "Task Toolkit & Companions"),
@@ -288,6 +299,8 @@ LAUNCH_ITEMS = [
         "code": "05 // MUXINFO",
         "title": "Information",
         "path": "System Telemetry  •  muOS Andromeda",
+        "weblate_path": "/opt/muos/device",
+        "weblate_tags": ["muOS 2606.0", "Wi-Fi • BT", "{res}"],
         "specs": [
             ("FIRMWARE", "muOS 2606.0 Andromeda"),
             ("THEME", f"NeoRetro v{RELEASE_SEMVER}"),
@@ -303,6 +316,8 @@ LAUNCH_ITEMS = [
         "code": "06 // MUXCONFIG",
         "title": "Configuration",
         "path": "Display  •  Connectivity  •  Power",
+        "weblate_path": "/opt/muos/config",
+        "weblate_tags": ["6× RGB", "{bar}", "2606.0"],
         "specs": [
             ("THEME", "Dark & Light + 6 Accents"),
             ("STORAGE", "SD Migration & Backup"),
@@ -318,6 +333,8 @@ LAUNCH_ITEMS = [
         "code": "07 // SYSTEM  •  REBOOT",
         "title": "Reboot System",
         "path": "Warm Restart  •  Sync Storage & Reload",
+        "weblate_path": "/sbin/reboot",
+        "weblate_tags": ["FS SYNC", "muOS 2606.0", "{res}"],
         "specs": [
             ("FILESYSTEM", "Sync & Clean Remount"),
             ("STATE", "Flush Frontend Cache"),
@@ -333,6 +350,8 @@ LAUNCH_ITEMS = [
         "code": "08 // SYSTEM  •  POWER",
         "title": "Shutdown",
         "path": "Safe Power Off  •  Flush Saves & Halt",
+        "weblate_path": "/sbin/poweroff",
+        "weblate_tags": ["FS SYNC", "S5", "muOS 2606.0"],
         "specs": [
             ("SAVES", "Commit SRAM & States"),
             ("STORAGE", "Clean Unmount Storage"),
@@ -646,20 +665,76 @@ def draw_motif(
         d.line([(cx, cy - r - 6), (cx, cy)], fill=col, width=3)
 
 
+def showcase_banner_metrics(spec: ResolutionSpec) -> dict[str, int | float]:
+    """Shared geometry for Zone B of the upper muxlaunch vitrine and LVGL CURRENT_ITEM_LABEL."""
+    bx0, by0 = spec.stage_x0, spec.stage_y0
+    bw, bh = spec.stage_w - 1, spec.banner_h - 1
+    sc = spec.scale_min
+    inset = max(10, round(12 * sc))
+    bay_s = bh - 2 * inset + 1
+    bay_x0 = bx0 + inset
+    bay_y0 = by0 + inset
+    rx0 = bay_x0 + bay_s + inset
+    ry0 = bay_y0
+    rx1 = bx0 + bw - inset
+    ry1 = bay_y0 + bay_s - 1
+    rw = rx1 - rx0
+    rh = ry1 - ry0
+    tx0 = rx0 + max(12, round(15 * sc))
+    tx1 = rx1 - max(12, round(14 * sc))
+    ts = min(rw / 434.0, rh / 153.0)
+    y_title = ry0 + round(rh * 0.225)
+    title_h = max(24, round(spec.font_grid * 1.65))
+    return {
+        "bx0": bx0,
+        "by0": by0,
+        "bw": bw,
+        "bh": bh,
+        "inset": inset,
+        "bay_s": bay_s,
+        "bay_x0": bay_x0,
+        "bay_y0": bay_y0,
+        "rx0": rx0,
+        "ry0": ry0,
+        "rx1": rx1,
+        "ry1": ry1,
+        "rw": rw,
+        "rh": rh,
+        "tx0": tx0,
+        "tx1": tx1,
+        "ts": ts,
+        "y_eye": ry0 + round(rh * 0.08),
+        "y_title": y_title,
+        "title_w": max(120, tx1 - tx0),
+        "title_h": title_h,
+        "y_rule": ry0 + round(rh * 0.475),
+        "y_path": ry0 + round(rh * 0.555),
+        "y_chips": ry0 + round(rh * 0.72),
+    }
+
+
 def render_showcase_banner(
     pal_name: str,
     item_idx: int,
     spec: ResolutionSpec,
     icons_cache: dict[str, Image.Image],
     transparent_bg: bool = True,
+    showcase_style: str = "weblate",
 ) -> Image.Image:
-    """Render parametric upper muxlaunch Vitrine showcase card for any of the 5 resolutions."""
+    """Render parametric upper muxlaunch Vitrine showcase card for any of the 5 resolutions.
+
+    showcase_style:
+      - 'weblate' (default): zero baked English prose; leaves Row 2 open for LVGL's live
+        Weblate-translated CURRENT_ITEM_LABEL and shows universal paths + technical chips.
+      - 'en-specs': legacy English-baked title + 2x2 spec table.
+    """
     p = PALETTES[pal_name]
     is_dark = p["mode"] == "dark"
     item = LAUNCH_ITEMS[item_idx]
     # Disciplined single theme accent across all 8 Main Menu showcase banners (zero rainbow jump!)
     acc_hex = p["accent"]
     sc = spec.scale_min
+    bm = showcase_banner_metrics(spec)
 
     canvas = (
         Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
@@ -667,8 +742,8 @@ def render_showcase_banner(
         else draw_dither_bg(spec.w, spec.h, p["bg"], p["bg2"], p["dot"])
     )
 
-    bx0, by0 = spec.stage_x0, spec.stage_y0
-    bw, bh = spec.stage_w - 1, spec.banner_h - 1
+    bx0, by0 = int(bm["bx0"]), int(bm["by0"])
+    bw, bh = int(bm["bw"]), int(bm["bh"])
     draw_retro_box(
         canvas,
         bx0,
@@ -683,10 +758,8 @@ def render_showcase_banner(
         shadow_off=spec.shadow_off,
     )
 
-    inset = max(10, round(12 * sc))
-    bay_s = bh - 2 * inset + 1
-    bay_x0 = bx0 + inset
-    bay_y0 = by0 + inset
+    bay_s = int(bm["bay_s"])
+    bay_x0, bay_y0 = int(bm["bay_x0"]), int(bm["bay_y0"])
 
     # Zone A: Left Icon Bay (identical stage tone + subtle dot-grid as Explore/Collection cards!)
     bay_rgb = Image.new("RGB", (bay_s, bay_s), h2rgb(p["bay_bg"]))
@@ -734,19 +807,13 @@ def render_showcase_banner(
     paste_fitted(canvas, icon_img, bay_x0 + bcx, bay_y0 + bcy - round(2 * sc), icon_box, icon_box)
 
     # Zone B: Right Telemetry Panel
-    rx0 = bay_x0 + bay_s + inset
-    ry0 = bay_y0
-    rx1 = bx0 + bw - inset
-    ry1 = bay_y0 + bay_s - 1
-    rw = rx1 - rx0
-    rh = ry1 - ry0
+    rx0, ry0, rx1, ry1 = int(bm["rx0"]), int(bm["ry0"]), int(bm["rx1"]), int(bm["ry1"])
+    rh = int(bm["rh"])
+    ts = float(bm["ts"])
 
-    # Typography scaled proportionally to panel height & width
-    ts = min(rw / 434.0, rh / 153.0)
-    # Prevent cramped text on 720x720 where banner is tall but narrower
     f_eyebrow = load_font(FONT_MONO_BOLD, max(9, round(10 * ts)))
     f_title = load_font(FONT_SANS_BOLD, max(18, round(23 * ts)))
-    f_path = load_font(FONT_MONO_BOLD, max(9, round(10 * ts)))
+    f_path = load_font(FONT_MONO_BOLD, max(10, round(11 * ts)))
     f_key = load_font(FONT_MONO_BOLD, max(8, round(9 * ts)))
     f_val = load_font(FONT_MONO_BOLD, max(10, round(11 * ts)))
 
@@ -758,62 +825,113 @@ def render_showcase_banner(
     muted = h2rgba(p["muted"])
     acc = h2rgba(acc_hex)
 
-    tx0 = rx0 + max(12, round(15 * sc))
-    tx1 = rx1 - max(12, round(14 * sc))
+    tx0, tx1 = int(bm["tx0"]), int(bm["tx1"])
 
-    # Row 1: eyebrow + keybind hint (right-aligned)
-    y_eye = ry0 + round(rh * 0.065)
-    rd.text((tx0, y_eye), item["code"], font=f_eyebrow, fill=acc)
-    keys_txt = item["keys"]
-    kb = rd.textbbox((0, 0), keys_txt, font=f_key)
-    if (tx1 - (kb[2] - kb[0])) > tx0 + rd.textbbox((0, 0), item["code"], font=f_eyebrow)[2] + 12:
-        rd.text((tx1 - (kb[2] - kb[0]), y_eye + 1), keys_txt, font=f_key, fill=muted)
+    if showcase_style == "weblate":
+        # Row 1: pure numeric slot index on left + 8-pill active indicator on right
+        # (gives Row 2 full width for live Weblate-translated LVGL CURRENT_ITEM_LABEL)
+        y_eye = int(bm["y_eye"])
+        rd.text((tx0, y_eye), f"{item_idx + 1:02d} / 08  •  v{RELEASE_SEMVER}", font=f_eyebrow, fill=acc)
+        px = tx1
+        pill_h = max(4, round(5 * ts))
+        pill_y = y_eye + max(2, round(3 * ts))
+        for d_idx in range(7, -1, -1):
+            pw = max(10, round(14 * ts)) if d_idx == item_idx else max(5, round(6 * ts))
+            px -= pw
+            rd.rounded_rectangle(
+                [px, pill_y, px + pw, pill_y + pill_h],
+                radius=2,
+                fill=acc if d_idx == item_idx else h2rgba(p["panel2"]),
+            )
+            px -= max(3, round(4 * ts))
 
-    # Row 2: Title + 8-pill progress indicator
-    y_title = ry0 + round(rh * 0.175)
-    rd.text((tx0, y_title), item["title"], font=f_title, fill=ink)
-    px = tx1
-    pill_h = max(4, round(5 * ts))
-    pill_y = y_title + round(13 * ts)
-    for d_idx in range(7, -1, -1):
-        pw = max(10, round(14 * ts)) if d_idx == item_idx else max(5, round(6 * ts))
-        px -= pw
-        rd.rounded_rectangle(
-            [px, pill_y, px + pw, pill_y + pill_h],
-            radius=2,
-            fill=acc if d_idx == item_idx else h2rgba(p["panel2"]),
-        )
-        px -= max(3, round(4 * ts))
+        # Row 2 (bm["y_title"]) intentionally left open: LVGL renders localized CURRENT_ITEM_LABEL here!
 
-    # Divider rule
-    y_rule = ry0 + round(rh * 0.38)
-    acc_bar_w = max(42, round(52 * ts))
-    rd.rectangle([tx0, y_rule, tx0 + acc_bar_w, y_rule + 2], fill=acc)
-    rd.rectangle([tx0 + acc_bar_w, y_rule + 1, tx1, y_rule + 2], fill=h2rgba(p["ink"], 34))
+        # Row 3: Two-tone accent divider rule
+        y_rule = int(bm["y_rule"])
+        acc_bar_w = max(44, round(56 * ts))
+        rd.rectangle([tx0, y_rule, tx0 + acc_bar_w, y_rule + 2], fill=acc)
+        rd.rectangle([tx0 + acc_bar_w, y_rule + 1, tx1, y_rule + 2], fill=h2rgba(p["ink"], 34))
 
-    # Subtitle / path line
-    y_path = ry0 + round(rh * 0.445)
-    rd.text((tx0, y_path), item["path"], font=f_path, fill=acc)
+        # Row 4: Universal system path (zero English prose)
+        y_path = int(bm["y_path"])
+        rd.text((tx0, y_path), item["weblate_path"], font=f_path, fill=acc)
 
-    # 2x2 Spec Grid
-    y_spec_top = ry0 + round(rh * 0.595)
-    y_spec_mid = ry0 + round(rh * 0.77)
-    y_spec_bot = ry1 - max(8, round(9 * ts))
-    mid_x = tx0 + (tx1 - tx0) // 2 - round(4 * ts)
-    rd.rectangle([tx0, y_spec_mid, tx1, y_spec_mid + 1], fill=h2rgba(p["ink"], 22))
-    rd.rectangle([mid_x, y_spec_top, mid_x + 1, y_spec_bot], fill=h2rgba(p["ink"], 24))
+        # Row 5: Language-neutral technical chips (proper nouns, numbers, dimensions only)
+        y_chips = int(bm["y_chips"])
+        chip_h = max(20, round(23 * ts))
+        chip_r = max(5, round(6 * ts))
+        chip_pad_x = max(8, round(10 * ts))
+        chip_gap = max(6, round(8 * ts))
+        dot_r = max(2, round(2.5 * ts))
+        chip_fill = h2rgba(p["panel"], 230 if is_dark else 245)
+        chip_bdr = h2rgba(p["border"], 195 if is_dark else 220)
+        cx = tx0
+        res_label = f"{spec.w}×{spec.h}"
+        bar_label = f"{spec.bar_w}×{spec.bar_h}"
+        for raw_tag in item["weblate_tags"]:
+            tag = raw_tag.replace("{res}", res_label).replace("{bar}", bar_label)
+            tb = rd.textbbox((0, 0), tag, font=f_val)
+            tw = tb[2] - tb[0]
+            cw = chip_pad_x * 2 + dot_r * 2 + max(5, round(6 * ts)) + tw
+            if cx + cw > tx1:
+                break
+            rd.rounded_rectangle([cx, y_chips, cx + cw, y_chips + chip_h], radius=chip_r, fill=chip_fill, outline=chip_bdr, width=1)
+            dot_cx = cx + chip_pad_x + dot_r
+            dot_cy = y_chips + chip_h // 2
+            rd.ellipse([dot_cx - dot_r, dot_cy - dot_r, dot_cx + dot_r, dot_cy + dot_r], fill=acc)
+            rd.text((dot_cx + dot_r + max(5, round(6 * ts)), dot_cy), tag, font=f_val, fill=ink, anchor="lm")
+            cx += cw + chip_gap
+    else:
+        # Legacy English-baked technical spec card
+        y_eye = ry0 + round(rh * 0.065)
+        rd.text((tx0, y_eye), item["code"], font=f_eyebrow, fill=acc)
+        keys_txt = item["keys"]
+        kb = rd.textbbox((0, 0), keys_txt, font=f_key)
+        if (tx1 - (kb[2] - kb[0])) > tx0 + rd.textbbox((0, 0), item["code"], font=f_eyebrow)[2] + 12:
+            rd.text((tx1 - (kb[2] - kb[0]), y_eye + 1), keys_txt, font=f_key, fill=muted)
 
-    col_w = (tx1 - tx0) // 2 - round(12 * ts)
-    for s_idx, (sk, sv) in enumerate(item["specs"]):
-        col_i, row_i = s_idx % 2, s_idx // 2
-        sx = tx0 if col_i == 0 else mid_x + max(10, round(12 * ts))
-        ky = y_spec_top if row_i == 0 else y_spec_mid + max(3, round(4 * ts))
-        vy = ky + max(11, round(12 * ts))
-        val_txt = sv
-        while rd.textbbox((0, 0), val_txt, font=f_val)[2] > col_w and len(val_txt) > 8:
-            val_txt = val_txt[:-2] + "…"
-        rd.text((sx, ky), sk, font=f_key, fill=muted)
-        rd.text((sx, vy), val_txt, font=f_val, fill=ink)
+        y_title = ry0 + round(rh * 0.175)
+        rd.text((tx0, y_title), item["title"], font=f_title, fill=ink)
+        px = tx1
+        pill_h = max(4, round(5 * ts))
+        pill_y = y_title + round(13 * ts)
+        for d_idx in range(7, -1, -1):
+            pw = max(10, round(14 * ts)) if d_idx == item_idx else max(5, round(6 * ts))
+            px -= pw
+            rd.rounded_rectangle(
+                [px, pill_y, px + pw, pill_y + pill_h],
+                radius=2,
+                fill=acc if d_idx == item_idx else h2rgba(p["panel2"]),
+            )
+            px -= max(3, round(4 * ts))
+
+        y_rule = ry0 + round(rh * 0.38)
+        acc_bar_w = max(42, round(52 * ts))
+        rd.rectangle([tx0, y_rule, tx0 + acc_bar_w, y_rule + 2], fill=acc)
+        rd.rectangle([tx0 + acc_bar_w, y_rule + 1, tx1, y_rule + 2], fill=h2rgba(p["ink"], 34))
+
+        y_path = ry0 + round(rh * 0.445)
+        rd.text((tx0, y_path), item["path"], font=f_path, fill=acc)
+
+        y_spec_top = ry0 + round(rh * 0.595)
+        y_spec_mid = ry0 + round(rh * 0.77)
+        y_spec_bot = ry1 - max(8, round(9 * ts))
+        mid_x = tx0 + (tx1 - tx0) // 2 - round(4 * ts)
+        rd.rectangle([tx0, y_spec_mid, tx1, y_spec_mid + 1], fill=h2rgba(p["ink"], 22))
+        rd.rectangle([mid_x, y_spec_top, mid_x + 1, y_spec_bot], fill=h2rgba(p["ink"], 24))
+
+        col_w = (tx1 - tx0) // 2 - round(12 * ts)
+        for s_idx, (sk, sv) in enumerate(item["specs"]):
+            col_i, row_i = s_idx % 2, s_idx // 2
+            sx = tx0 if col_i == 0 else mid_x + max(10, round(12 * ts))
+            ky = y_spec_top if row_i == 0 else y_spec_mid + max(3, round(4 * ts))
+            vy = ky + max(11, round(12 * ts))
+            val_txt = sv
+            while rd.textbbox((0, 0), val_txt, font=f_val)[2] > col_w and len(val_txt) > 8:
+                val_txt = val_txt[:-2] + "…"
+            rd.text((sx, ky), sk, font=f_key, fill=muted)
+            rd.text((sx, vy), val_txt, font=f_val, fill=ink)
 
     r_rad = max(7, round(8 * sc))
     rd.rounded_rectangle([rx0, ry0, rx1, ry1], radius=r_rad, outline=p["recess_line"], width=1)
@@ -1922,6 +2040,7 @@ def render_full_preview(
     explore_overlay: Image.Image,
     dual_wall: Image.Image,
     icons_cache: dict[str, Image.Image],
+    showcase_style: str = "weblate",
 ) -> Image.Image:
     p = PALETTES[pal_name]
     is_dark = p["mode"] == "dark"
@@ -1935,6 +2054,10 @@ def render_full_preview(
     if kind == "main":
         img = Image.alpha_composite(muxlaunch_wall.convert("RGBA"), explore_overlay)
         d = ImageDraw.Draw(img, "RGBA")
+        if showcase_style == "weblate":
+            bm = showcase_banner_metrics(spec)
+            f_live_title = load_font(FONT_SANS_BOLD, max(16, round(spec.font_grid * 1.32)))
+            d.text((int(bm["tx0"]), int(bm["y_title"])), LAUNCH_ITEMS[0]["title"], font=f_live_title, fill=h2rgba(p["ink"]))
         short_names = {
             "explore": "Content", "collection": "Collection", "history": "History", "apps": "Apps",
             "info": "Info", "config": "Config", "reboot": "Reboot", "shutdown": "Shutdown",
@@ -2350,7 +2473,12 @@ NAVIGATION_TYPE = 0
     out_path.write_text(txt, encoding="utf-8")
 
 
-def write_res_schemes(pal_name: str, spec: ResolutionSpec, sch_dir: Path) -> None:
+def write_res_schemes(
+    pal_name: str,
+    spec: ResolutionSpec,
+    sch_dir: Path,
+    showcase_style: str = "weblate",
+) -> None:
     p = PALETTES[pal_name]
     sch_dir.mkdir(parents=True, exist_ok=True)
 
@@ -2411,6 +2539,37 @@ CONTENT_HEIGHT = {spec.content_h}
     cell_r_in = max(6, spec.grid_radius - 2)
     img_pad_top = max(6, round(8 * spec.scale_y))
     txt_pad_bot = max(6, round(7 * spec.scale_y))
+    bm = showcase_banner_metrics(spec)
+    if showcase_style == "weblate":
+        cur_lbl_block = f"""CURRENT_ITEM_LABEL_ALIGNMENT = 1
+CURRENT_ITEM_LABEL_WIDTH = {int(bm['title_w'])}
+CURRENT_ITEM_LABEL_HEIGHT = {int(bm['title_h'])}
+CURRENT_ITEM_LABEL_OFFSET_X = {int(bm['tx0'])}
+CURRENT_ITEM_LABEL_OFFSET_Y = {int(bm['y_title'])}
+CURRENT_ITEM_LABEL_RADIUS = 0
+CURRENT_ITEM_LABEL_BORDER_WIDTH = 0
+CURRENT_ITEM_LABEL_BACKGROUND = {p['recess']}
+CURRENT_ITEM_LABEL_BACKGROUND_ALPHA = 0
+CURRENT_ITEM_LABEL_BORDER = {p['accent']}
+CURRENT_ITEM_LABEL_BORDER_ALPHA = 0
+CURRENT_ITEM_LABEL_SHADOW = 000000
+CURRENT_ITEM_LABEL_SHADOW_WIDTH = 0
+CURRENT_ITEM_LABEL_SHADOW_X_OFFSET = 0
+CURRENT_ITEM_LABEL_SHADOW_Y_OFFSET = 0
+CURRENT_ITEM_LABEL_TEXT = {p['ink']}
+CURRENT_ITEM_LABEL_TEXT_ALPHA = 255
+CURRENT_ITEM_LABEL_TEXT_ALIGNMENT = 1
+CURRENT_ITEM_LABEL_TEXT_LINE_SPACING = 0
+CURRENT_ITEM_LABEL_TEXT_PADDING_TOP = 0
+CURRENT_ITEM_LABEL_TEXT_PADDING_BOTTOM = 0
+CURRENT_ITEM_LABEL_TEXT_PADDING_LEFT = 0
+CURRENT_ITEM_LABEL_TEXT_PADDING_RIGHT = 0
+CURRENT_ITEM_LABEL_LABEL_LONG_MODE = 1"""
+    else:
+        cur_lbl_block = """CURRENT_ITEM_LABEL_BACKGROUND_ALPHA = 0
+CURRENT_ITEM_LABEL_TEXT_ALPHA = 0
+CURRENT_ITEM_LABEL_BORDER_ALPHA = 0"""
+
     (sch_dir / "muxlaunch.ini").write_text(
         f"""[background]
 BACKGROUND_ALPHA = 0
@@ -2464,9 +2623,7 @@ CELL_FOCUS_TEXT_ALPHA = 255
 CELL_FOCUS_IMAGE_ALPHA = 255
 CELL_FOCUS_IMAGE_RECOLOUR = {p['cell_foc_fg']}
 CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
-CURRENT_ITEM_LABEL_BACKGROUND_ALPHA = 0
-CURRENT_ITEM_LABEL_TEXT_ALPHA = 0
-CURRENT_ITEM_LABEL_BORDER_ALPHA = 0
+{cur_lbl_block}
 """,
         encoding="utf-8",
     )
@@ -3126,6 +3283,7 @@ def build_resolution_tree(
     spec: ResolutionSpec,
     icons_cache: dict[str, Image.Image],
     with_mp4: bool = True,
+    showcase_style: str = "weblate",
 ) -> tuple[Image.Image, Image.Image]:
     """Render all native schemes, walls, grid icons, splashes, previews & MP4s for `spec`."""
     res_dir = target_dir / spec.name
@@ -3138,7 +3296,7 @@ def build_resolution_tree(
         d.mkdir(parents=True, exist_ok=True)
 
     # Schemes
-    write_res_schemes(default_pal, spec, sch_dir)
+    write_res_schemes(default_pal, spec, sch_dir, showcase_style=showcase_style)
 
     # Grid Icons sized natively to `spec.grid_icon_px`
     for it in LAUNCH_ITEMS:
@@ -3185,7 +3343,9 @@ def build_resolution_tree(
     # Upper muxlaunch showcase overlays (RGBA transparent bottom so muxlaunch.mp4 animates underneath!)
     explore_overlay = None
     for idx, it in enumerate(LAUNCH_ITEMS):
-        ov = render_showcase_banner(default_pal, idx, spec, icons_cache, transparent_bg=True)
+        ov = render_showcase_banner(
+            default_pal, idx, spec, icons_cache, transparent_bg=True, showcase_style=showcase_style
+        )
         ov.save(static_dir / f"{it['id']}.png", optimize=True)
         if idx == 0:
             explore_overlay = ov
@@ -3227,8 +3387,12 @@ def build_resolution_tree(
         render_screensaver_mp4(default_pal, spec, img_dir / "screensaver.mp4")
 
     # Previews (preview.png, preview.0.png, preview.1.png)
-    prev0 = render_full_preview(default_pal, "main", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache)
-    prev1 = render_full_preview(default_pal, "explore", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache)
+    prev0 = render_full_preview(
+        default_pal, "main", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache, showcase_style=showcase_style
+    )
+    prev1 = render_full_preview(
+        default_pal, "explore", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache, showcase_style=showcase_style
+    )
     p0_sm = prev0.resize((spec.preview_w, spec.preview_h), Image.Resampling.LANCZOS)
     p1_sm = prev1.resize((spec.preview_w, spec.preview_h), Image.Resampling.LANCZOS)
     save_png_opt(p0_sm, res_dir / "preview.png")
@@ -3248,6 +3412,7 @@ def build_theme_dir(
     theme_name: str,
     resolutions: tuple[str, ...] = ALL_RESOLUTIONS,
     with_mp4: bool = True,
+    showcase_style: str = "weblate",
 ) -> dict[str, tuple[Image.Image, Image.Image]]:
     print(f"=== Building {theme_name} ({default_pal}) across {len(resolutions)} res -> {target_dir} ===")
     if target_dir.exists():
@@ -3315,7 +3480,9 @@ def build_theme_dir(
     # Build every requested resolution natively
     previews: dict[str, tuple[Image.Image, Image.Image]] = {}
     for rname in resolutions:
-        previews[rname] = build_resolution_tree(target_dir, default_pal, SPECS[rname], icons_cache, with_mp4=with_mp4)
+        previews[rname] = build_resolution_tree(
+            target_dir, default_pal, SPECS[rname], icons_cache, with_mp4=with_mp4, showcase_style=showcase_style
+        )
 
     # Root fallback preview (640x480) & lightweight shared audio
     anchor = "640x480" if "640x480" in previews else resolutions[0]
@@ -3339,6 +3506,12 @@ def main() -> None:
     ap.add_argument("--palette", choices=["both", "Dark", "Light"], default="both")
     ap.add_argument("--res", default="all", help="Comma-separated resolutions or 'all'")
     ap.add_argument("--no-mp4", action="store_true", help="Skip MP4 generation for fast iteration")
+    ap.add_argument(
+        "--showcase-style",
+        choices=["weblate", "en-specs"],
+        default="weblate",
+        help="Upper muxlaunch vitrine mode: 'weblate' (default, zero baked English, live LVGL CURRENT_ITEM_LABEL) or 'en-specs'",
+    )
     ap.add_argument("--dump-previews", type=Path, default=None, help="Optional dir to dump full-res PNG previews for QA")
     args = ap.parse_args()
 
@@ -3354,7 +3527,14 @@ def main() -> None:
         targets.append(("Light", "NeoRetro Light"))
 
     for pal, tname in targets:
-        previews = build_theme_dir(args.out_dir / tname, pal, tname, resolutions=res_list, with_mp4=not args.no_mp4)
+        previews = build_theme_dir(
+            args.out_dir / tname,
+            pal,
+            tname,
+            resolutions=res_list,
+            with_mp4=not args.no_mp4,
+            showcase_style=args.showcase_style,
+        )
         if args.dump_previews:
             args.dump_previews.mkdir(parents=True, exist_ok=True)
             slug = pal.lower()

@@ -223,122 +223,90 @@
     {
       id: "explore",
       label: "Content",
+      ruLabel: "Контент",
       icon: "assets/icons/icon_explore.png",
-      code: "01 // CONTENT  •  EXPLORE",
+      code: "01 / 08  •  v1.1.0",
       title: "Explore Content",
-      path: "ROM Library  •  All Assigned Systems",
-      specs: [
-        ["STORAGE", "Unified ROM Library"],
-        ["CATALOGUE", "MUOS/info/catalogue"],
-        ["RUNNERS", "Pickles • RA • Standalone"],
-        ["VIEW MODES", "List • Grid • Boxart"]
-      ],
-      keys: "[A] OPEN   [X] CORE   [Y] COLLECT"
+      ruTitle: "Обзор контента",
+      path: "MUOS/info/catalogue",
+      chips: ["640×480", "Pickles • RA", "SD1 / SD2"]
     },
     {
       id: "collection",
       label: "Collection",
+      ruLabel: "Коллекции",
       icon: "assets/icons/icon_collection.png",
-      code: "02 // MUXCOLLECT",
+      code: "02 / 08  •  v1.1.0",
       title: "Collection",
-      path: "MUOS/info/collection  •  Curated Sets",
-      specs: [
-        ["ADD TITLE", "[Y] in Explore / History"],
-        ["STORAGE", "Plaintext Set Lists"],
-        ["ARTWORK", "Auto-Collage Ready"],
-        ["SCOPE", "Cross-System Playlists"]
-      ],
-      keys: "[A] OPEN   [X] SORT   [Y] REMOVE"
+      ruTitle: "Коллекции",
+      path: "MUOS/info/collection",
+      chips: ["2×2 • 2×1 • 1×1", "inotify", "PNG"]
     },
     {
       id: "history",
       label: "History",
+      ruLabel: "История",
       icon: "assets/icons/icon_history.png",
-      code: "03 // MUXHISTORY",
+      code: "03 / 08  •  v1.1.0",
       title: "History",
-      path: "Recent Play Sessions  •  Quick Resume",
-      specs: [
-        ["ORDERING", "Most Recently Played"],
-        ["RESUME", "Auto Save / Load State"],
-        ["TRACKING", "Activity & Playtime Log"],
-        ["QUICK ADD", "[Y] Save to Collection"]
-      ],
-      keys: "[A] RESUME   [X] CLEAR   [Y] COLLECT"
+      ruTitle: "История",
+      path: "MUOS/info/history",
+      chips: ["Pickles • RA", "0..9 HUD", "640×480"]
     },
     {
       id: "apps",
       label: "Apps",
+      ruLabel: "Прилож.",
       icon: "assets/icons/icon_apps.png",
-      code: "04 // MUXAPP",
+      code: "04 / 08  •  v1.1.0",
       title: "Applications",
-      path: "Utilities  •  Task Toolkit  •  Tools",
-      specs: [
-        ["PACKAGES", "Archive Manager (.muxzip)"],
-        ["SCRIPTS", "Task Toolkit & Companions"],
-        ["RUNTIME", "SDL2 / GLES / Native"],
-        ["EXTRAS", "PortMaster • Scrapers"]
-      ],
-      keys: "[A] LAUNCH   [X] INFO"
+      ruTitle: "Приложения",
+      path: "MUOS/application",
+      chips: ["PortMaster", "POSIX sh", "Python 3.11"]
     },
     {
       id: "info",
       label: "Info",
+      ruLabel: "Инфо",
       icon: "assets/icons/icon_info.png",
-      code: "05 // MUXINFO",
+      code: "05 / 08  •  v1.1.0",
       title: "Information",
-      path: "System Telemetry  •  muOS Andromeda",
-      specs: [
-        ["FIRMWARE", "muOS 2606.0 Andromeda"],
-        ["THEME", "NeoRetro v1.1.0"],
-        ["TELEMETRY", "Battery • Storage • Temp"],
-        ["NETWORK", "Wi-Fi • Diagnostics"]
-      ],
-      keys: "[A] INSPECT   [B] BACK"
+      ruTitle: "Информация",
+      path: "/opt/muos/device",
+      chips: ["muOS 2606.0", "Wi-Fi • BT", "640×480"]
     },
     {
       id: "config",
       label: "Config",
+      ruLabel: "Настройки",
       icon: "assets/icons/icon_config.png",
-      code: "06 // MUXCONFIG",
+      code: "06 / 08  •  v1.1.0",
       title: "Configuration",
-      path: "Display  •  Connectivity  •  Power",
-      specs: [
-        ["THEME", "Dark & Light + 6 Accents"],
-        ["STORAGE", "SD Migration & Backup"],
-        ["POWER", "Sleep • Idle • Governor"],
-        ["CUSTOM", "Interface • Audio • LED"]
-      ],
-      keys: "[A] CONFIGURE   [X] ADVANCED"
+      ruTitle: "Конфигурация",
+      path: "/opt/muos/config",
+      chips: ["6× RGB", "320×40", "2606.0"]
     },
     {
       id: "reboot",
       label: "Reboot",
+      ruLabel: "Перезагр.",
       icon: "assets/icons/icon_reboot.png",
-      code: "07 // SYSTEM  •  REBOOT",
-      title: "Reboot System",
-      path: "Warm Restart  •  Sync Storage & Reload",
-      specs: [
-        ["FILESYSTEM", "Sync & Clean Remount"],
-        ["STATE", "Flush Frontend Cache"],
-        ["BOOT", "Reload muOS Frontend"],
-        ["ACTION", "Safe Instant Restart"]
-      ],
-      keys: "[A] CONFIRM REBOOT"
+      code: "07 / 08  •  v1.1.0",
+      title: "Reboot",
+      ruTitle: "Перезагрузка",
+      path: "/sbin/reboot",
+      chips: ["FS SYNC", "muOS 2606.0", "640×480"]
     },
     {
       id: "shutdown",
       label: "Shutdown",
+      ruLabel: "Выкл.",
       icon: "assets/icons/icon_shutdown.png",
-      code: "08 // SYSTEM  •  POWER",
+      code: "08 / 08  •  v1.1.0",
       title: "Shutdown",
-      path: "Safe Power Off  •  Flush Saves & Halt",
-      specs: [
-        ["SAVES", "Commit SRAM & States"],
-        ["STORAGE", "Clean Unmount Storage"],
-        ["POWER", "Full Low-Drain Halt"],
-        ["ACTION", "Safe Power Down"]
-      ],
-      keys: "[A] CONFIRM SHUTDOWN"
+      ruTitle: "Выключение",
+      path: "/sbin/poweroff",
+      chips: ["FS SYNC", "S5", "muOS 2606.0"]
     }
   ];
 
@@ -1600,12 +1568,31 @@
     renderHandheldScreen(true);
   }
 
+  function mainItemTitle(item) {
+    return currentLang === "ru" && item.ruTitle ? item.ruTitle : item.title;
+  }
+
+  function mainItemLabel(item) {
+    return currentLang === "ru" && item.ruLabel ? item.ruLabel : item.label;
+  }
+
+  function buildHeroChips(item) {
+    return (item.chips || []).map((tag) =>
+      el("span", { className: "sim-hero-chip" },
+        el("span", { className: "sim-hero-chip-dot", "aria-hidden": "true" }),
+        el("span", { text: tag })
+      )
+    );
+  }
+
   function updateMainMenuInPlace(host, isLight) {
     const item = MAIN_MENU_ITEMS[mainIdx];
+    const hdrTitle = host.querySelector(".sim-hdr-title");
+    if (hdrTitle) hdrTitle.textContent = currentLang === "ru" ? "Главное меню" : "Main Menu";
     const bayImg = host.querySelector(".sim-hero-bay img");
     if (bayImg) {
       bayImg.setAttribute("src", item.icon);
-      bayImg.setAttribute("alt", item.title);
+      bayImg.setAttribute("alt", mainItemTitle(item));
     }
     const infoEl = host.querySelector(".sim-hero-info");
     if (infoEl) {
@@ -1616,30 +1603,33 @@
     }
     const codeEl = host.querySelector(".sim-hero-code");
     if (codeEl) codeEl.textContent = item.code;
-    const keysEl = host.querySelector(".sim-hero-keys");
-    if (keysEl) keysEl.textContent = item.keys;
     const titleEl = host.querySelector(".sim-hero-title");
-    if (titleEl) titleEl.textContent = item.title;
+    if (titleEl) titleEl.textContent = mainItemTitle(item);
     const pathEl = host.querySelector(".sim-hero-path");
     if (pathEl) pathEl.textContent = item.path;
     host.querySelectorAll(".sim-hero-dot").forEach((d, idx) => {
       d.classList.toggle("is-active", idx === mainIdx);
     });
-    const specsWrap = host.querySelector(".sim-hero-specs");
-    if (specsWrap) {
-      specsWrap.replaceChildren.apply(specsWrap, item.specs.map((sp) =>
-        el("div", { className: "sim-spec-item" },
-          el("span", { className: "sim-spec-k", text: sp[0] }),
-          el("span", { className: "sim-spec-v", text: sp[1] })
-        )
-      ));
+    const chipsWrap = host.querySelector(".sim-hero-chips");
+    if (chipsWrap) {
+      chipsWrap.replaceChildren.apply(chipsWrap, buildHeroChips(item));
     }
     let focusedTile = null;
     host.querySelectorAll(".sim-tile").forEach((t, idx) => {
       const foc = idx === mainIdx;
       t.classList.toggle("is-focused", foc);
+      const it = MAIN_MENU_ITEMS[idx];
+      if (it) {
+        const lbl = t.querySelector(".sim-tile-lbl");
+        const im = t.querySelector("img");
+        const txt = mainItemLabel(it);
+        if (lbl) lbl.textContent = txt;
+        if (im) im.setAttribute("alt", txt);
+      }
       if (foc) focusedTile = t;
     });
+    const ftrLbl = host.querySelector(".sim-ftr-item > span");
+    if (ftrLbl) ftrLbl.textContent = currentLang === "ru" ? "Выбрать" : "Select";
     playNavShake(host.querySelector(".sim-tile-grid"), focusedTile, consumeShakeDir());
   }
 
@@ -1666,20 +1656,14 @@
     const dots = MAIN_MENU_ITEMS.map((_it, idx) =>
       el("span", { className: "sim-hero-dot" + (idx === mainIdx ? " is-active" : "") })
     );
-    const specs = item.specs.map((sp) =>
-      el("div", { className: "sim-spec-item" },
-        el("span", { className: "sim-spec-k", text: sp[0] }),
-        el("span", { className: "sim-spec-v", text: sp[1] })
-      )
-    );
     const tiles = MAIN_MENU_ITEMS.map((it, idx) => {
       const btn = el("button", {
         type: "button",
         className: "sim-tile" + (idx === mainIdx ? " is-focused" : ""),
         "data-main-idx": String(idx)
       },
-        el("img", { src: it.icon, alt: it.label }),
-        el("span", { className: "sim-tile-lbl", text: it.label })
+        el("img", { src: it.icon, alt: mainItemLabel(it) }),
+        el("span", { className: "sim-tile-lbl", text: mainItemLabel(it) })
       );
       btn.addEventListener("click", () => {
         if (idx === mainIdx) {
@@ -1699,29 +1683,28 @@
 
     const screen = el("div", { className: "sim-os sim-main-os sim-screen-enter" },
       bgVideo,
-      simHeaderEl("Main Menu", isLight),
+      simHeaderEl(currentLang === "ru" ? "Главное меню" : "Main Menu", isLight),
       el("div", { className: "sim-hero-card" },
         el("div", { className: "sim-hero-bay" },
           bayBracketsSvg("var(--hh-banner-accent)"),
-          el("img", { src: item.icon, alt: item.title })
+          el("img", { src: item.icon, alt: mainItemTitle(item) })
         ),
         el("div", { className: "sim-hero-info" },
           mainMenuMotifSvg(item.id, isLight),
           el("div", { className: "sim-hero-top" },
             el("span", { className: "sim-hero-code", text: item.code }),
-            el("span", { className: "sim-hero-keys", text: item.keys })
+            el("span", { className: "sim-hero-dots" }, dots)
           ),
           el("div", { className: "sim-hero-title-row" },
-            el("span", { className: "sim-hero-title", text: item.title }),
-            el("span", { className: "sim-hero-dots" }, dots)
+            el("span", { className: "sim-hero-title", text: mainItemTitle(item) })
           ),
           el("div", { className: "sim-hero-rule" }),
           el("div", { className: "sim-hero-path", text: item.path }),
-          el("div", { className: "sim-hero-specs" }, specs)
+          el("div", { className: "sim-hero-chips" }, buildHeroChips(item))
         )
       ),
       el("div", { className: "sim-tile-grid" }, tiles),
-      simFooterEl([{ key: "A", label: "Select" }], isLight)
+      simFooterEl([{ key: "A", label: currentLang === "ru" ? "Выбрать" : "Select" }], isLight)
     );
     host.replaceChildren(screen);
     bgVideo.play().catch(() => {});

@@ -2158,7 +2158,8 @@ body.lightbox-lock {
 .sim-hero-title-row,
 .sim-hero-rule,
 .sim-hero-path,
-.sim-hero-specs {
+.sim-hero-specs,
+.sim-hero-chips {
   position: relative;
   z-index: 1;
 }
@@ -2297,6 +2298,39 @@ body.lightbox-lock {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.sim-hero-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 1.15cqw;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sim-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85cqw;
+  padding: 0.6cqw 1.35cqw;
+  border-radius: 0.9cqw;
+  background: color-mix(in srgb, var(--hh-panel) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hh-border) 82%, transparent);
+  font-family: var(--font-mono);
+  font-size: 1.56cqw;
+  font-weight: 700;
+  color: var(--hh-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sim-hero-chip-dot {
+  width: 0.72cqw;
+  height: 0.72cqw;
+  border-radius: 50%;
+  background: var(--hh-banner-accent);
+  flex-shrink: 0;
 }
 
 .sim-tile-grid {

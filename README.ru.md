@@ -1,8 +1,8 @@
 # NeoRetro для muOS
 
-[English](README.md) | **Русский** · [Интерактивное демо и сайт](https://websanya.github.io/muos-neoretro/?lang=ru) · [Телеметрия muos-observer](https://websanya.github.io/muos-observer/?lang=ru)
+[English](README.md) | **Русский** · [Интерактивное демо и сайт](https://websanya.github.io/muos-neoretro/ru/) · [Телеметрия muos-observer](https://websanya.github.io/muos-observer/?lang=ru)
 
-![NeoRetro Dark & Light для muOS Andromeda](assets/previews/social-preview-1280x640.png)
+![NeoRetro Dark & Light для muOS Andromeda](assets/previews/social-preview-1280x640-ru.png)
 
 В NeoRetro (`v1.1.0`) входят темная и светлая темы для muOS 2606.0 Andromeda+. Дополнительно можно поставить пакет Companion, чтобы настроить графику и режимы прямо на консоли.
 
@@ -15,7 +15,8 @@
 Архивы `NeoRetro-Dark.muxthm` и `NeoRetro-Light.muxthm` работают сами по себе. Внутри лежат только стандартные файлы темы muOS и штатные конфиги подсветки `rgb/rgbconf.sh`, без скриптов Companion и фоновых служб.
 
 - В `NeoRetro Dark` темный фон `#141122`, панели `#201B36`, трехслойные рамки и 3 акцента (`Dark`, `Dark_Cyan`, `Dark_Amber`: розовый, циан, янтарь). В `NeoRetro Light` светлый бумажный фон `#F4EDE0`, панели `#FFFDF7`, мягкие рамки и 3 акцента для дневного света (`Light`, `Light_Jade`, `Light_Cobalt`: терракота, нефрит, кобальт). Каждый вариант в `alternate/` меняет и цвет стиков через свой `rgbconf.sh`.
-- Pickles сам подхватывает цвета и шрифты активной темы, а на карточке `Explore Content` указано `Pickles • RA • Standalone`. В `Explore`, `Collection` и `History` рамка справа уже встроена в обои `wall/muxplore.png`, поэтому обычные обложки из Scrappy, Artie, Boxart Buddy или Skraper сразу сидят ровно и сочетаются с карточками NeoRetro.
+- Pickles сам подхватывает цвета и шрифты активной темы. В `Explore`, `Collection` и `History` рамка справа уже встроена в обои `wall/muxplore.png`, поэтому обычные обложки из Scrappy, Artie, Boxart Buddy или Skraper сразу сидят ровно и сочетаются с карточками NeoRetro.
+- Верхняя витрина главного меню (`muxlaunch`) сделана Weblate-дружелюбной: в графике нет запеченного английского текста, а заголовок рисует сам LVGL через `CURRENT_ITEM_LABEL` на текущем языке muOS (при сборке из исходников доступен флаг `--showcase-style en-specs` для старой английской карточки 2×2).
 - В каталогах `<W>x<H>/overlay/{volume,bright,battery}/` лежат полные непрозрачные (`alpha = 255`) наборы `0..9` для всех 5 разрешений. В Dark подложка сплошная темная `#161224`, в Light светло-бежевая `#EAE0D0` с контуром `1px`, поэтому игра сзади не просвечивает. В меню работает центрированная шкала громкости и яркости `[bar]` с отдельными размерами `BAR_WIDTH` и `BAR_HEIGHT` под каждый экран.
 - С `v1.1.0` `muxplore.ini` работает и как классический двухколоночный список, и как горизонтальная карусель `Explore` на 3 карточки (`ROW_COUNT = 1`, `COLUMN_COUNT = 3`, `NAVIGATION_TYPE = 4`). Для карусели есть отдельные фоны `wall/muxplore_carousel.png` и запасные плитки `default` и `default_focused`.
 - Фоновый цикл главного меню `muxlaunch.mp4` длится 6 секунд (`10fps`, `MPEG-4 ASP` в родном разрешении, `48–49 КБ` для `640×480`), а без видео сработает статичная картинка `muxlaunch.png`. Я замерил нагрузку на Anbernic RG 40XX H через [`muos-observer`](https://websanya.github.io/muos-observer/?lang=ru): переход с `H.264 High 24fps` на `MPEG-4 ASP` (`-bf 0`, BT.601) снизил нагрузку `video_decode` на H700 на ~85% (`33.8% -> 5.0%`), общую загрузку `muxfrontend` с `59.6%` до `21.6%`, а температуру SoC в простое примерно на 5°C. На остальных экранах фоновая анимация отключена (`ANIMATED_BACKGROUND = 0`).

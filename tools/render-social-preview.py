@@ -80,8 +80,39 @@ def make_framed_screen(
     return out
 
 
-def render_social_preview(qa_dir: Path, out_path: Path, live_dir: Path | None = None) -> None:
+SOCIAL_COPY = {
+    "en": {
+        "subtitle": "Dark & Light Themes + Companion",
+        "version": "v1.1.0  •  muOS 2606.0 Andromeda+",
+        "features": "Explore Carousel  •  Opaque HUDs  •  5 Resolutions",
+        "url": "websanya.github.io/muos-neoretro",
+        "left_live": "NEORETRO DARK  •  CAROUSEL (RG 40XX H)",
+        "left_qa": "NEORETRO DARK  •  4:3 (640×480)",
+        "right_live": "NEORETRO LIGHT  •  320×40 BAR (RG 40XX H)",
+        "right_qa": "NEORETRO LIGHT  •  3:2 RG SP (720×480)",
+    },
+    "ru": {
+        "subtitle": "Темная и светлая темы + Companion",
+        "version": "v1.1.0  •  muOS 2606.0 Andromeda+",
+        "features": "Карусель Explore  •  HUD 0..9  •  5 разрешений",
+        "url": "websanya.github.io/muos-neoretro/ru/",
+        "left_live": "NEORETRO DARK  •  КАРУСЕЛЬ (RG 40XX H)",
+        "left_qa": "NEORETRO DARK  •  4:3 (640×480)",
+        "right_live": "NEORETRO LIGHT  •  ШКАЛА 320×40 (RG 40XX H)",
+        "right_qa": "NEORETRO LIGHT  •  3:2 RG SP (720×480)",
+    },
+}
+
+
+def render_social_preview(
+    out_path: Path,
+    lang: str = "en",
+    screens_dir: Path | None = None,
+    qa_dir: Path | None = None,
+    live_dir: Path | None = None,
+) -> None:
     W, H = 1280, 640
+    copy = SOCIAL_COPY["ru" if lang == "ru" else "en"]
     # Draw split backdrop on RGB first so RGBA dot grid alpha-blends softly instead of overwriting alpha!
     bg_rgb = Image.new("RGB", (W, H), (20, 17, 34))
     d = ImageDraw.Draw(bg_rgb, "RGBA")
@@ -105,9 +136,9 @@ def render_social_preview(qa_dir: Path, out_path: Path, live_dir: Path | None = 
     d = ImageDraw.Draw(bg, "RGBA")
 
     # Top brand header banner spanning cleanly across top
-    d.text((54, 42), "NEORETRO", font=load_font(FONT_SANS_BOLD, 54), fill=(246, 241, 230, 255))
-    d.text((56, 108), "Dark & Light Theme + Smart Companion", font=load_font(FONT_SANS_SEMI, 20), fill=(195, 186, 224, 255))
-    d.text((56, 138), "for muOS 2606.0 Andromeda+", font=load_font(FONT_MONO_BOLD, 15), fill=(226, 121, 150, 255))
+    d.text((54, 40), "NEORETRO", font=load_font(FONT_SANS_BOLD, 54), fill=(246, 241, 230, 255))
+    d.text((56, 108), copy["subtitle"], font=load_font(FONT_SANS_SEMI, 20), fill=(195, 186, 224, 255))
+    d.text((56, 138), copy["version"], font=load_font(FONT_MONO_BOLD, 15), fill=(226, 121, 150, 255))
 
     # Right light side: crisp pill badges for all 5 resolutions & headline capabilities
     pills = ["4:3", "3:2 RG SP", "1:1 CubeXX", "HiDPI Brick", "16:9"]
@@ -120,41 +151,50 @@ def render_social_preview(qa_dir: Path, out_path: Path, live_dir: Path | None = 
         d.rounded_rectangle([px, 46, px + pw, 78], radius=16, fill=(255, 253, 247, 255), outline=(179, 163, 139, 255), width=2)
         d.text((px + pw // 2, 62), ptxt, font=f_pill, fill=(36, 29, 46, 255), anchor="mm")
         px -= 10
-    d.text((W - 54, 108), "5 Native Resolutions  •  Live Collection Art  •  Device Personalizer", font=load_font(FONT_SANS_SEMI, 17), fill=(82, 72, 92, 255), anchor="ra")
-    d.text((W - 54, 138), "github.com/websanya/muos-neoretro", font=load_font(FONT_MONO_BOLD, 14), fill=(168, 75, 66, 255), anchor="ra")
+    d.text((W - 54, 108), copy["features"], font=load_font(FONT_SANS_SEMI, 17), fill=(82, 72, 92, 255), anchor="ra")
+    d.text((W - 54, 138), copy["url"], font=load_font(FONT_MONO_BOLD, 14), fill=(168, 75, 66, 255), anchor="ra")
 
-    # Prefer REAL live hardware RG 40XX H captures when provided so the hero matches live hardware 1-to-1!
+    # Prefer v1.1.0 live RG 40XX H captures (dark_carousel.png + light_bar.png)
+    sdir = screens_dir or (REPO_ROOT / "site/assets/screens")
+    v11_dark = sdir / "dark_carousel.png"
+    v11_light = sdir / "light_bar.png"
     live_dark = (live_dir / "01-dark-live/01_dark_main_menu.png") if live_dir else None
     live_light = (live_dir / "02-light-live/02_light_explore_systems.png") if live_dir else None
-    use_live = bool(live_dark and live_dark.is_file() and live_light and live_light.is_file())
 
-    dark_main = Image.open(live_dark if use_live else (qa_dir / "dark_640x480_main.png"))
+    if v11_dark.is_file() and v11_light.is_file():
+        left_src, right_src, use_live = v11_dark, v11_light, True
+    elif live_dark and live_dark.is_file() and live_light and live_light.is_file():
+        left_src, right_src, use_live = live_dark, live_light, True
+    elif qa_dir:
+        left_src, right_src, use_live = qa_dir / "dark_640x480_main.png", qa_dir / "light_720x480_explore.png", False
+    else:
+        raise FileNotFoundError(f"No live or QA screenshots found in {sdir}")
+
     dev1 = make_framed_screen(
-        dark_main,
+        Image.open(left_src),
         target_h=348,
         chassis_fill=(32, 30, 44, 255),
         chassis_border=(74, 68, 102, 255),
         bezel_col=(10, 9, 16, 255),
-        label="NEORETRO DARK  •  RG 40XX H (640×480)" if use_live else "NEORETRO DARK  •  4:3 (640×480)",
+        label=copy["left_live"] if use_live else copy["left_qa"],
         label_fg=(218, 210, 240, 255),
     )
     bg.alpha_composite(dev1, (54, 174))
 
-    light_exp = Image.open(live_light if use_live else (qa_dir / "light_720x480_explore.png"))
     dev2 = make_framed_screen(
-        light_exp,
+        Image.open(right_src),
         target_h=348,
         chassis_fill=(228, 224, 218, 255),
         chassis_border=(168, 158, 144, 255),
         bezel_col=(24, 22, 28, 255),
-        label="NEORETRO LIGHT  •  RG 40XX H (640×480)" if use_live else "NEORETRO LIGHT  •  3:2 RG SP (720×480)",
+        label=copy["right_live"] if use_live else copy["right_qa"],
         label_fg=(58, 50, 66, 255),
     )
     bg.alpha_composite(dev2, (W - dev2.width - 54, 174))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     bg.convert("RGB").save(out_path, optimize=True)
-    print(f"Rendered Social Preview -> {out_path} ({W}x{H}, live={use_live})")
+    print(f"Rendered Social Preview [{lang}] -> {out_path} ({W}x{H}, live={use_live})")
 
 
 def render_multi_res_strip(qa_dir: Path, out_path: Path) -> None:
@@ -271,12 +311,29 @@ def render_live_overview(live_dir: Path, out_path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--qa-dir", required=True, type=Path)
-    ap.add_argument("--live-dir", type=Path, default=None, help="Optional live hardware capture dir (share-review-v1-live)")
+    ap.add_argument("--qa-dir", type=Path, default=None, help="Optional full-res QA preview dir for multi-res gallery")
+    ap.add_argument("--screens-dir", type=Path, default=REPO_ROOT / "site/assets/screens", help="Live v1.1.0 RG 40XX H screenshots dir")
+    ap.add_argument("--live-dir", type=Path, default=None, help="Optional legacy live hardware capture dir")
     ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "assets/previews")
+    ap.add_argument("--site-dir", type=Path, default=REPO_ROOT / "site", help="Landing site dir for og-image.png / og-image-ru.png")
     args = ap.parse_args()
-    render_social_preview(args.qa_dir, args.out_dir / "social-preview-1280x640.png", live_dir=args.live_dir)
-    render_multi_res_strip(args.qa_dir, args.out_dir / "multi-res-gallery.png")
+
+    en_out = args.out_dir / "social-preview-1280x640.png"
+    ru_out = args.out_dir / "social-preview-1280x640-ru.png"
+    render_social_preview(en_out, lang="en", screens_dir=args.screens_dir, qa_dir=args.qa_dir, live_dir=args.live_dir)
+    render_social_preview(ru_out, lang="ru", screens_dir=args.screens_dir, qa_dir=args.qa_dir, live_dir=args.live_dir)
+
+    if args.site_dir and args.site_dir.is_dir():
+        import shutil
+        shutil.copy2(en_out, args.site_dir / "og-image.png")
+        shutil.copy2(ru_out, args.site_dir / "og-image-ru.png")
+        print(f"Synced OG images -> {args.site_dir / 'og-image.png'}, {args.site_dir / 'og-image-ru.png'}")
+
+    if args.qa_dir and (args.qa_dir / "light_720x720_main.png").is_file():
+        render_multi_res_strip(args.qa_dir, args.out_dir / "multi-res-gallery.png")
+        if args.site_dir and (args.site_dir / "assets").is_dir():
+            import shutil
+            shutil.copy2(args.out_dir / "multi-res-gallery.png", args.site_dir / "assets/multi-res-gallery.png")
     if args.live_dir and (args.live_dir / "01-dark-live/01_dark_main_menu.png").is_file():
         render_live_overview(args.live_dir, args.out_dir / "live-rg40xxh-overview.png")
 
