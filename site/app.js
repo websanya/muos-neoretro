@@ -3087,11 +3087,16 @@
     const ul = document.getElementById("exp-bullets");
     ul.replaceChildren.apply(ul, p.bullets.map((b) => el("li", { text: b })));
 
+    const panelEl = document.getElementById("explore-panel");
+    if (panelEl) panelEl.setAttribute("aria-labelledby", "tab-" + safeTab);
+    const panelGrid = document.getElementById("exp-panel-grid");
     const stage = document.getElementById("exp-shot-stage");
     if (stage) {
       const shots = mode === "dark" ? p.shotsDark : p.shotsLight;
+      const isDual = shots.length > 1;
       const gallery = shots.map((s) => ({ src: s.src, title: p.title, caption: s.cap }));
-      stage.classList.toggle("dual", shots.length > 1);
+      if (panelGrid) panelGrid.classList.toggle("is-dual", isDual);
+      stage.classList.toggle("dual", isDual);
       stage.replaceChildren.apply(stage, shots.map((s, idx) => {
         const trigger = el("button", { type: "button", className: "lightbox-trigger", "aria-label": s.cap },
           el("img", { src: s.src, alt: s.cap, width: "640", height: "480", loading: "lazy", decoding: "async" }),

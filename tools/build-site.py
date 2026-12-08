@@ -741,10 +741,12 @@ def build_html(data: dict, lang: str) -> str:
             </div>
             <span class="hw-bar-tag" id="exp-tag">{e(hybrid["tag"])}</span>
           </div>
-          <div class="hw-body explore-panel-grid">
+          <div class="hw-body explore-panel-grid is-dual" id="exp-panel-grid">
             <div class="stack-details">
-              <h3 class="card-title" id="exp-title">{e(hybrid["title"])}</h3>
-              <p class="card-summary" id="exp-summary">{e(hybrid["summary"])}</p>
+              <div class="stack-details-head">
+                <h3 class="card-title" id="exp-title">{e(hybrid["title"])}</h3>
+                <p class="card-summary" id="exp-summary">{e(hybrid["summary"])}</p>
+              </div>
               <ul class="bullet-list" id="exp-bullets">
 {exp_bullets_html}
               </ul>
