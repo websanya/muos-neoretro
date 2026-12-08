@@ -43,10 +43,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Check Python syntax, layout specification & static site parity
+      - name: Check Python syntax, layout specification, unit tests & static site parity
         run: |
-          python3 -m py_compile tools/*.py tools/control-muos-theme companion/*.py
+          python3 -m py_compile tools/*.py tools/control-muos-theme companion/*.py tests/*.py
           python3 tools/layout_spec.py
+          python3 -m unittest discover -s tests -v
           python3 tools/build-site.py --check
 
   build-and-validate:

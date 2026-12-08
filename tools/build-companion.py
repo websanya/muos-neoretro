@@ -3,15 +3,17 @@
 
 Packages safely staged Companion Pack components:
   - task/NeoRetro - Setup & Personalize.sh      (TASK_PROMPT interactive wizard)
+  - task/NeoRetro - Explore View Mode.sh        (List / Hybrid / Full Carousel switcher)
+  - task/NeoRetro - RetroArch Theme.sh          (Ozone + XMB + RGUI NeoRetro theme sync)
   - task/NeoRetro - Customize Collection.sh     (v1.0 on-device Collection Editor)
   - task/NeoRetro - Toggle Dark & Light.sh      (1-click manual theme/catalogue swap)
   - task/NeoRetro - Frame System Boxart.sh      (optional per-system raw cover framer)
   - task/NeoRetro - Uninstall & Restore.sh      (full backup restoration & cleanup)
   - init/neoretro-daynight.sh                   (disabled until enabled via Setup)
   - init/neoretro-coll-watch.sh                 (disabled until enabled via Setup)
-  - init/neoretro-companion/                    (daemons, personalizer, 12 device renders,
-                                                 5-res templates, 5-res folder cards,
-                                                 Scrappy XML templates & Artie masks, fonts + OFL)
+  - init/neoretro-companion/                    (daemons, personalizer, RetroArch sync,
+                                                 12 device renders, 5-res templates,
+                                                 5-res folder cards, Scrappy/Artie, fonts + OFL)
 """
 
 from __future__ import annotations
@@ -68,6 +70,7 @@ THEME_LIGHT="NeoRetro Light"
 DARK_ALT="Dark"
 LIGHT_ALT="Light"
 EXPLORE_MODE="list"
+ENABLE_RA_THEME=0
 
 load_cfg() {
     [ -f "$1" ] && [ ! -L "$1" ] || return 0
@@ -91,6 +94,7 @@ load_cfg() {
             DARK_ALT)          case "$_v" in ""|*/*|*..*|*[!A-Za-z0-9_-]*) ;; *) DARK_ALT="$_v" ;; esac ;;
             LIGHT_ALT)         case "$_v" in ""|*/*|*..*|*[!A-Za-z0-9_-]*) ;; *) LIGHT_ALT="$_v" ;; esac ;;
             EXPLORE_MODE)      case "$_v" in list|hybrid|carousel) EXPLORE_MODE="$_v" ;; esac ;;
+            ENABLE_RA_THEME)   case "$_v" in 0|1) ENABLE_RA_THEME="$_v" ;; esac ;;
         esac
     done < "$1"
 }
@@ -284,6 +288,11 @@ if [ "$WARMTH_SYNC" = "1" ]; then
         fi
     fi
 fi
+
+# Optional RetroArch Theme Sync (Ozone + XMB + RGUI) matching active mode & accent
+if [ "$ENABLE_RA_THEME" = "1" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ] && command -v python3 >/dev/null 2>&1; then
+    python3 "$COMP_DIR/retroarch_theme_sync.py" --apply --mode "$TARGET_MODE" --accent "$TARGET_ALT" --driver keep >/dev/null 2>&1 || true
+fi
 '''
 
 COLL_WATCH_SH = r'''#!/bin/sh
@@ -415,6 +424,7 @@ WARMTH_SYNC=0
 DARK_ALT="Dark"
 LIGHT_ALT="Light"
 EXPLORE_MODE="list"
+ENABLE_RA_THEME=0
 
 load_cfg() {
     [ -f "$1" ] && [ ! -L "$1" ] || return 0
@@ -422,13 +432,14 @@ load_cfg() {
         case "$_k" in ""|\#*) continue ;; esac
         _v=${_v%\"}; _v=${_v#\"}; _v=${_v%\'}; _v=${_v#\'}
         case "$_k" in
-            DAY_START)      case "$_v" in ""|*[!0-9]*) ;; *) DAY_START="$_v" ;; esac ;;
-            NIGHT_START)    case "$_v" in ""|*[!0-9]*) ;; *) NIGHT_START="$_v" ;; esac ;;
-            NIGHT_RGB_MODE) case "$_v" in stealth|off|theme) NIGHT_RGB_MODE="$_v" ;; esac ;;
-            WARMTH_SYNC)    case "$_v" in 0|1) WARMTH_SYNC="$_v" ;; esac ;;
-            DARK_ALT)       case "$_v" in ""|*/*|*..*|*[!A-Za-z0-9_-]*) ;; *) DARK_ALT="$_v" ;; esac ;;
-            LIGHT_ALT)      case "$_v" in ""|*/*|*..*|*[!A-Za-z0-9_-]*) ;; *) LIGHT_ALT="$_v" ;; esac ;;
-            EXPLORE_MODE)   case "$_v" in list|hybrid|carousel) EXPLORE_MODE="$_v" ;; esac ;;
+            DAY_START)       case "$_v" in ""|*[!0-9]*) ;; *) DAY_START="$_v" ;; esac ;;
+            NIGHT_START)     case "$_v" in ""|*[!0-9]*) ;; *) NIGHT_START="$_v" ;; esac ;;
+            NIGHT_RGB_MODE)  case "$_v" in stealth|off|theme) NIGHT_RGB_MODE="$_v" ;; esac ;;
+            WARMTH_SYNC)     case "$_v" in 0|1) WARMTH_SYNC="$_v" ;; esac ;;
+            DARK_ALT)        case "$_v" in ""|*/*|*..*|*[!A-Za-z0-9_-]*) ;; *) DARK_ALT="$_v" ;; esac ;;
+            LIGHT_ALT)       case "$_v" in ""|*/*|*..*|*[!A-Za-z0-9_-]*) ;; *) LIGHT_ALT="$_v" ;; esac ;;
+            EXPLORE_MODE)    case "$_v" in list|hybrid|carousel) EXPLORE_MODE="$_v" ;; esac ;;
+            ENABLE_RA_THEME) case "$_v" in 0|1) ENABLE_RA_THEME="$_v" ;; esac ;;
         esac
     done < "$1"
 }
@@ -443,6 +454,8 @@ DO_COLL=0
 DO_DAYNIGHT=0
 DO_VISUAL=0
 DO_SCRAPPY=0
+DO_RA_THEME="$ENABLE_RA_THEME"
+RA_DRIVER="keep"
 
 HAS_BOTH_THEMES=0
 if [ -d "/run/muos/storage/theme/NeoRetro Dark" ] && [ -d "/run/muos/storage/theme/NeoRetro Light" ]; then
@@ -463,6 +476,7 @@ case "$MODE_PICK" in
         DO_DAYNIGHT=0
         DO_VISUAL=0
         DO_SCRAPPY=0
+        DO_RA_THEME=0
         ;;
     "Full (All Modules)")
         DO_PERSONALIZE=1
@@ -471,19 +485,21 @@ case "$MODE_PICK" in
         DO_DAYNIGHT="$HAS_BOTH_THEMES"
         DO_VISUAL=1
         DO_SCRAPPY=1
+        DO_RA_THEME=1
+        RA_DRIVER="keep"
         ;;
     "Custom (Pick Modules)")
-        ANS=$(TASK_PROMPT "nrv_pers" "confirm" "1/5 Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        ANS=$(TASK_PROMPT "nrv_pers" "confirm" "1/7 Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_PERSONALIZE=1
 
-        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/5 Smart Folder Art" "Install 33+ NeoRetro console cards matched to your ROM folders via core.cfg (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/7 Smart Folder Art" "Install 33+ NeoRetro console cards matched to your ROM folders via core.cfg (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_FOLDERS=1
 
-        ANS=$(TASK_PROMPT "nrv_coll" "confirm" "3/5 Live Collection Daemon" "Enable kernel inotify watcher to auto-build 1-4 tile Collection covers (0% idle CPU, pauses in-game)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        ANS=$(TASK_PROMPT "nrv_coll" "confirm" "3/7 Live Collection Daemon" "Enable kernel inotify watcher to auto-build 1-4 tile Collection covers (0% idle CPU, pauses in-game)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_COLL=1
 
         if [ "$HAS_BOTH_THEMES" = "1" ]; then
-            SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/5 Day & Night Switching" "Choose Day/Night schedule (or Manual Only to keep Toggle task with no boot script):" "Standard (07:00-20:00)|Early (06:00-19:00)|Late (08:00-21:00)|Manual Only (No Daemon)|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+            SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/7 Day & Night Switching" "Choose Day/Night schedule (or Manual Only to keep Toggle task with no boot script):" "Standard (07:00-20:00)|Early (06:00-19:00)|Late (08:00-21:00)|Manual Only (No Daemon)|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
             case "$SCHED_PICK" in
                 "Standard (07:00-20:00)") DO_DAYNIGHT=1; DAY_START=7; NIGHT_START=20 ;;
                 "Early (06:00-19:00)")    DO_DAYNIGHT=1; DAY_START=6; NIGHT_START=19 ;;
@@ -516,7 +532,7 @@ case "$MODE_PICK" in
             fi
         fi
 
-        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/6 Visual Polish & Templates" "Apply instant boxart transitions (13) / clean History, and stage Scrappy XML + Artie masks?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/7 Visual Polish & Templates" "Apply instant boxart transitions (13) / clean History, and stage Scrappy XML + Artie masks?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
         case "$EXTRA_PICK" in
             "Both (Polish + Templates)") DO_VISUAL=1; DO_SCRAPPY=1 ;;
             "Visual Polish Only")        DO_VISUAL=1; DO_SCRAPPY=0 ;;
@@ -524,11 +540,20 @@ case "$MODE_PICK" in
             *)                           DO_VISUAL=0; DO_SCRAPPY=0 ;;
         esac
 
-        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/6 Explore View Mode" "Choose how Explore displays consoles & games (changeable anytime via Explore View Mode task):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)" "List (Classic Dual-Pane)") || EXP_PICK="List (Classic Dual-Pane)"
+        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/7 Explore View Mode" "Choose how Explore displays consoles & games (changeable anytime via Explore View Mode task):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)" "List (Classic Dual-Pane)") || EXP_PICK="List (Classic Dual-Pane)"
         case "$EXP_PICK" in
             "Hybrid (Consoles Carousel + Games List)") EXPLORE_MODE="hybrid" ;;
             "Full Carousel (Consoles + Games)")        EXPLORE_MODE="carousel" ;;
             *)                                         EXPLORE_MODE="list" ;;
+        esac
+
+        RA_PICK=$(TASK_PROMPT "nrv_ra" "choice" "7/7 RetroArch Theme Sync" "Style RetroArch (Ozone + XMB + RGUI) in NeoRetro Dark/Light & IBM Plex Sans (reversible):" "All 3 Drivers (Keep Current)|Switch to Ozone|Switch to XMB|Switch to RGUI|Off" "All 3 Drivers (Keep Current)") || RA_PICK="Off"
+        case "$RA_PICK" in
+            "All 3 Drivers (Keep Current)") DO_RA_THEME=1; RA_DRIVER="keep" ;;
+            "Switch to Ozone")              DO_RA_THEME=1; RA_DRIVER="ozone" ;;
+            "Switch to XMB")                DO_RA_THEME=1; RA_DRIVER="xmb" ;;
+            "Switch to RGUI")               DO_RA_THEME=1; RA_DRIVER="rgui" ;;
+            *)                              DO_RA_THEME=0; RA_DRIVER="keep" ;;
         esac
         ;;
 esac
@@ -552,6 +577,7 @@ THEME_LIGHT="NeoRetro Light"
 DARK_ALT="$DARK_ALT"
 LIGHT_ALT="$LIGHT_ALT"
 EXPLORE_MODE="$EXPLORE_MODE"
+ENABLE_RA_THEME=$DO_RA_THEME
 EOF
     mv -f -- "$CFG_TMP" "$CFG"
     CFG_TMP=""
@@ -634,6 +660,14 @@ fi
 if [ "$DO_DAYNIGHT" = "1" ]; then
     TASK_STATUS "Applying Day/Night schedule..."
     sh /run/muos/storage/init/neoretro-daynight.sh
+fi
+
+if [ "$DO_RA_THEME" = "1" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ]; then
+    TASK_STATUS "Syncing RetroArch themes (Ozone, XMB, RGUI)..."
+    python3 "$COMP_DIR/retroarch_theme_sync.py" --apply --mode auto --accent auto --driver "$RA_DRIVER" 2>/dev/null || true
+elif [ "$DO_RA_THEME" = "0" ] && [ -f "$BK_DIR/retroarch_orig.json" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ]; then
+    TASK_STATUS "Restoring original RetroArch theme settings..."
+    python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>/dev/null || true
 fi
 
 if [ "$DO_COLL" = "1" ]; then
@@ -956,6 +990,107 @@ TASK_COMPLETE "Explore View Mode set to $TARGET!"
 exit 0
 '''
 
+TASK_RETROARCH_THEME_SH = r'''#!/bin/sh
+# HELP: Sync NeoRetro Dark & Light Themes to RetroArch (Ozone, XMB & RGUI)
+# ICON: theme
+# EXECUTION_MODE: progress
+# CAN_CANCEL: 1
+# PROTOCOL_VERSION: 1
+# shellcheck disable=SC1091
+
+umask 022
+
+. /opt/muos/script/var/config.sh 2>/dev/null || true
+. /opt/muos/script/var/ui.sh 2>/dev/null || true
+
+COMP_DIR="/run/muos/storage/init/neoretro-companion"
+CFG="$COMP_DIR/config.env"
+RA_CONF="/opt/muos/share/info/config/retroarch.cfg"
+
+CFG_TMP=""
+cleanup_tmp() {
+    [ -n "$CFG_TMP" ] && rm -f -- "$CFG_TMP" "${CFG_TMP}.2"
+}
+trap cleanup_tmp EXIT INT TERM
+
+update_cfg_flag() {
+    _flag="$1"
+    [ ! -L "$CFG" ] || return 0
+    CFG_TMP=$(mktemp "$COMP_DIR/.config.env.XXXXXX")
+    if [ -f "$CFG" ]; then
+        if grep -q '^ENABLE_RA_THEME=' "$CFG" 2>/dev/null; then
+            sed "s/^ENABLE_RA_THEME=.*/ENABLE_RA_THEME=$_flag/" "$CFG" > "$CFG_TMP"
+        else
+            cat "$CFG" > "$CFG_TMP"
+            printf 'ENABLE_RA_THEME=%s\n' "$_flag" >> "$CFG_TMP"
+        fi
+    else
+        if [ -f "$COMP_DIR/config.env.default" ] && [ ! -L "$COMP_DIR/config.env.default" ]; then
+            cat "$COMP_DIR/config.env.default" > "$CFG_TMP"
+        fi
+        if grep -q '^ENABLE_RA_THEME=' "$CFG_TMP" 2>/dev/null; then
+            sed "s/^ENABLE_RA_THEME=.*/ENABLE_RA_THEME=$_flag/" "$CFG_TMP" > "${CFG_TMP}.2"
+            mv -f -- "${CFG_TMP}.2" "$CFG_TMP"
+        else
+            printf 'ENABLE_RA_THEME=%s\n' "$_flag" >> "$CFG_TMP"
+        fi
+    fi
+    mv -f -- "$CFG_TMP" "$CFG"
+    CFG_TMP=""
+}
+
+TASK_BEGIN "neoretro_ra_theme" "NeoRetro RetroArch Theme"
+
+if ! command -v python3 >/dev/null 2>&1; then
+    TASK_ERROR "missing_deps" "python3 not found on this muOS build."
+    TASK_COMPLETE "Aborted."
+    exit 1
+fi
+
+if [ ! -f "$RA_CONF" ]; then
+    TASK_COMPLETE "RetroArch config not found at $RA_CONF. Launch RetroArch once first."
+    exit 0
+fi
+
+CUR_DRV=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --status 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('menu_driver','ozone'))" 2>/dev/null || echo "ozone")
+
+PICK=$(TASK_PROMPT "nrv_ra_task" "choice" "RetroArch Theme Sync" "Current driver: $CUR_DRV. Apply NeoRetro Dark/Light & IBM Plex Sans across Ozone, XMB and RGUI:" "Sync All 3 Drivers (Keep Current)|Switch Driver: Ozone (Modern)|Switch Driver: XMB (PS3/PSP Bar)|Switch Driver: RGUI (Classic Pixel)|Disable & Restore Original RetroArch|Cancel" "Sync All 3 Drivers (Keep Current)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+
+case "$PICK" in
+    "Sync All 3 Drivers (Keep Current)")
+        TARGET_DRV="keep"
+        ;;
+    "Switch Driver: Ozone (Modern)")
+        TARGET_DRV="ozone"
+        ;;
+    "Switch Driver: XMB (PS3/PSP Bar)")
+        TARGET_DRV="xmb"
+        ;;
+    "Switch Driver: RGUI (Classic Pixel)")
+        TARGET_DRV="rgui"
+        ;;
+    "Disable & Restore Original RetroArch")
+        TASK_STATUS "Restoring original RetroArch theme settings..."
+        update_cfg_flag 0
+        MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1 || true)
+        sync
+        TASK_COMPLETE "${MSG:-Original RetroArch settings restored.}"
+        exit 0
+        ;;
+    *)
+        TASK_COMPLETE "Cancelled"
+        exit 0
+        ;;
+esac
+
+update_cfg_flag 1
+TASK_STATUS "Applying NeoRetro theme across Ozone, XMB & RGUI..."
+MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --apply --mode auto --accent auto --driver "$TARGET_DRV" 2>&1 || true)
+sync
+TASK_COMPLETE "${MSG:-RetroArch theme synced!}"
+exit 0
+'''
+
 TASK_UNINSTALL_SH = r'''#!/bin/sh
 # HELP: Uninstall NeoRetro Companion & Restore All Backups Cleanly
 # ICON: backup
@@ -1127,6 +1262,10 @@ fi
 if command -v UPDATE_BOOTLOGO >/dev/null 2>&1; then
     UPDATE_BOOTLOGO 2>/dev/null || true
 fi
+if [ -f "$COMP_DIR/retroarch_theme_sync.py" ] && [ ! -L "$COMP_DIR/retroarch_theme_sync.py" ] && command -v python3 >/dev/null 2>&1; then
+    TASK_STATUS "Restoring original RetroArch theme settings..."
+    python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>/dev/null || true
+fi
 if [ "$COMP_DIR" = "/run/muos/storage/init/neoretro-companion" ] && [ ! -L "$COMP_DIR" ]; then
     rm -rf -- "$COMP_DIR"
 fi
@@ -1273,6 +1412,131 @@ def write_carousel_assets(stage_comp: Path) -> None:
             canvas.save(rdir / f"pedestal_{mode}.png", optimize=True)
 
 
+def _hex_rgb(h: str) -> tuple[int, int, int]:
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+_BAYER_4X4 = (
+    (0, 8, 2, 10),
+    (12, 4, 14, 6),
+    (3, 11, 1, 9),
+    (15, 7, 13, 5),
+)
+
+
+def _render_xmb_wallpaper(w: int, h: int, sc: float, mode: str, pal: dict) -> Image.Image:
+    """Generate a velvety, zero-banding RetroArch XMB backdrop in NeoRetro Dark or Light.
+
+    Renders a smooth studio gradient with a subtle XMB silk-wave sheen and ambient glow
+    using analytical float falloff + 4x4 Bayer dithering (24-bit RGB PNG, no posterization),
+    topped with the signature NeoRetro micro dot-grid and 2px accent hairline.
+    """
+    import math
+
+    is_light = (mode == "light")
+    bg_top = _hex_rgb(pal["bg"])
+    bg_bot = _hex_rgb(pal["bg2"]) if is_light else (
+        max(0, bg_top[0] - 6),
+        max(0, bg_top[1] - 5),
+        max(0, bg_top[2] - 10),
+    )
+    acc = _hex_rgb(pal["accent"])
+    hi_col = (255, 253, 247) if is_light else acc
+
+    # Compute smooth float field at half resolution then bicubic-upscale for speed + silky smoothness
+    sw, sh = max(160, w // 2), max(120, h // 2)
+    buf = bytearray(sw * sh * 3)
+    pos = 0
+    for sy in range(sh):
+        ny = sy / max(1, sh - 1)
+        by_row = _BAYER_4X4[sy & 3]
+        base_r = bg_top[0] * (1.0 - ny) + bg_bot[0] * ny
+        base_g = bg_top[1] * (1.0 - ny) + bg_bot[1] * ny
+        base_b = bg_top[2] * (1.0 - ny) + bg_bot[2] * ny
+        for sx in range(sw):
+            nx = sx / max(1, sw - 1)
+            # Soft ambient studio lift behind XMB active column
+            dx = (nx - 0.28) / 0.58
+            dy = (ny - 0.46) / 0.54
+            glow = math.exp(-(dx * dx + dy * dy))
+
+            # Subtle iconic XMB flowing horizontal silk ribbon sheen (two gentle crossing sines)
+            wave1 = 0.52 + 0.08 * math.sin(nx * 4.4 + 0.4)
+            wave2 = 0.56 + 0.06 * math.sin(nx * 3.1 + 2.3)
+            dw1 = (ny - wave1) / 0.13
+            dw2 = (ny - wave2) / 0.18
+            ribbon = math.exp(-dw1 * dw1) * 0.65 + math.exp(-dw2 * dw2) * 0.40
+
+            if is_light:
+                # Warm sunlit paper highlight + whisper-soft accent silk ribbon
+                g_mix = 0.34 * glow
+                a_mix = 0.065 * ribbon
+                r = base_r * (1.0 - g_mix) + hi_col[0] * g_mix
+                g = base_g * (1.0 - g_mix) + hi_col[1] * g_mix
+                b = base_b * (1.0 - g_mix) + hi_col[2] * g_mix
+                r = r * (1.0 - a_mix) + acc[0] * a_mix
+                g = g * (1.0 - a_mix) + acc[1] * a_mix
+                b = b * (1.0 - a_mix) + acc[2] * a_mix
+            else:
+                # Deep midnight plum with refined accent glow + calm XMB silk wave
+                a_mix = 0.11 * glow + 0.085 * ribbon
+                r = base_r * (1.0 - a_mix) + acc[0] * a_mix
+                g = base_g * (1.0 - a_mix) + acc[1] * a_mix
+                b = base_b * (1.0 - a_mix) + acc[2] * a_mix
+
+            # Subtle edge vignette on dark for focus
+            if not is_light:
+                vx = (nx - 0.5) * 1.4
+                vy = (ny - 0.5) * 1.4
+                vig = max(0.82, 1.0 - 0.16 * (vx * vx + vy * vy))
+                r *= vig
+                g *= vig
+                b *= vig
+
+            # Stationary 4x4 Bayer ordered dither (+-0.45 LSB) to kill dark-mode 8-bit banding
+            dith = (by_row[sx & 3] / 16.0 - 0.46875) * 0.9
+            buf[pos] = max(0, min(255, int(r + 0.5 + dith)))
+            buf[pos + 1] = max(0, min(255, int(g + 0.5 + dith)))
+            buf[pos + 2] = max(0, min(255, int(b + 0.5 + dith)))
+            pos += 3
+
+    base_im = Image.frombytes("RGB", (sw, sh), bytes(buf)).resize((w, h), Image.Resampling.BICUBIC).convert("RGBA")
+
+    # Signature subtle NeoRetro micro dot-grid + 2px top accent hairline at native resolution
+    ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    step = max(14, round(16 * sc))
+    dot_col = (92, 76, 56, 15) if is_light else (255, 255, 255, 11)
+    for dy in range(step // 2, h, step):
+        for dx in range(step // 2, w, step):
+            od.point((dx, dy), fill=dot_col)
+    bw = max(2, round(2 * sc))
+    od.rectangle([0, 0, w - 1, bw - 1], fill=(*acc, 235 if is_light else 220))
+    bdr = _hex_rgb(pal["border_dark"])
+    od.rectangle([0, h - 1, w - 1, h - 1], fill=(*bdr, 120))
+
+    return Image.alpha_composite(base_im, ov).convert("RGB")
+
+
+def write_retroarch_assets(stage_comp: Path) -> None:
+    """Generate RetroArch RGUI custom .cfg presets & 5-res XMB wallpapers for all 6 NeoRetro palettes."""
+    sys.path.insert(0, str(COMP_SRC))
+    from retroarch_theme_sync import RA_PALETTES, render_rgui_preset_text
+
+    rgui_dir = stage_comp / "retroarch/rgui"
+    rgui_dir.mkdir(parents=True, exist_ok=True)
+    for (_mode, _accent), pal in RA_PALETTES.items():
+        (rgui_dir / f"{pal['slug']}.cfg").write_text(render_rgui_preset_text(pal), encoding="utf-8")
+
+    for rname in ALL_RESOLUTIONS:
+        spec = SPECS[rname]
+        xmb_rdir = stage_comp / "retroarch/xmb" / rname
+        xmb_rdir.mkdir(parents=True, exist_ok=True)
+        for (mode, _accent), pal in RA_PALETTES.items():
+            im = _render_xmb_wallpaper(spec.w, spec.h, spec.scale_min, mode, pal)
+            im.save(xmb_rdir / f"{pal['slug']}.png", optimize=True)
+
+
 def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_dir: Path) -> Path:
     stage = REPO_ROOT / "build/companion-stage"
     if stage.exists():
@@ -1288,6 +1552,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     tasks = {
         "NeoRetro - Setup & Personalize.sh": TASK_SETUP_SH,
         "NeoRetro - Explore View Mode.sh": TASK_EXPLORE_MODE_SH,
+        "NeoRetro - RetroArch Theme.sh": TASK_RETROARCH_THEME_SH,
         "NeoRetro - Customize Collection.sh": TASK_CUSTOMIZE_COLL_SH,
         "NeoRetro - Toggle Dark & Light.sh": TASK_TOGGLE_DN_SH,
         "NeoRetro - Frame System Boxart.sh": TASK_FRAME_GAMES_SH,
@@ -1313,6 +1578,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     shutil.copy2(COMP_SRC / "smart_folder_matcher.py", comp_dir / "smart_folder_matcher.py")
     shutil.copy2(COMP_SRC / "bulk_game_framer.py", comp_dir / "bulk_game_framer.py")
     shutil.copy2(COMP_SRC / "carousel_grid_builder.py", comp_dir / "carousel_grid_builder.py")
+    shutil.copy2(COMP_SRC / "retroarch_theme_sync.py", comp_dir / "retroarch_theme_sync.py")
     for pyf in comp_dir.glob("*.py"):
         pyf.chmod(0o755)
 
@@ -1324,16 +1590,17 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         im.save(comp_dir / "devices" / png.name, optimize=True)
 
     # 5. Fonts + OFL.txt
-    for fn in ("IBMPlexSans-Bold.ttf", "JetBrainsMono-Bold.ttf", "OFL.txt"):
+    for fn in ("IBMPlexSans-Bold.ttf", "IBMPlexSans-SemiBold.ttf", "JetBrainsMono-Bold.ttf", "OFL.txt"):
         shutil.copy2(FONTS_SRC / fn, comp_dir / "fonts" / fn)
 
     # 6. Multi-res Variant B collection templates & folder cards
     shutil.copytree(templates_dir, comp_dir / "templates")
     shutil.copytree(folder_cards_dir, comp_dir / "folder-cards")
 
-    # 7. Scrappy XML templates, Artie frame masks & Direction A v3 Carousel pedestals/consoles
+    # 7. Scrappy XML, Artie masks, Direction A v3 Carousel pedestals/consoles & RetroArch presets/wallpapers
     write_scrappy_and_artie_assets(comp_dir)
     write_carousel_assets(comp_dir)
+    write_retroarch_assets(comp_dir)
 
     # 8. Default disabled config.env.default (never overwrites an existing user config.env on upgrades!)
     (comp_dir / "config.env.default").write_text(
@@ -1341,7 +1608,8 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         "STEALTH_START=23\nSTEALTH_END=7\nNIGHT_RGB_MODE=\"stealth\"\n"
         "STEALTH_BRI=18\nDARK_BRI=45\nLIGHT_BRI=95\nWARMTH_SYNC=0\n"
         "THEME_DARK=\"NeoRetro Dark\"\nTHEME_LIGHT=\"NeoRetro Light\"\n"
-        "DARK_ALT=\"Dark\"\nLIGHT_ALT=\"Light\"\nEXPLORE_MODE=\"list\"\n",
+        "DARK_ALT=\"Dark\"\nLIGHT_ALT=\"Light\"\nEXPLORE_MODE=\"list\"\n"
+        "ENABLE_RA_THEME=0\n",
         encoding="utf-8",
     )
 
