@@ -154,10 +154,10 @@ def render_social_preview(
     d.text((W - 54, 108), copy["features"], font=load_font(FONT_SANS_SEMI, 17), fill=(82, 72, 92, 255), anchor="ra")
     d.text((W - 54, 138), copy["url"], font=load_font(FONT_MONO_BOLD, 14), fill=(168, 75, 66, 255), anchor="ra")
 
-    # Prefer v1.1.0 live RG 40XX H captures (dark_carousel.png + light_bar.png)
+    # Prefer v1.1.0+ live RG 40XX H captures (dark_carousel + light_bar, WebP or PNG)
     sdir = screens_dir or (REPO_ROOT / "site/assets/screens")
-    v11_dark = sdir / "dark_carousel.png"
-    v11_light = sdir / "light_bar.png"
+    v11_dark = next((sdir / f"dark_carousel.{ext}" for ext in ("webp", "png") if (sdir / f"dark_carousel.{ext}").is_file()), sdir / "dark_carousel.webp")
+    v11_light = next((sdir / f"light_bar.{ext}" for ext in ("webp", "png") if (sdir / f"light_bar.{ext}").is_file()), sdir / "light_bar.webp")
     live_dark = (live_dir / "01-dark-live/01_dark_main_menu.png") if live_dir else None
     live_light = (live_dir / "02-light-live/02_light_explore_systems.png") if live_dir else None
 
@@ -332,8 +332,8 @@ def main() -> None:
     if args.qa_dir and (args.qa_dir / "light_720x720_main.png").is_file():
         render_multi_res_strip(args.qa_dir, args.out_dir / "multi-res-gallery.png")
         if args.site_dir and (args.site_dir / "assets").is_dir():
-            import shutil
-            shutil.copy2(args.out_dir / "multi-res-gallery.png", args.site_dir / "assets/multi-res-gallery.png")
+            with Image.open(args.out_dir / "multi-res-gallery.png") as im:
+                im.save(args.site_dir / "assets/multi-res-gallery.webp", format="WEBP", quality=92, method=6)
     if args.live_dir and (args.live_dir / "01-dark-live/01_dark_main_menu.png").is_file():
         render_live_overview(args.live_dir, args.out_dir / "live-rg40xxh-overview.png")
 

@@ -1,38 +1,318 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-asset-base="">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>NeoRetro for muOS | Dark &amp; Light themes for 5 native resolutions</title>
-  <meta name="description" content="Dark and Light themes for muOS 2606.0 Andromeda+ across all 5 native resolutions, with a 3-slot horizontal Explore carousel, opaque Pickles and RetroArch HUD overlays, and an optional Companion pack.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <title>NeoRetro for muOS | Dark &amp; Light Theme (Anbernic, TrimUI)</title>
+  <meta name="description" content="Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions (640x480 to 720p): Explore carousel, opaque Pickles HUDs, and optional Companion.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
   <link rel="canonical" href="https://websanya.github.io/muos-neoretro/">
   <link rel="alternate" hreflang="en" href="https://websanya.github.io/muos-neoretro/">
   <link rel="alternate" hreflang="ru" href="https://websanya.github.io/muos-neoretro/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://websanya.github.io/muos-neoretro/">
+  <link rel="alternate" type="text/markdown" href="https://websanya.github.io/muos-neoretro/index.md">
+  <link rel="describedby" type="text/plain" href="https://websanya.github.io/muos-neoretro/llms.txt">
+  <link rel="me" href="https://websanya.ru/">
+  <link rel="me" href="https://github.com/websanya">
+  <link rel="me" href="https://t.me/websanya">
+  <link rel="me" href="https://habr.com/ru/users/websanya/">
+  <link rel="me" href="https://contacts.usetech.ru/websanya/">
+
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NeoRetro for muOS">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
   <meta property="og:url" content="https://websanya.github.io/muos-neoretro/">
-  <meta property="og:title" content="NeoRetro for muOS | Dark &amp; Light themes for 5 native resolutions">
-  <meta property="og:description" content="Dark and Light themes for muOS 2606.0 Andromeda+ across all 5 native resolutions, with a 3-slot horizontal Explore carousel, opaque Pickles and RetroArch HUD overlays, and an optional Companion pack.">
+  <meta property="og:title" content="NeoRetro for muOS | Dark &amp; Light Theme (Anbernic, TrimUI)">
+  <meta property="og:description" content="Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions (640x480 to 720p): Explore carousel, opaque Pickles HUDs, and optional Companion.">
   <meta property="og:image" content="https://websanya.github.io/muos-neoretro/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="NeoRetro Dark and Light themes for muOS Andromeda on Anbernic RG 40XX H showing Explore carousel and 320x40 volume bar">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="NeoRetro for muOS | Dark &amp; Light themes for 5 native resolutions">
-  <meta name="twitter:description" content="Dark and Light themes for muOS 2606.0 Andromeda+ across all 5 native resolutions, with a 3-slot horizontal Explore carousel, opaque Pickles and RetroArch HUD overlays, and an optional Companion pack.">
+  <meta name="twitter:title" content="NeoRetro for muOS | Dark &amp; Light Theme (Anbernic, TrimUI)">
+  <meta name="twitter:description" content="Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions (640x480 to 720p): Explore carousel, opaque Pickles HUDs, and optional Companion.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-neoretro/og-image.png">
+  <meta name="twitter:image:alt" content="NeoRetro Dark and Light themes for muOS Andromeda on Anbernic RG 40XX H showing Explore carousel and 320x40 volume bar">
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='24' rx='4' fill='%23141122'/%3E%3Crect x='4' y='6' width='24' height='20' rx='2' fill='%23201b36'/%3E%3Crect x='7' y='9' width='18' height='10' rx='1' fill='%23141122'/%3E%3Crect x='9' y='11' width='6' height='6' fill='%23e27996'/%3E%3Crect x='17' y='13' width='6' height='4' fill='%2356d4ca'/%3E%3Crect x='7' y='21' width='5' height='3' fill='%23f6f1e6'/%3E%3Crect x='20' y='21' width='2' height='3' fill='%23e27996'/%3E%3Crect x='23' y='21' width='2' height='3' fill='%23ebc25e'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" as="image" href="assets/rg40xxh-chassis.webp" fetchpriority="high">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117",
+      "name": "Alexander Goncharov",
+      "alternateName": [
+        "websanya",
+        "Александр Гончаров",
+        "Alexander Goncharov",
+        "Вебсаня"
+      ],
+      "url": "https://websanya.ru/",
+      "sameAs": [
+        "https://websanya.ru/",
+        "https://github.com/websanya",
+        "https://t.me/websanya",
+        "https://habr.com/ru/users/websanya/",
+        "https://contacts.usetech.ru/websanya/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://websanya.github.io/muos-neoretro/#website",
+      "url": "https://websanya.github.io/muos-neoretro/",
+      "name": "NeoRetro for muOS",
+      "inLanguage": [
+        "en",
+        "ru"
+      ],
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://websanya.github.io/muos-neoretro/#webpage",
+      "url": "https://websanya.github.io/muos-neoretro/",
+      "name": "NeoRetro for muOS | Dark & Light Theme (Anbernic, TrimUI)",
+      "description": "Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions (640x480 to 720p): Explore carousel, opaque Pickles HUDs, and optional Companion.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://websanya.github.io/muos-neoretro/#website"
+      },
+      "mainEntity": {
+        "@id": "https://websanya.github.io/muos-neoretro/#software"
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      },
+      "relatedLink": [
+        "https://websanya.github.io/muos-observer/",
+        "https://websanya.ru/"
+      ],
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://websanya.github.io/muos-neoretro/og-image.png",
+        "width": 1280,
+        "height": 640
+      }
+    },
+    {
+      "@type": [
+        "SoftwareApplication",
+        "SoftwareSourceCode"
+      ],
+      "@id": "https://websanya.github.io/muos-neoretro/#software",
+      "name": "NeoRetro for muOS",
+      "alternateName": [
+        "NeoRetro Dark",
+        "NeoRetro Light",
+        "muos-neoretro"
+      ],
+      "description": "Dark and Light .muxthm theme pair for muOS (MustardOS) 2606.0 Andromeda+ with native layouts for 640x480, 720x480, 720x720, 1024x768, and 1280x720 handhelds, a 3-slot horizontal Explore carousel, opaque Pickles and RetroArch HUD overlays, and an optional no-SSH Python/POSIX Companion pack.",
+      "url": "https://websanya.github.io/muos-neoretro/",
+      "applicationCategory": "DesktopEnhancementApplication",
+      "operatingSystem": "muOS 2606.0 Andromeda+ (Linux ARM64)",
+      "softwareVersion": "1.1.1",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-08",
+      "license": "https://github.com/websanya/muos-neoretro/blob/main/LICENSE",
+      "codeRepository": "https://github.com/websanya/muos-neoretro",
+      "programmingLanguage": [
+        "Python",
+        "POSIX Shell"
+      ],
+      "downloadUrl": [
+        "https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Dark.muxthm",
+        "https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Light.muxthm"
+      ],
+      "installUrl": "https://websanya.github.io/muos-neoretro/#install",
+      "softwareRequirements": "muOS 2606.0 Andromeda or newer on 640x480, 720x480, 720x720, 1024x768, or 1280x720 handhelds",
+      "softwareHelp": {
+        "@type": "WebPage",
+        "url": "https://github.com/websanya/muos-neoretro/blob/main/README.md"
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "screenshot": [
+        "https://websanya.github.io/muos-neoretro/assets/multi-res-gallery.webp",
+        "https://websanya.github.io/muos-neoretro/assets/screens/dark_carousel.webp",
+        "https://websanya.github.io/muos-neoretro/assets/screens/light_carousel.webp",
+        "https://websanya.github.io/muos-neoretro/assets/screens/dark_hud_gameplay.webp"
+      ],
+      "featureList": [
+        "Dedicated layouts for 5 native muOS resolutions: 640x480, 720x480, 720x720, 1024x768, 1280x720",
+        "Dark and Light themes with 6 accent alternates and matching rgbconf.sh stick LED configs",
+        "Opaque 0..9 in-game volume, brightness, and battery HUD overlays for Pickles and RetroArch",
+        "3-slot horizontal Explore carousel, Hybrid mode, and classic dual-column list switching",
+        "Native-resolution MPEG-4 ASP video loops cutting H700 video_decode CPU by 85% (33.8% to 5.0%)"
+      ],
+      "softwareAddOn": {
+        "@id": "https://websanya.github.io/muos-neoretro/#companion"
+      },
+      "mentions": {
+        "@id": "https://websanya.github.io/muos-observer/#software"
+      }
+    },
+    {
+      "@type": [
+        "SoftwareApplication",
+        "SoftwareSourceCode"
+      ],
+      "@id": "https://websanya.github.io/muos-neoretro/#companion",
+      "name": "NeoRetro Companion",
+      "description": "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) adding 12-handheld artwork matching, 33 console spec cards via core.cfg, 0% idle inotify collection collages, Explore View Mode switching, Day/Night scheduler, and full Uninstall & Restore rollback.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "muOS 2606.0 Andromeda+",
+      "softwareVersion": "1.1.1",
+      "license": "https://github.com/websanya/muos-neoretro/blob/main/LICENSE",
+      "codeRepository": "https://github.com/websanya/muos-neoretro",
+      "downloadUrl": "https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Companion.muxzip",
+      "softwareRequirements": "muOS 2606.0 Andromeda+ built-in Python 3.11 stdlib, POSIX sh, and ImageMagick",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      }
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://websanya.github.io/muos-neoretro/#video-screensaver",
+      "name": "NeoRetro 21-second 7-console screensaver loop",
+      "description": "21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 ASP for H700).",
+      "thumbnailUrl": "https://websanya.github.io/muos-neoretro/assets/screens/light_carousel.webp",
+      "contentUrl": "https://websanya.github.io/muos-neoretro/assets/video/screensaver_dark.mp4",
+      "uploadDate": "2026-12-06T00:00:00Z",
+      "duration": "PT21S"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://websanya.github.io/muos-neoretro/#video-walkthrough",
+      "name": "NeoRetro 60-second live walkthrough on Anbernic RG 40XX H",
+      "description": "Unedited 60-second recording from an Anbernic RG 40XX H running muOS 2606.0 Andromeda (Dark & Light navigation, Pickles, and overlays).",
+      "thumbnailUrl": "https://websanya.github.io/muos-neoretro/assets/screens/light_main.webp",
+      "contentUrl": "https://websanya.github.io/muos-neoretro/assets/video/rg40xxh_live_walkthrough.mp4",
+      "uploadDate": "2026-12-06T00:00:00Z",
+      "duration": "PT60S"
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://websanya.github.io/muos-neoretro/#howto-install",
+      "name": "Install on muOS Andromeda in 3 steps",
+      "description": "Both .muxthm themes work standalone. Add NeoRetro-Companion.muxzip only if you want device artwork matching, carousel generation, or Day/Night switching.",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Copy archives to ARCHIVE/",
+          "text": "Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (and optionally NeoRetro-Companion.muxzip) to SD1/ARCHIVE/ or SD2/ARCHIVE/."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Install in Archive Manager",
+          "text": "Open Applications -> Archive Manager on your handheld to install the theme files, then select NeoRetro under Configuration -> Customisation -> Theme Picker."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Optional: run Companion setup",
+          "text": "If you installed Companion, open Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Switch layouts anytime via NeoRetro - Explore View Mode."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://websanya.github.io/muos-neoretro/#faq",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need NeoRetro Companion to use the themes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme files and rgbconf.sh. Together, the pair includes all 5 resolutions, 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked via muOS FAQ #48 resolution switching."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does NeoRetro work with Pickles in muOS 2606.0 Andromeda?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro's opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I switch between the horizontal Explore carousel and classic game lists?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. With optional NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick Classic List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Hybrid tracks only NeoRetro-created .nogrid markers and Uninstall & Restore reverts every backed-up file."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does NeoRetro work with non-English muOS interface languages?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for LVGL's translated CURRENT_ITEM_LABEL from Weblate instead of baking English headings into the background PNG."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Explore's right-hand frame works directly with raw covers from Scrappy, Artie, Boxart Buddy, and Skraper."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does muxlaunch.mp4 drain the battery or heat up the CPU?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "muxlaunch.mp4 is a 6-second 10fps MPEG-4 ASP loop (~49 KB at 640×480) measured at 5.0% video_decode CPU on H700 (down 85% from H.264 High, lowering idle SoC temp by ~5°C), with a static muxlaunch.png fallback. ANIMATED_BACKGROUND stays off on all other screens."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 
   <script src="theme-init.js"></script>
-
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -85,10 +365,10 @@
       </nav>
 
       <div class="header-controls">
-        <div class="segmented" role="group" aria-label="Language">
-          <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true" data-i18n="nav.langOptions.en">EN</button>
-          <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false" data-i18n="nav.langOptions.ru">RU</button>
-        </div>
+        <nav class="segmented" aria-label="Language">
+          <a class="seg-btn" href="./" aria-current="page">EN</a>
+          <a class="seg-btn" href="ru/" hreflang="ru" lang="ru">RU</a>
+        </nav>
 
         <div class="segmented theme-switch" role="group" aria-label="Theme">
           <button type="button" class="seg-btn" data-theme-btn="system" aria-pressed="true" title="System">
@@ -130,8 +410,8 @@
         <div class="hero-header">
           <div class="hero-copy">
             <p class="kicker-pill" data-i18n="hero.kicker">muOS 2606.0 Andromeda+ • 5 resolutions</p>
-            <h1 class="hero-title" data-i18n="hero.headline">Dark &amp; Light themes for all 5 muOS resolutions.</h1>
-            <p class="hero-lead" data-i18n="hero.subhead">Two standalone .muxthm themes built per resolution from 640×480 to 1280×720. Both include opaque in-game HUDs for Pickles and RetroArch, a horizontal Explore carousel, and an optional Companion pack.</p>
+            <h1 class="hero-title" data-i18n="hero.headline">NeoRetro Dark &amp; Light themes for muOS Andromeda.</h1>
+            <p class="hero-lead" data-i18n="hero.subhead">Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both include opaque Pickles and RetroArch HUDs, a 3-slot Explore carousel, and an optional no-SSH Companion pack.</p>
           </div>
 
           <div class="hero-actions">
@@ -227,21 +507,19 @@
                 </div>
 
                 <div class="handheld-shell" id="handheld-shell" data-accent="primary" data-view="chassis" tabindex="0">
-                  <!-- Layer 1: Exact 4:3 live screen, compact menu bar & non-blocking toast -->
                   <div class="hh-screen-frame">
-                    <div class="hh-screen" id="hh-screen" aria-live="polite"></div>
+                    <div class="hh-screen" id="hh-screen" aria-live="polite">
+                      <img class="hh-real-shot" src="assets/screens/light_carousel.webp" width="640" height="480" alt="NeoRetro Explore carousel preview on Anbernic RG 40XX H (640x480)" decoding="async">
+                    </div>
                     <div class="hh-vol-overlay" id="hh-vol-overlay" aria-hidden="true"></div>
                     <div class="hh-toast" id="hh-toast" aria-live="polite"></div>
                   </div>
 
-                  <!-- Layer 2: Photorealistic Matte Black RG 40XX H front chassis (transparent 4:3 cutout) -->
-                  <img class="hh-chassis-img" src="assets/rg40xxh-chassis.webp" width="1200" height="612" alt="Anbernic RG 40XX H matte black handheld shell">
+                  <img class="hh-chassis-img" src="assets/rg40xxh-chassis.webp" width="1200" height="612" alt="Anbernic RG 40XX H matte black handheld shell running NeoRetro for muOS" fetchpriority="high" decoding="async">
 
-                  <!-- Layer 3: Live glowing RGB LED light rings mapped onto the physical frosted stick collars -->
                   <span class="hh-rgb-ring ring-left" aria-hidden="true"></span>
                   <span class="hh-rgb-ring ring-right" aria-hidden="true"></span>
 
-                  <!-- Layer 4: Precision interactive hit zones mapped onto real physical buttons -->
                   <div class="hh-hit-layer">
                     <button type="button" class="hh-hit hit-dpad-u" id="btn-dpad-up" title="D-Pad Up (↑): Move / HUD +" aria-label="D-Pad Up"></button>
                     <button type="button" class="hh-hit hit-dpad-d" id="btn-dpad-down" title="D-Pad Down (↓): Move / HUD −" aria-label="D-Pad Down"></button>
@@ -260,7 +538,6 @@
                   </div>
                 </div>
 
-                <!-- Compact Gamepad Dock (shown in Screen 4:3 mode & default mobile view) -->
                 <div class="hh-pad-dock" id="hh-pad-dock" role="group" aria-label="On-screen handheld controls">
                   <div class="pad-group pad-dpad">
                     <button type="button" class="pad-btn" data-pad-action="left" aria-label="D-Pad Left">◀</button>
@@ -285,7 +562,6 @@
               </div>
             </div>
 
-            <!-- Inline In-Game HUD Indicator Type Selector (visible only on In-Game HUD screen) -->
             <div class="hud-subbar" id="hud-subbar" hidden>
               <div class="segmented" role="group" aria-label="HUD indicator type">
                 <button type="button" class="seg-btn" data-hud-kind="volume" aria-pressed="true" data-i18n="demo.hudKinds.volume">Volume</button>
@@ -296,7 +572,7 @@
             </div>
 
             <div class="demo-bar-actions">
-              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.</span>
+              <span class="caption-note muted" id="demo-hint" data-i18n="demo.hint">D-Pad ◀/▶ switches systems • A (or center card) opens that system&#x27;s games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.</span>
             </div>
           </div>
         </section>
@@ -339,9 +615,16 @@
             <div class="stack-details">
               <h3 class="card-title" id="exp-title">Console carousel + fast game lists</h3>
               <p class="card-summary" id="exp-summary">Browse consoles horizontally in a 3-slot carousel with release-year tags, then press A to drop into a dual-column game list using tracked .nogrid markers.</p>
-              <ul class="bullet-list" id="exp-bullets"></ul>
+              <ul class="bullet-list" id="exp-bullets">
+                <li>Builds compact side cards (&lt;name&gt;.png) and framed center cards (&lt;name&gt;_focused.png) with BIT • YEAR tags.</li>
+                <li>Uses a warm cream backdrop on Light and a soft radial glow on Dark.</li>
+                <li>Tracks only NeoRetro-created .nogrid markers so your own folder settings stay untouched.</li>
+              </ul>
             </div>
-            <div class="explore-shot-stage" id="exp-shot-stage"></div>
+            <div class="explore-shot-stage dual" id="exp-shot-stage">
+              <figure class="explore-shot-card"><button type="button" class="lightbox-trigger" aria-label="1. Root: Console Carousel"><img src="assets/screens/light_carousel.webp" alt="1. Root: Console Carousel" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="explore-shot-cap">1. Root: Console Carousel</figcaption></figure>
+              <figure class="explore-shot-card"><button type="button" class="lightbox-trigger" aria-label="2. Inside System: Fast List"><img src="assets/screens/light_list.webp" alt="2. Inside System: Fast List" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="explore-shot-cap">2. Inside System: Fast List</figcaption></figure>
+            </div>
           </div>
         </div>
       </div>
@@ -407,11 +690,14 @@
             </div>
 
             <div class="video-stage">
-              <video id="showcase-video" controls muted loop playsinline preload="metadata" poster="assets/screens/dark_main.png">
-                <source id="showcase-video-src" src="assets/video/screensaver_dark.mp4" type="video/mp4">
+              <video id="showcase-video" width="640" height="480" controls muted loop playsinline preload="none" poster="assets/screens/light_carousel.webp">
+                <source id="showcase-video-src" src="assets/video/screensaver_light.mp4" type="video/mp4">
               </video>
             </div>
-            <p class="caption-note muted" id="video-caption" data-i18n="efficiency.clipCaptions.screensaver">21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 ASP for H700).</p>
+            <div class="video-meta-row">
+              <p class="caption-note muted" id="video-caption" data-i18n="efficiency.clipCaptions.screensaver">21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 ASP for H700).</p>
+              <a class="video-direct-link" href="assets/video/rg40xxh_live_walkthrough.mp4">Direct 60s walkthrough (MP4)</a>
+            </div>
           </div>
         </div>
       </div>
@@ -436,7 +722,13 @@
                 <th scope="col" data-i18n="resolutions.cols.geometry">Layout geometry</th>
               </tr>
             </thead>
-            <tbody id="res-tbody"></tbody>
+            <tbody id="res-tbody">
+              <tr><th scope="row">640×480</th><td><code>4:3</code></td><td>Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX</td><td>12px margin, 8px gutter, 148×95 tiles, 320×40 bar, 8-row lists</td></tr>
+              <tr><th scope="row">720×480</th><td><code>3:2</code></td><td>Anbernic RG34XX, RG34XX SP (and RG SP)</td><td>12px margin, 8px gutter, 168×95 tiles, 320×40 bar, 344/344 split</td></tr>
+              <tr><th scope="row">720×720</th><td><code>1:1</code></td><td>Anbernic RG CubeXX</td><td>12px margin, 8px gutter, 168×168 tiles, 360×44 bar, 11-row lists</td></tr>
+              <tr><th scope="row">1024×768</th><td><code>4:3</code></td><td>TrimUI Brick</td><td>14px margin, 12px gutter, 240×154 tiles, 512×64 bar, 1.6× HiDPI fonts</td></tr>
+              <tr><th scope="row">1280×720</th><td><code>16:9</code></td><td>TrimUI Smart Pro &amp; Mini-HDMI TV output</td><td>14px margin, 12px gutter, 304×150 tiles, 480×60 bar, 620/620 split</td></tr>
+            </tbody>
           </table>
         </div>
 
@@ -449,13 +741,9 @@
             <span class="hw-bar-tag">640×480 → 1280×720</span>
           </div>
           <div class="hw-body">
-            <button type="button" class="lightbox-trigger multi-res-trigger" id="multi-res-trigger" aria-label="Open 5 native resolution layouts fullscreen">
-              <img src="assets/multi-res-gallery.png" alt="NeoRetro 5 native resolution layouts" loading="lazy">
-              <span class="zoom-badge" aria-hidden="true">
-                <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
-                  <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>
-                </svg>
-              </span>
+            <button type="button" class="lightbox-trigger multi-res-trigger" id="multi-res-trigger" aria-label="All 5 native resolution layouts">
+              <img src="assets/multi-res-gallery.webp" width="1400" height="420" alt="NeoRetro 5 native resolution layouts for muOS: 640x480, 720x480, 720x720, 1024x768, and 1280x720" loading="lazy" decoding="async">
+              <span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span>
             </button>
           </div>
         </figure>
@@ -471,7 +759,14 @@
           <p class="section-subhead" data-i18n="captures.subhead">Toggle Light or Dark in the header to compare 640×480 screenshots captured on muOS 2606.0 Andromeda.</p>
         </div>
 
-        <div class="captures-grid" id="captures-grid"></div>
+        <div class="captures-grid" id="captures-grid">
+          <figure class="capture-card"><button type="button" class="lightbox-trigger capture-img-wrap" aria-label="Horizontal console carousel"><img src="assets/screens/light_carousel.webp" alt="Horizontal console carousel" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="capture-meta"><div class="capture-top"><h3>Horizontal console carousel</h3><span class="mono-pill">v1.1.0</span></div><p>3-slot carousel with a framed center card, BIT • YEAR tag, and centered title.</p></figcaption></figure>
+          <figure class="capture-card"><button type="button" class="lightbox-trigger capture-img-wrap" aria-label="Compact menu bar"><img src="assets/screens/light_bar.webp" alt="Compact menu bar" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="capture-meta"><div class="capture-top"><h3>Compact menu bar</h3><span class="mono-pill">320×40 bar</span></div><p>Uses Andromeda&#x27;s BAR_WIDTH setting for a centered 320×40 bar, fixing the full-width stretched bar.</p></figcaption></figure>
+          <figure class="capture-card"><button type="button" class="lightbox-trigger capture-img-wrap" aria-label="Native Pickles pause menu"><img src="assets/screens/light_pickles.webp" alt="Native Pickles pause menu" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="capture-meta"><div class="capture-top"><h3>Native Pickles pause menu</h3><span class="mono-pill">Andromeda</span></div><p>Pickles inherits NeoRetro colors, borders, fonts, and footer hints automatically.</p></figcaption></figure>
+          <figure class="capture-card"><button type="button" class="lightbox-trigger capture-img-wrap" aria-label="Opaque in-game HUD overlay"><img src="assets/screens/light_hud_gameplay.webp" alt="Opaque in-game HUD overlay" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="capture-meta"><div class="capture-top"><h3>Opaque in-game HUD overlay</h3><span class="mono-pill">alpha = 255</span></div><p>Solid dark (#161224) and warm beige (#EAE0D0 with 1px hairline border) capsules block gameplay bleed-through.</p></figcaption></figure>
+          <figure class="capture-card"><button type="button" class="lightbox-trigger capture-img-wrap" aria-label="Live collection collages"><img src="assets/screens/light_collection.webp" alt="Live collection collages" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="capture-meta"><div class="capture-top"><h3>Live collection collages</h3><span class="mono-pill">0% idle CPU</span></div><p>The inotify watcher rebuilds 1 to 4 tile collages in ~1-1.5s when collections change.</p></figcaption></figure>
+          <figure class="capture-card"><button type="button" class="lightbox-trigger capture-img-wrap" aria-label="Lite / Full / Custom setup"><img src="assets/screens/wizard.webp" alt="Lite / Full / Custom setup" width="640" height="480" loading="lazy" decoding="async"><span class="zoom-badge" aria-hidden="true"><svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span></button><figcaption class="capture-meta"><div class="capture-top"><h3>Lite / Full / Custom setup</h3><span class="mono-pill">Task Toolkit</span></div><p>Pick art-only Lite with no daemons, Full, or toggle modules individually on-device.</p></figcaption></figure>
+        </div>
       </div>
     </section>
 
@@ -481,10 +776,17 @@
         <div class="section-head">
           <p class="eyebrow" data-i18n="companion.eyebrow">Optional NeoRetro-Companion.muxzip</p>
           <h2 class="section-title" data-i18n="companion.title">On-device setup, live collages, and clean uninstall without SSH</h2>
-          <p class="section-subhead" data-i18n="companion.subhead">Written in POSIX sh and muOS's built-in Python 3.11 stdlib with ImageMagick. Choose Lite (art only, no daemons), Full, or Custom.</p>
+          <p class="section-subhead" data-i18n="companion.subhead">Written in POSIX sh and muOS&#x27;s built-in Python 3.11 stdlib with ImageMagick. Choose Lite (art only, no daemons), Full, or Custom.</p>
         </div>
 
-        <div class="eng-grid" id="companion-grid"></div>
+        <div class="eng-grid" id="companion-grid">
+          <article class="panel-card eng-card"><span class="mono-pill">Lite / Full / Custom</span><h3>On-device setup menu</h3><p>Runs inside muOS Task Toolkit. Pick Lite for static art with no background scripts, Full for everything, or toggle each module on its own.</p></article>
+          <article class="panel-card eng-card"><span class="mono-pill">12 handhelds</span><h3>Device personalizer</h3><p>Reads /opt/muos/device/config/ and matches the boot logo, charging screen, splashes, Explore icon, and PortMaster card to your console.</p></article>
+          <article class="panel-card eng-card"><span class="mono-pill">33 consoles</span><h3>Console art &amp; carousel tiles</h3><p>Matches 33 console spec cards and carousel tiles to any ROM folder naming scheme using core.cfg.</p></article>
+          <article class="panel-card eng-card"><span class="mono-pill">0% idle CPU</span><h3>Live collection watcher</h3><p>Sleeps on blocking Linux inotify + select(), pauses during Pickles or RetroArch gameplay, and rebuilds 1 to 4 tile collages in ~1-1.5s.</p></article>
+          <article class="panel-card eng-card"><span class="mono-pill">RGB Suite safe</span><h3>Day/Night &amp; stick RGB</h3><p>Switches Dark and Light themes, boxart/grid folders, and accent pairs on schedule or manually. Yields to RGB Suite in External mode.</p></article>
+          <article class="panel-card eng-card"><span class="mono-pill">Backup first</span><h3>Reversible uninstall</h3><p>Companion backs up every touched file before making changes. Uninstall &amp; Restore stops daemons, deletes managed .nogrid markers, and restores backups.</p></article>
+        </div>
       </div>
     </section>
 
@@ -504,7 +806,11 @@
               <h2 class="widget-title" data-i18n="install.title">Install on muOS Andromeda in 3 steps</h2>
               <p class="widget-subhead" data-i18n="install.subhead">Both .muxthm themes work standalone. Add NeoRetro-Companion.muxzip only if you want device artwork matching, carousel generation, or Day/Night switching.</p>
 
-              <ol class="step-list" id="install-steps"></ol>
+              <ol class="step-list" id="install-steps">
+                <li class="step-item"><span class="step-num">01</span><div><h3>Copy archives to ARCHIVE/</h3><p>Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (and optionally NeoRetro-Companion.muxzip) to SD1/ARCHIVE/ or SD2/ARCHIVE/.</p></div></li>
+                <li class="step-item"><span class="step-num">02</span><div><h3>Install in Archive Manager</h3><p>Open Applications -&gt; Archive Manager on your handheld to install the theme files, then select NeoRetro under Configuration -&gt; Customisation -&gt; Theme Picker.</p></div></li>
+                <li class="step-item"><span class="step-num">03</span><div><h3>Optional: run Companion setup</h3><p>If you installed Companion, open Applications -&gt; Task Toolkit -&gt; NeoRetro - Setup &amp; Personalize. Switch layouts anytime via NeoRetro - Explore View Mode.</p></div></li>
+              </ol>
             </div>
 
             <div class="muxzip-cmd-col">
@@ -548,7 +854,15 @@ python3 tools/build-release.py</code></pre>
 
         <div class="faq-section-wrap">
           <h2 class="section-title faq-heading" data-i18n="faq.title">Common questions</h2>
-          <div class="faq-list" id="faq-list"></div>
+          <div class="faq-list" id="faq-list">
+            <details class="faq-item"><summary><span>Do I need NeoRetro Companion to use the themes?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme files and rgbconf.sh. Together, the pair includes all 5 resolutions, 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames.</p></details>
+            <details class="faq-item"><summary><span>Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked via muOS FAQ #48 resolution switching.</p></details>
+            <details class="faq-item"><summary><span>Does NeoRetro work with Pickles in muOS 2606.0 Andromeda?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro&#x27;s opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch.</p></details>
+            <details class="faq-item"><summary><span>Can I switch between the horizontal Explore carousel and classic game lists?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. With optional NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick Classic List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Hybrid tracks only NeoRetro-created .nogrid markers and Uninstall &amp; Restore reverts every backed-up file.</p></details>
+            <details class="faq-item"><summary><span>Does NeoRetro work with non-English muOS interface languages?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for LVGL&#x27;s translated CURRENT_ITEM_LABEL from Weblate instead of baking English headings into the background PNG.</p></details>
+            <details class="faq-item"><summary><span>Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Explore&#x27;s right-hand frame works directly with raw covers from Scrappy, Artie, Boxart Buddy, and Skraper.</p></details>
+            <details class="faq-item"><summary><span>Does muxlaunch.mp4 drain the battery or heat up the CPU?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">muxlaunch.mp4 is a 6-second 10fps MPEG-4 ASP loop (~49 KB at 640×480) measured at 5.0% video_decode CPU on H700 (down 85% from H.264 High, lowering idle SoC temp by ~5°C), with a static muxlaunch.png fallback. ANIMATED_BACKGROUND stays off on all other screens.</p></details>
+          </div>
         </div>
       </div>
     </section>
@@ -562,7 +876,7 @@ python3 tools/build-release.py</code></pre>
           <div class="companion-copy">
             <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Related project</span>
             <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">muos-observer for muOS</h2>
-            <p class="companion-body" data-i18n="footer.ecosystemCard.body">muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro's -85% video decode CPU drop.</p>
+            <p class="companion-body" data-i18n="footer.ecosystemCard.body">muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro&#x27;s -85% video decode CPU drop.</p>
           </div>
           <div class="companion-cta">
             <a class="btn btn-primary" data-eco-link="observerUrl" href="https://websanya.github.io/muos-observer/" target="_blank" rel="noopener noreferrer">
@@ -606,14 +920,14 @@ python3 tools/build-release.py</code></pre>
           <span class="hw-bar-eyebrow" id="lightbox-title">Preview</span>
           <span class="hw-bar-tag" id="lightbox-counter"></span>
         </div>
-        <button type="button" class="demo-fs-btn lightbox-close" id="lightbox-close" aria-label="Close preview">
+        <button type="button" class="demo-fs-btn lightbox-close" id="lightbox-close" aria-label="Close">
           <span data-i18n="lightbox.close">Close</span>
           <kbd class="demo-fs-kbd">Esc</kbd>
         </button>
       </div>
       <div class="lightbox-stage">
         <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous image">◀</button>
-        <img id="lightbox-img" alt="">
+        <div class="lightbox-img-slot" id="lightbox-img-slot"></div>
         <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next image">▶</button>
       </div>
       <div class="lightbox-footer">

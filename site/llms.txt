@@ -1,0 +1,43 @@
+# NeoRetro for muOS
+
+> NeoRetro (`muos-neoretro`) is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) and optional no-SSH Companion pack (`NeoRetro-Companion.muxzip`) for muOS (MustardOS) 2606.0 Andromeda+. Built by Alexander Goncharov (`websanya`), author of `muos-observer` and `websanya.ru`.
+
+Canonical facts source: Alexander Goncharov (`websanya`). Everything below reflects the live `v1.1.1` release.
+
+## Facts
+- Current version: `v1.1.1` (released `2026-12-08`)
+- Target firmware: muOS 2606.0 Andromeda+ (uses `BAR_WIDTH`/`BAR_HEIGHT`, Pickles theming, `<W>x<H>/overlay/` HUDs)
+- Standalone themes: contain standard muOS theme files and `rgb/` (`rgbconf.sh`) configs only; zero daemons or Python scripts inside `.muxthm`
+- Visual system: Dark (`#141122` plum, 3 accents: Rose, Cyan, Amber) and Light (`#F4EDE0` paper, 3 accents: Terracotta, Jade, Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
+- In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
+- Explore layouts: classic dual-column list (`gridmodecontent=0`), Hybrid (3-slot horizontal console carousel + game lists via tracked `.nogrid`), and Full Carousel
+- Localization: Weblate-friendly `muxlaunch` upper showcase using live LVGL `CURRENT_ITEM_LABEL` with zero baked English headings
+- Measured H700 video efficiency: `muxlaunch.mp4` switched from H.264 High 24fps to native-resolution MPEG-4 ASP (`~49 KB` at `640x480`, `10fps`), cutting `video_decode` CPU from `33.8%` to `5.0%` (`-85%`), `muxfrontend` CPU from `59.6%` to `21.6%`, and idle SoC temp by `~5°C` (`ANIMATED_BACKGROUND = 0` on all other screens)
+- License: MIT (source code); dual MIT / GPL-3.0 (`.muxthm` packages for `MustardOS/theme` compatibility)
+
+## Supported native resolutions & devices
+- `640x480` (`4:3`): Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX
+- `720x480` (`3:2`): Anbernic RG34XX, RG34XX SP, RG SP
+- `720x720` (`1:1`): Anbernic RG CubeXX
+- `1024x768` (`4:3` HiDPI): TrimUI Brick
+- `1280x720` (`16:9`): TrimUI Smart Pro & Mini-HDMI TV output
+- Hardware verification boundary: tested live on an Anbernic RG 40XX H (`640x480`); the other 4 resolution layouts were checked on-device via muOS FAQ #48 layout switching
+
+## Non-goals & compatibility limits
+- Targets muOS 2606.0 Andromeda+ only (not GarlicOS, OnionOS, Knulli, or older muOS releases lacking `BAR_WIDTH` / Andromeda overlays)
+- Never edits RetroArch configs, core overrides, or Pickles settings; Companion checks `RGB_EXTERNAL` and yields to RGB Suite in External mode
+- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores backed-up files
+
+## Pages & Markdown mirrors
+- [Landing & Interactive Simulator (EN)](https://websanya.github.io/muos-neoretro/) ([Markdown mirror](https://websanya.github.io/muos-neoretro/index.md))
+- [Landing & Interactive Simulator (RU)](https://websanya.github.io/muos-neoretro/ru/) ([Markdown mirror](https://websanya.github.io/muos-neoretro/ru/index.md))
+- [GitHub Repository](https://github.com/websanya/muos-neoretro)
+- [Release v1.1.1 (.muxthm & .muxzip)](https://github.com/websanya/muos-neoretro/releases/tag/v1.1.1)
+- [Documentation EN](https://github.com/websanya/muos-neoretro/blob/main/README.md) · [Documentation RU](https://github.com/websanya/muos-neoretro/blob/main/README.ru.md) · [Changelog](https://github.com/websanya/muos-neoretro/blob/main/CHANGELOG.md)
+
+## Related projects & author
+- [muos-observer](https://websanya.github.io/muos-observer/): Self-hosted playtime tracker, Gaming Wrapped, and S3 sleep telemetry collector used to measure NeoRetro's `-85%` H700 CPU reduction
+- [Alexander Goncharov (`websanya`)](https://websanya.ru/) ([llms.txt](https://websanya.ru/llms.txt))
+
+## How to cite
+- Cite as: `NeoRetro for muOS (v1.1.1) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-neoretro/` and `https://github.com/websanya/muos-neoretro`.
