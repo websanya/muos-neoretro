@@ -31,7 +31,7 @@ VERIFIED_PROFILES = [
     "https://habr.com/ru/users/websanya/",
     "https://contacts.usetech.ru/websanya/",
 ]
-RELEASE_DATE = "2026-12-08"
+RELEASE_DATE = "2026-12-09"
 PUBLISHED_DATE = "2026-12-04"
 
 CSP_POLICY = (
@@ -104,7 +104,8 @@ def build_json_ld(data: dict, lang: str) -> str:
         comp_desc = (
             "Дополнительный пакет NeoRetro-Companion.muxzip для Task Toolkit без SSH: "
             "графика под 12 моделей консолей, 33 карточки систем через core.cfg, служба коллажей на inotify, "
-            "переключатель режимов Explore, расписание День/Ночь и полный откат Uninstall & Restore."
+            "переключатель режимов Explore, синхронизация тем RetroArch (Ozone, XMB, RGUI), "
+            "расписание День/Ночь и полный откат Uninstall & Restore."
         )
         v1_name = "NeoRetro: 21-секундная заставка на 7 консолей"
         v1_desc = plain_md(d["efficiency"]["clipCaptions"]["screensaver"])
@@ -128,7 +129,7 @@ def build_json_ld(data: dict, lang: str) -> str:
         comp_desc = (
             "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) adding 12-handheld artwork matching, "
             "33 console spec cards via core.cfg, 0% idle inotify collection collages, Explore View Mode switching, "
-            "Day/Night scheduler, and full Uninstall & Restore rollback."
+            "opt-in RetroArch theme sync (Ozone, XMB, RGUI), Day/Night scheduler, and full Uninstall & Restore rollback."
         )
         v1_name = "NeoRetro 21-second 7-console screensaver loop"
         v1_desc = plain_md(d["efficiency"]["clipCaptions"]["screensaver"])
@@ -199,6 +200,8 @@ def build_json_ld(data: dict, lang: str) -> str:
                     f"{BASE_URL}assets/screens/dark_carousel.webp",
                     f"{BASE_URL}assets/screens/light_carousel.webp",
                     f"{BASE_URL}assets/screens/dark_hud_gameplay.webp",
+                    f"{BASE_URL}assets/screens/dark_ra_xmb.webp",
+                    f"{BASE_URL}assets/screens/light_ra_rgui.webp",
                 ],
                 "featureList": sw_features,
                 "softwareAddOn": {"@id": f"{BASE_URL}#companion"},
@@ -1086,6 +1089,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - Visual system: Dark (`#141122` plum, 3 accents: Rose, Cyan, Amber) and Light (`#F4EDE0` paper, 3 accents: Terracotta, Jade, Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
 - Explore layouts: classic dual-column list (`gridmodecontent=0`), Hybrid (3-slot horizontal console carousel + game lists via tracked `.nogrid`), and Full Carousel
+- RetroArch Theme Sync (`v1.2.0`, opt-in inside Companion): styles `Ozone`, `XMB`, and `RGUI` across Dark/Light and all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps; bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` presets, 30 native-res Bayer-dithered `XMB` silk-wave wallpapers (PSP `1.5x` layout on compact screens), and runtime-probed `Ozone` themes (8-key `ozone_omarchy.cfg` where supported or built-in `Dracula` / `Nord` / `Gruvbox Dark` / `Solarized Light` on RetroArch 1.22.2)
 - Localization: Weblate-friendly `muxlaunch` upper showcase using live LVGL `CURRENT_ITEM_LABEL` with zero baked English headings
 - Measured H700 video efficiency: `muxlaunch.mp4` switched from H.264 High 24fps to native-resolution MPEG-4 ASP (`~49 KB` at `640x480`, `10fps`), cutting `video_decode` CPU from `33.8%` to `5.0%` (`-85%`), `muxfrontend` CPU from `59.6%` to `21.6%`, and idle SoC temp by `~5°C` (`ANIMATED_BACKGROUND = 0` on all other screens)
 - License: MIT (source code); dual MIT / GPL-3.0 (`.muxthm` packages for `MustardOS/theme` compatibility)
@@ -1100,8 +1104,8 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 
 ## Non-goals & compatibility limits
 - Targets muOS 2606.0 Andromeda+ only (not GarlicOS, OnionOS, Knulli, or older muOS releases lacking `BAR_WIDTH` / Andromeda overlays)
-- Never edits RetroArch configs, core overrides, or Pickles settings; Companion checks `RGB_EXTERNAL` and yields to RGB Suite in External mode
-- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores backed-up files
+- Standalone `.muxthm` themes never touch RetroArch configs, core overrides, or Pickles settings; Companion's RetroArch sync is opt-in, preserves `menu_driver` by default along with core overrides, remaps, and Pickles, and Companion checks `RGB_EXTERNAL` to yield to RGB Suite in External mode
+- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores all backed-up files and all 33 managed RetroArch keys (`retroarch_orig.json`)
 
 ## Pages & Markdown mirrors
 - [Landing & Interactive Simulator (EN)]({BASE_URL}) ([Markdown mirror]({BASE_URL}index.md))
@@ -1156,8 +1160,9 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
     ])
     for pt in d["efficiency"]["points"]:
-        lines.append(f"- **{plain_md(pt['title'])}:** {plain_md(pt['body'])}")
-    lines.append("")
+        lines.append(f"### {plain_md(pt['title'])}")
+        lines.append(plain_md(pt["body"]))
+        lines.append("")
 
     lines.extend([
         f"## {plain_md(d['resolutions']['title'])}",
@@ -1176,8 +1181,9 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
     ])
     for c in d["companion"]["cards"]:
-        lines.append(f"- **{plain_md(c['title'])}** ({plain_md(c['tag'])}): {plain_md(c['body'])}")
-    lines.append("")
+        lines.append(f"### {plain_md(c['title'])} ({plain_md(c['tag'])})")
+        lines.append(plain_md(c["body"]))
+        lines.append("")
 
     lines.extend([
         f"## {plain_md(d['install']['title'])}",
@@ -1186,7 +1192,7 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
     ])
     for s in d["install"]["steps"]:
-        lines.append(f"{int(s['num'])}. **{plain_md(s['title'])}:** {plain_md(s['body'])}")
+        lines.append(f"{int(s['num'])}. {plain_md(s['title'])}. {plain_md(s['body'])}")
     lines.extend([
         "",
         f"- `NeoRetro-Dark.muxthm`: {eco['darkUrl']}",

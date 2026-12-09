@@ -4,7 +4,7 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-NeoRetro (`v1.1.1`) is a Dark and Light theme pair for muOS 2606.0 Andromeda+, with an optional on-device Companion pack.
+NeoRetro (`v1.2.0`) is a Dark and Light theme pair for muOS 2606.0 Andromeda+, with an optional on-device Companion pack.
 
 Both themes ship dedicated layouts for all 5 native muOS resolutions (`640×480` to `1280×720`) with *IBM Plex Sans* and *JetBrains Mono* fonts. Together, both themes include 6 color alternates with matching stick RGB configs, compact volume and brightness bars, opaque `0..9` in-game HUDs over Pickles and RetroArch, and a 3-slot horizontal Explore carousel.
 
@@ -32,7 +32,9 @@ Both themes ship dedicated layouts for all 5 native muOS resolutions (`640×480`
 
 ![NeoRetro v1.1.0 Horizontal Explore Carousel & Compact Menu Bar on RG 40XX H](assets/previews/v1.1-carousel-and-bar-live.png)
 
-> I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, the `Lite / Full / Custom` Companion setup menu, `muos-observer` CPU and thermal logs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
+![NeoRetro v1.2.0 RetroArch Theme Sync (Ozone, XMB, and RGUI in Dark & Light) on RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
+
+> I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, the `Lite / Full / Custom` Companion setup menu, `muos-observer` CPU and thermal logs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
 
 ---
 
@@ -77,7 +79,7 @@ Companion uses POSIX `#!/bin/sh` scripts, the Python 3.11 standard library built
 You can re-run `NeoRetro - Setup & Personalize` anytime to change profiles or options:
 - `Lite (Art Only, No Daemons)`: Installs static hardware artwork and 33 console folder cards only. Leaves `user_init` untouched (or restores your backed-up `user_init`) and stops any running collection watcher.
 - `Full (All Modules)`: Turns on every module below.
-- `Custom (Pick Modules)`: Lets you toggle each module on or off and set the Day/Night schedule (`07:00-20:00`, `06:00-19:00`, `08:00-21:00`, `Manual Only`, or `Off`), Dark/Light accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`), night stick LED mode (`Dim 7% Glow`, `Turn LEDs Off`, or `Keep Theme / External RGB`), optional night screen warmth sync, Explore view mode, and visual/scraper options.
+- `Custom (Pick Modules)`: Lets you toggle each module on or off and set the Day/Night schedule (`07:00-20:00`, `06:00-19:00`, `08:00-21:00`, `Manual Only`, or `Off`), Dark/Light accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`), night stick LED mode (`Dim 7% Glow`, `Turn LEDs Off`, or `Keep Theme / External RGB`), optional night screen warmth sync, Explore view mode, optional RetroArch theme sync (`Ozone`, `XMB`, `RGUI`), and visual/scraper options.
 
 #### Companion modules
 
@@ -88,10 +90,11 @@ You can re-run `NeoRetro - Setup & Personalize` anytime to change profiles or op
 | **Explore View Mode (`v1.1.0`)** | Run `NeoRetro - Explore View Mode` to switch between List (classic dual-pane), Hybrid (horizontal console carousel on root + fast game lists inside systems via tracked `.nogrid` markers), and Full Carousel (both consoles and games). Renders paired `<name>.png` side cards and `<name>_focused.png` framed center cards with release years (`16-BIT • 1990`) and true-aspect game covers, and keeps those card sets synced when switching Dark/Light. |
 | **Live Collection Daemon (`inotify`)** | Idles at `0%` CPU via blocking Linux `inotify` + `select()`, pauses while Pickles, RetroArch, or standalone emulators run, and rebuilds `1-4` tile collage cards in `~1-1.5s` when collections change. Works with pre-framed NeoRetro cards and standard Scrappy / Artie / Boxart Buddy box art. |
 | **Collection Customizer** | `Task Toolkit` editor (`NeoRetro - Customize Collection`): override accent color, `1..4` tile layout, pinned games, and subtitle text per collection via `.neoretro.json`. |
-| **Day/Night Switcher & Night RGB** | Switches Dark and Light themes (and swaps `box_dark` / `box_light` and `grid_dark` / `grid_light` catalogue folders) on schedule or via `NeoRetro - Toggle Dark & Light` for offline/no-RTC handhelds. Preserves your accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`) in `active.txt` and tints stick LEDs to match. Between `23:00` and `07:00`, dims or turns off stick LEDs, yielding to RGB Suite when `Lights Mode = External`. |
+| **Day/Night Switcher & Night RGB** | Switches Dark and Light themes (and swaps `box_dark` / `box_light` and `grid_dark` / `grid_light` catalogue folders, plus RetroArch themes when enabled) on schedule or via `NeoRetro - Toggle Dark & Light` for offline/no-RTC handhelds. Preserves your accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`) in `active.txt` and tints stick LEDs to match. Between `23:00` and `07:00`, dims or turns off stick LEDs, yielding to RGB Suite when `Lights Mode = External`. |
+| **RetroArch Theme Sync (`v1.2.0`)** | Opt-in task (`NeoRetro - RetroArch Theme`) and Setup step `7/7` in `Custom` (auto-enabled in `Full`, off in `Lite`) styling `Ozone`, `XMB`, and `RGUI` in Dark and Light across all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps. Bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` `.cfg` presets (split header/cursor accents, 1-tile border, light letterpress shadows), 30 native-res `XMB` silk-wave wallpapers with PSP `1.5x` handheld scale and `automatic` line-art icons, and runtime-probed `Ozone` themes (exact 8-key `ozone_omarchy.cfg` where supported, or `Dracula` / `Nord` / `Gruvbox Dark` / warm `Solarized Light` on RetroArch 1.22.2). |
 | **Visual Polish & Scraper Templates** | Optionally sets `boxarttransition = 13` (stops blanking during fast scrolling) and `savescreenshot = 0`, installs 5-resolution Scrappy XML templates and Artie PNG masks (also compatible with Boxart Buddy), and provides `NeoRetro - Frame System Boxart` with a live `TASK_STATUS` progress counter to frame raw covers per system. |
 
-> Re-running Setup to switch to `Lite` or disable daemons stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro - Uninstall & Restore`** stops all daemons, deletes Companion files and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, folder art, box art, RGB settings, and visual settings. Companion never edits RetroArch configs, core overrides, or Pickles settings.
+> Re-running Setup to switch to `Lite` or disable daemons stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro - Uninstall & Restore`** stops all daemons, deletes Companion files and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, folder art, box art, RGB settings, visual settings, and any managed RetroArch theme keys (`retroarch_orig.json`). Standalone `.muxthm` themes never touch RetroArch, core overrides, or Pickles; Companion's RetroArch sync is opt-in, leaves `menu_driver` untouched by default (along with core overrides, remaps, and Pickles), and restores all 33 managed keys.
 
 ---
 

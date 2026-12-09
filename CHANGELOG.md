@@ -4,6 +4,22 @@ All notable changes to NeoRetro (`NeoRetro Dark`, `NeoRetro Light`, and `NeoRetr
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- Optional RetroArch Theme Sync module inside `NeoRetro-Companion.muxzip` (`companion/retroarch_theme_sync.py` and `task/NeoRetro Tasks/NeoRetro - RetroArch Theme.sh`) covering all 3 RetroArch menu drivers (`Ozone`, `XMB`, and `RGUI`) in Dark and Light across all 3 accent pairs (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`), while preserving your active `menu_driver` by default and each driver's native UI structure:
+  - `Ozone`: pairs bundled `IBMPlexSans-SemiBold.ttf` with compact handheld font scaling (`ozone_font_scale = "2"`, `1.12x` footer and sublabels, `1.08x` clock on 480p and `720x720` screens). Probes the installed RetroArch binary at runtime to write exact 8-key `ozone_omarchy.cfg` palettes where supported, or falls back to built-in `Dracula`, `Nord`, `Gruvbox Dark`, and warm `Solarized Light` themes on RetroArch 1.22.2.
+  - `XMB`: enables handheld PSP-scale layout (`xmb_layout = "2"`, `1.5x` scale on compact screens; `0` on `1024×768` and `1280×720`), switches solid monochrome icons to `automatic` (`9`) and `automatic_inverted` (`10`) line-art with `menu_xmb_vertical_fade_factor = "45"`, and bundles 30 native-resolution silk-wave XMB wallpapers (5 resolutions × 6 palettes) dithered with stationary `4×4` Bayer matrices.
+  - `RGUI`: bundles 6 NeoRetro `.cfg` presets separating the header (`rgui_title_color`, complementary accent) from the active cursor (`rgui_entry_hover_color`, primary accent), using a 1-tile border (`rgui_border_filler_thickness_enable = "false"`), extended ASCII, and soft letterpress shadows on Light.
+- RetroArch Theme Sync in `NeoRetro - Setup & Personalize` (auto-enabled in `Full`, step `7/7` in `Custom`, disabled in `Lite`), automatic RetroArch re-sync inside `neoretro-daynight.sh` on schedule or manual `Toggle Dark & Light`, and exact per-key rollback of all 33 managed `retroarch.cfg` keys (plus `ozone_omarchy.cfg`) via `retroarch_orig.json` in both `NeoRetro - RetroArch Theme` (`Disable & Restore Original RetroArch`) and `NeoRetro - Uninstall & Restore`.
+- Unit tests (`tests/test_retroarch_theme_sync.py`) covering runtime tier detection, WCAG contrast checks across all 6 RGUI and Ozone palettes, symlink refusal, `#include` preservation, and exact rollback, integrated into `.github/workflows/validate.yml`.
+
+### Changed
+- Updated `README.md`, `README.ru.md`, `site/`, and `1280x640` EN/RU social previews for `v1.2.0` with live RG 40XX H captures of all 6 RetroArch modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light), and clarified that standalone `.muxthm` themes never touch RetroArch configs while Companion's RetroArch sync is opt-in and reversible.
+
+### Fixed
+- Calibrated RG 40XX H interactive chassis button hit-zones and added `img { height: auto; }` in `site/styles.css` so Explore Hybrid comparison screenshots and chassis overlays render without aspect distortion.
+
 ## [1.1.1] - 2026-12-08
 
 ### Changed

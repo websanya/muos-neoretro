@@ -1,10 +1,10 @@
 # Темы NeoRetro Dark и Light для muOS Andromeda.
 
-> Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+. Отдельная верстка под все 5 разрешений от 640×480 до 1280×720 для Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и Smart Pro: непрозрачные HUD-оверлеи поверх Pickles и RetroArch, карусель в Explore и пакет Companion без SSH.
+> Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+ с отдельной версткой под все 5 разрешений от 640×480 до 1280×720 (Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и Smart Pro). Внутри непрозрачные HUD-оверлеи поверх Pickles и RetroArch, карусель в Explore и дополнительный пакет Companion без SSH с синхронизацией тем RetroArch по желанию (Ozone, XMB, RGUI).
 
 - Canonical page: https://websanya.github.io/muos-neoretro/ru/
 - GitHub: https://github.com/websanya/muos-neoretro
-- Release `v1.1.1`: https://github.com/websanya/muos-neoretro/releases/tag/v1.1.1
+- Release `v1.2.0`: https://github.com/websanya/muos-neoretro/releases/tag/v1.2.0
 - `llms.txt`: https://websanya.github.io/muos-neoretro/llms.txt
 
 ## Три режима Explore: меняйте вид прямо на консоли
@@ -33,9 +33,14 @@
 
 Я замерил загрузку CPU и температуру SoC на Anbernic RG 40XX H через muos-observer, после чего перевел фоновые ролики с H.264 High 24fps на MPEG-4 ASP в родном разрешении.
 
-- **-85% нагрузки видеодекодера и -5°C в простое:** Ролик MPEG-4 ASP в родном разрешении (-bf 0, выровненный GOP, BT.601) избавляет LVGL от масштабирования. Нагрузка video_decode падает с 33.8% до 5.0%, а общая нагрузка muxfrontend снижается с 59.6% до 21.6%.
-- **Заставка 21 сек: переходы out-in и дизеринг Bayer:** Каждая из 7 консолей появляется, задерживается и исчезает до старта следующей, поэтому силуэты не накладываются друг на друга. Стационарный дизеринг 4×4 Bayer убирает полосы на темном фоне.
-- **ANIMATED_BACKGROUND = 0 на всех остальных экранах:** Анимация крутится только на главном экране: ролик muxlaunch.mp4 (~49 КБ для 640×480) с запасной картинкой muxlaunch.png. В Explore, коллекциях, настройках и Pickles видеодекодер не запускается.
+### -85% нагрузки видеодекодера и -5°C в простое
+Ролик MPEG-4 ASP в родном разрешении (-bf 0, выровненный GOP, BT.601) избавляет LVGL от масштабирования. Нагрузка video_decode падает с 33.8% до 5.0%, а общая нагрузка muxfrontend снижается с 59.6% до 21.6%.
+
+### Заставка 21 сек: переходы out-in и дизеринг Bayer
+Каждая из 7 консолей появляется, задерживается и исчезает до старта следующей, поэтому силуэты не накладываются друг на друга. Стационарный дизеринг 4×4 Bayer убирает полосы на темном фоне.
+
+### ANIMATED_BACKGROUND = 0 на всех остальных экранах
+Анимация крутится только на главном экране: ролик muxlaunch.mp4 (~49 КБ для 640×480) с запасной картинкой muxlaunch.png. В Explore, коллекциях, настройках и Pickles видеодекодер не запускается.
 
 ## Единая схема верстки под все 5 родных разрешений muOS
 
@@ -47,33 +52,47 @@
 | 1024×768 | 4:3 | TrimUI Brick | Поля 14px, отступ 12px, плитки 240×154, шкала 512×64, HiDPI 1.6× |
 | 1280×720 | 16:9 | TrimUI Smart Pro и вывод по Mini-HDMI на ТВ | Поля 14px, отступ 12px, плитки 304×150, шкала 480×60, колонки 620/620 |
 
-## Настройка на консоли без SSH, автоколлажи и безопасный откат
+## Настройка на консоли, темы RetroArch и безопасный откат без SSH
 
 Работает на POSIX sh, встроенном Python 3.11 (только стандартная библиотека) и ImageMagick. Выбирайте профиль Lite (только графика), Full или Custom.
 
-- **Интерактивный мастер настройки** (Lite / Full / Custom): Запускается прямо в muOS Task Toolkit. Профиль Lite ставит только графику без фоновых служб, Full включает все модули, а в Custom вы отмечаете нужное вручную.
-- **Персонализация устройства** (12 консолей): Читает /opt/muos/device/config/ и подбирает под вашу модель bootlogo, экран зарядки, заставки, иконку Explore и карточку PortMaster.
-- **Карточки папок и карусель** (33 системы): Привязывает 33 карточки консолей и обложки для витрины к любым названиям папок с ROM через core.cfg.
-- **Служба коллажей (inotify)** (0% CPU в простое): Спит без нагрузки на процессор (inotify + select()), замирает на время игры в Pickles и RetroArch и собирает коллаж из 1–4 обложек за ~1–1.5 сек.
-- **Смена День/Ночь и ночной RGB** (Совместим с RGB Suite): Переключает темную и светлую темы вместе с обложками и акцентами по расписанию или вручную. Если в RGB Suite включен режим External, не трогает подсветку.
-- **Удаление с возвратом копий** (Откат в 1 запуск): Companion перед любой правкой сохраняет резервную копию. Задача Uninstall & Restore останавливает фоновые службы, удаляет созданные NeoRetro файлы .nogrid и возвращает исходные настройки.
+### Интерактивный мастер настройки (Lite / Full / Custom)
+Запускается прямо в muOS Task Toolkit. Профиль Lite ставит только графику без фоновых служб, Full включает все модули, а в Custom вы отмечаете нужное вручную.
+
+### Синхронизация тем RetroArch (v1.2.0 · 3 движка)
+Темы Dark и Light для Ozone, XMB и RGUI во всех 3 парах акцентов. Синхронизация включается по желанию, по умолчанию сохраняет menu_driver и не трогает переопределения ядер и ремапы.
+
+### Графика консоли и карточки (12 консолей · 33 системы)
+Подбирает bootlogo и заставки по /opt/muos/device/config/ и привязывает 33 карточки систем и плитки карусели к любым папкам ROM через core.cfg.
+
+### Служба коллажей (inotify) (0% CPU в простое)
+Спит без нагрузки на процессор (inotify + select()), замирает на время игры в Pickles и RetroArch и собирает коллаж из 1–4 обложек за ~1–1.5 сек.
+
+### Смена День/Ночь и ночной RGB (Совместим с RGB Suite)
+Переключает темную и светлую темы вместе с обложками, акцентами и RetroArch (если включен) по расписанию или вручную. В режиме External не трогает RGB Suite.
+
+### Удаление с возвратом копий (Откат в 1 запуск)
+Companion перед любой правкой сохраняет резервную копию. Uninstall & Restore останавливает службы, удаляет созданные NeoRetro метки .nogrid и возвращает резервные копии файлов и все 33 управляемых ключа RetroArch.
 
 ## Установка на muOS Andromeda за 3 шага
 
-Обе темы .muxthm работают сами по себе. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель или смена День/Ночь.
+Обе темы .muxthm работают сами по себе. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель, темы RetroArch или смена День/Ночь.
 
-1. **Скопируйте архивы в ARCHIVE/:** Скачайте NeoRetro-Dark.muxthm и/или NeoRetro-Light.muxthm (а при желании и NeoRetro-Companion.muxzip) в папку SD1/ARCHIVE/ или SD2/ARCHIVE/.
-2. **Установите через Archive Manager:** Откройте Applications -> Archive Manager на консоли, установите архивы и выберите тему в Configuration -> Customisation -> Theme Picker.
-3. **По желанию: мастер и режим Explore:** Если ставили Companion, откройте Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Вид экрана Explore потом можно менять через NeoRetro - Explore View Mode.
+1. Скопируйте архивы в ARCHIVE/. Скачайте NeoRetro-Dark.muxthm и/или NeoRetro-Light.muxthm (а при желании и NeoRetro-Companion.muxzip) в папку SD1/ARCHIVE/ или SD2/ARCHIVE/.
+2. Установите через Archive Manager. Откройте Applications -> Archive Manager на консоли, установите архивы и выберите тему в Configuration -> Customisation -> Theme Picker.
+3. По желанию: мастер, Explore и RetroArch. Если ставили Companion, откройте Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Позже вид можно менять через Explore View Mode и RetroArch Theme.
 
-- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Dark.muxthm
-- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Light.muxthm
-- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Companion.muxzip
+- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Dark.muxthm
+- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Light.muxthm
+- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Companion.muxzip
 
 ## Частые вопросы
 
 ### Нужен ли NeoRetro Companion для работы самих тем?
 Нет. Архивы NeoRetro-Dark.muxthm и NeoRetro-Light.muxthm работают полностью самостоятельно: в них уже есть все 5 разрешений, 6 акцентов, компактная шкала громкости, непрозрачные HUD-оверлеи, рамка под обложки и штатные скрипты rgbconf.sh.
+
+### Поддерживает ли NeoRetro оформление самого RetroArch (Ozone, XMB и RGUI)?
+Да, через отдельный модуль в NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme или шаг 7/7 в режиме Custom). Каждый движок сохраняет свою родную компоновку, текущий menu_driver по умолчанию сохраняется, переопределения ядер не трогаются, темы переключаются вместе с Днем/Ночью, а Disable & Restore Original RetroArch или Uninstall & Restore возвращают исходные значения всех 33 ключей.
 
 ### Подходит ли NeoRetro для TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480) и TrimUI Smart Pro (1280×720)?
 Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и оверлеи 0..9 без растягивания макета 4:3. На живом железе тема проверена на Anbernic RG 40XX H (640×480), а все 5 разрешений проверены переключением экрана по инструкции muOS FAQ #48.
@@ -82,7 +101,7 @@
 Да. Pickles автоматически подхватывает цвета, шрифты и списки активной темы, а 10-шаговые непрозрачные оверлеи NeoRetro рисуются поверх игр и в Pickles, и в RetroArch.
 
 ### Можно ли переключаться между горизонтальной каруселью Explore и обычными списками игр?
-Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в Task Toolkit переключает классический список, гибридный режим (карусель консолей в корне и быстрые списки игр внутри папок) и полную карусель. Модуль отслеживает только свои файлы .nogrid, а Uninstall & Restore возвращает все из резервных копий.
+Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в Task Toolkit переключает классический список, гибридный режим (карусель консолей в корне и быстрые списки игр внутри папок) и полную карусель. Модуль отслеживает только свои файлы .nogrid, а Uninstall & Restore возвращает все измененные файлы из резервных копий.
 
 ### Поддерживает ли тема русский и другие языки интерфейса muOS?
 Да. Начиная с v1.1.1, верхний баннер главного меню оставляет место под штатный перевод CURRENT_ITEM_LABEL из Weblate, не запекая английские заголовки в фоновую картинку.

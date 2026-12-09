@@ -83,8 +83,8 @@ def make_framed_screen(
 SOCIAL_COPY = {
     "en": {
         "subtitle": "Dark & Light Themes + Companion",
-        "version": "v1.1.1  •  muOS 2606.0 Andromeda+",
-        "features": "Explore Carousel  •  Opaque HUDs  •  5 Resolutions",
+        "version": "v1.2.0  •  muOS 2606.0 Andromeda+",
+        "features": "Explore Carousel  •  RetroArch Sync  •  5 Res",
         "url": "websanya.github.io/muos-neoretro",
         "left_live": "NEORETRO DARK  •  CAROUSEL (RG 40XX H)",
         "left_qa": "NEORETRO DARK  •  4:3 (640×480)",
@@ -93,8 +93,8 @@ SOCIAL_COPY = {
     },
     "ru": {
         "subtitle": "Темная и светлая темы + Companion",
-        "version": "v1.1.1  •  muOS 2606.0 Andromeda+",
-        "features": "Карусель Explore  •  HUD 0..9  •  5 разрешений",
+        "version": "v1.2.0  •  muOS 2606.0 Andromeda+",
+        "features": "Карусель Explore  •  RetroArch  •  5 разрешений",
         "url": "websanya.github.io/muos-neoretro/ru/",
         "left_live": "NEORETRO DARK  •  КАРУСЕЛЬ (RG 40XX H)",
         "left_qa": "NEORETRO DARK  •  4:3 (640×480)",

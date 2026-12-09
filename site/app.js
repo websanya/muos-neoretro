@@ -10,10 +10,10 @@
   const ECOSYSTEM_LINKS = {
     observerUrl: "https://websanya.github.io/muos-observer/",
     repoUrl: "https://github.com/websanya/muos-neoretro",
-    releaseUrl: "https://github.com/websanya/muos-neoretro/releases/tag/v1.1.1",
-    darkUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Dark.muxthm",
-    lightUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Light.muxthm",
-    companionUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.1.1/NeoRetro-Companion.muxzip",
+    releaseUrl: "https://github.com/websanya/muos-neoretro/releases/tag/v1.2.0",
+    darkUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Dark.muxthm",
+    lightUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Light.muxthm",
+    companionUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Companion.muxzip",
     docsReadmeUrl: "https://github.com/websanya/muos-neoretro/blob/main/README.md",
     docsChangelogUrl: "https://github.com/websanya/muos-neoretro/blob/main/CHANGELOG.md",
     docsContribUrl: "https://github.com/websanya/muos-neoretro/blob/main/CONTRIBUTING.md",
@@ -228,7 +228,7 @@
       label: "Content",
       ruLabel: "Контент",
       icon: "assets/icons/icon_explore.webp",
-      code: "01 / 08  •  v1.1.1",
+      code: "01 / 08  •  v1.2.0",
       title: "Explore Content",
       ruTitle: "Обзор контента",
       path: "MUOS/info/catalogue",
@@ -239,7 +239,7 @@
       label: "Collection",
       ruLabel: "Коллекции",
       icon: "assets/icons/icon_collection.webp",
-      code: "02 / 08  •  v1.1.1",
+      code: "02 / 08  •  v1.2.0",
       title: "Collection",
       ruTitle: "Коллекции",
       path: "MUOS/info/collection",
@@ -250,7 +250,7 @@
       label: "History",
       ruLabel: "История",
       icon: "assets/icons/icon_history.webp",
-      code: "03 / 08  •  v1.1.1",
+      code: "03 / 08  •  v1.2.0",
       title: "History",
       ruTitle: "История",
       path: "MUOS/info/history",
@@ -261,7 +261,7 @@
       label: "Apps",
       ruLabel: "Прилож.",
       icon: "assets/icons/icon_apps.webp",
-      code: "04 / 08  •  v1.1.1",
+      code: "04 / 08  •  v1.2.0",
       title: "Applications",
       ruTitle: "Приложения",
       path: "MUOS/application",
@@ -272,7 +272,7 @@
       label: "Info",
       ruLabel: "Инфо",
       icon: "assets/icons/icon_info.webp",
-      code: "05 / 08  •  v1.1.1",
+      code: "05 / 08  •  v1.2.0",
       title: "Information",
       ruTitle: "Информация",
       path: "/opt/muos/device",
@@ -283,7 +283,7 @@
       label: "Config",
       ruLabel: "Настройки",
       icon: "assets/icons/icon_config.webp",
-      code: "06 / 08  •  v1.1.1",
+      code: "06 / 08  •  v1.2.0",
       title: "Configuration",
       ruTitle: "Конфигурация",
       path: "/opt/muos/config",
@@ -294,7 +294,7 @@
       label: "Reboot",
       ruLabel: "Перезагр.",
       icon: "assets/icons/icon_reboot.webp",
-      code: "07 / 08  •  v1.1.1",
+      code: "07 / 08  •  v1.2.0",
       title: "Reboot",
       ruTitle: "Перезагрузка",
       path: "/sbin/reboot",
@@ -305,7 +305,7 @@
       label: "Shutdown",
       ruLabel: "Выкл.",
       icon: "assets/icons/icon_shutdown.webp",
-      code: "08 / 08  •  v1.1.1",
+      code: "08 / 08  •  v1.2.0",
       title: "Shutdown",
       ruTitle: "Выключение",
       path: "/sbin/poweroff",
@@ -317,12 +317,12 @@
     en: {
       meta: {
         title: "NeoRetro for muOS | Dark & Light Theme (Anbernic, TrimUI)",
-        description: "Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions (640x480 to 720p): Explore carousel, opaque Pickles HUDs, and optional Companion."
+        description: "Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions: Explore carousel, opaque HUDs, and optional Companion with RetroArch themes."
       },
       ecosystemStrip: {
         label: "Telemetry",
         linkText: "muos-observer for muOS",
-        releaseBadge: "v1.1.1",
+        releaseBadge: "v1.2.0",
         licenseBadge: "MIT / GPL-3.0",
         resBadge: "5 native resolutions"
       },
@@ -335,9 +335,9 @@
       hero: {
         kicker: "muOS 2606.0 Andromeda+ • 5 resolutions",
         headline: "NeoRetro Dark & Light themes for muOS Andromeda.",
-        subhead: "Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both include opaque Pickles and RetroArch HUDs, a 3-slot Explore carousel, and an optional no-SSH Companion pack.",
-        facts: ["6 accents + stick RGB", "-85% video decode CPU", "No-SSH Companion"],
-        ctaPrimary: "Download v1.1.1",
+        subhead: "Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both include opaque Pickles and RetroArch HUDs, a 3-slot Explore carousel, and an optional no-SSH Companion pack with opt-in RetroArch Ozone, XMB, and RGUI theme sync.",
+        facts: ["6 accents + stick RGB", "-85% video decode CPU", "RetroArch Ozone/XMB/RGUI"],
+        ctaPrimary: "Download v1.2.0",
         ctaSecondary: "CPU & Video",
         ctaRepo: "View on GitHub",
         buildLabel: "Build and validate all 5 resolutions locally",
@@ -553,41 +553,63 @@
             desc: "Pick art-only Lite with no daemons, Full, or toggle modules individually on-device.",
             dark: "assets/screens/dark_wizard.webp",
             light: "assets/screens/wizard.webp"
+          },
+          {
+            badge: "v1.2.0",
+            title: "RetroArch Ozone",
+            desc: "IBM Plex Sans with 1.12x handheld footer scaling, Dracula on Dark, and warm Solarized Light paper (or exact ozone_omarchy.cfg on newer builds).",
+            dark: "assets/screens/dark_ra_ozone.webp",
+            light: "assets/screens/light_ra_ozone.webp"
+          },
+          {
+            badge: "v1.2.0",
+            title: "RetroArch XMB",
+            desc: "PSP 1.5x handheld scale, automatic wireframe line-art icons, and native-res Bayer-dithered silk-wave wallpapers.",
+            dark: "assets/screens/dark_ra_xmb.webp",
+            light: "assets/screens/light_ra_xmb.webp"
+          },
+          {
+            badge: "v1.2.0",
+            title: "RetroArch RGUI",
+            desc: "Split header and cursor accents, 1-tile checker border, extended ASCII, and warm letterpress shadows on Light.",
+            dark: "assets/screens/dark_ra_rgui.webp",
+            light: "assets/screens/light_ra_rgui.webp"
           }
         ]
       },
       companion: {
         eyebrow: "Optional NeoRetro-Companion.muxzip",
-        title: "On-device setup, live collages, and clean uninstall without SSH",
+        title: "On-device setup, RetroArch theme sync, and clean uninstall without SSH",
         subhead: "Written in POSIX sh and muOS's built-in Python 3.11 stdlib with ImageMagick. Choose Lite (art only, no daemons), Full, or Custom.",
         cards: [
           { tag: "Lite / Full / Custom", title: "On-device setup menu", body: "Runs inside muOS Task Toolkit. Pick Lite for static art with no background scripts, Full for everything, or toggle each module on its own." },
-          { tag: "12 handhelds", title: "Device personalizer", body: "Reads /opt/muos/device/config/ and matches the boot logo, charging screen, splashes, Explore icon, and PortMaster card to your console." },
-          { tag: "33 consoles", title: "Console art & carousel tiles", body: "Matches 33 console spec cards and carousel tiles to any ROM folder naming scheme using core.cfg." },
+          { tag: "v1.2.0 · 3 drivers", title: "RetroArch theme sync", body: "Opt-in Dark and Light themes for Ozone, XMB, and RGUI across all 3 accent pairs. Keeps your active menu_driver by default and leaves core overrides and remaps untouched." },
+          { tag: "12 handhelds · 33 systems", title: "Device & console art", body: "Reads /opt/muos/device/config/ for boot logos and splashes, and matches 33 console spec cards and carousel tiles to any ROM folder via core.cfg." },
           { tag: "0% idle CPU", title: "Live collection watcher", body: "Sleeps on blocking Linux inotify + select(), pauses during Pickles or RetroArch gameplay, and rebuilds 1 to 4 tile collages in ~1-1.5s." },
-          { tag: "RGB Suite safe", title: "Day/Night & stick RGB", body: "Switches Dark and Light themes, boxart/grid folders, and accent pairs on schedule or manually. Yields to RGB Suite in External mode." },
-          { tag: "Backup first", title: "Reversible uninstall", body: "Companion backs up every touched file before making changes. Uninstall & Restore stops daemons, deletes managed .nogrid markers, and restores backups." }
+          { tag: "RGB Suite safe", title: "Day/Night & stick RGB", body: "Switches Dark and Light themes, boxart/grid folders, accent pairs, and RetroArch (when enabled) on schedule or manually. Yields to RGB Suite in External mode." },
+          { tag: "Backup first", title: "Reversible uninstall", body: "Companion backs up every touched file before making changes. Uninstall & Restore stops daemons, deletes managed .nogrid markers, and restores all 33 managed RetroArch keys and file backups." }
         ]
       },
       install: {
         title: "Install on muOS Andromeda in 3 steps",
-        subhead: "Both .muxthm themes work standalone. Add NeoRetro-Companion.muxzip only if you want device artwork matching, carousel generation, or Day/Night switching.",
+        subhead: "Both .muxthm themes work standalone. Add NeoRetro-Companion.muxzip only if you want device artwork matching, carousel generation, RetroArch theme sync, or Day/Night switching.",
         steps: [
           { num: "01", title: "Copy archives to ARCHIVE/", body: "Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (and optionally NeoRetro-Companion.muxzip) to SD1/ARCHIVE/ or SD2/ARCHIVE/." },
           { num: "02", title: "Install in Archive Manager", body: "Open Applications -> Archive Manager on your handheld to install the theme files, then select NeoRetro under Configuration -> Customisation -> Theme Picker." },
-          { num: "03", title: "Optional: run Companion setup", body: "If you installed Companion, open Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Switch layouts anytime via NeoRetro - Explore View Mode." }
+          { num: "03", title: "Optional: run Companion setup", body: "If you installed Companion, open Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Adjust layouts anytime via Explore View Mode or RetroArch Theme." }
         ],
         dlTitle: "Release downloads",
         dlDarkNote: "(5 res, Dark + Cyan + Amber)",
         dlLightNote: "(5 res, Light + Jade + Cobalt)",
         dlCompNote: "(optional Task Toolkit pack)",
-        dlCta: "Open v1.1.1 release on GitHub",
-        safetyNote: "NeoRetro never edits RetroArch configs, core overrides, or Pickles settings. Uninstall & Restore puts back every backed-up file and restores original muOS visual settings."
+        dlCta: "Open v1.2.0 release on GitHub",
+        safetyNote: "Standalone .muxthm themes never touch RetroArch configs, core overrides, or Pickles. Companion's RetroArch sync is opt-in, keeps your current menu_driver by default and leaves core overrides alone, and Uninstall & Restore reverts all 33 managed keys and file backups."
       },
       faq: {
         title: "Common questions",
         items: [
           { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme files and rgbconf.sh. Together, the pair includes all 5 resolutions, 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames." },
+          { q: "Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?", a: "Yes, via the opt-in RetroArch Theme Sync module inside NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme, or Custom setup step 7/7). It keeps each driver's native RetroArch layout, keeps your current menu_driver by default (with optional driver switching) and never touches core overrides, follows Day/Night switches, and restores the original values of all 33 managed keys via Disable & Restore Original RetroArch or Uninstall & Restore." },
           { q: "Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?", a: "Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked via muOS FAQ #48 resolution switching." },
           { q: "Does NeoRetro work with Pickles in muOS 2606.0 Andromeda?", a: "Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro's opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch." },
           { q: "Can I switch between the horizontal Explore carousel and classic game lists?", a: "Yes. With optional NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick Classic List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Hybrid tracks only NeoRetro-created .nogrid markers and Uninstall & Restore reverts every backed-up file." },
@@ -603,11 +625,11 @@
           body: "muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro's -85% video decode CPU drop.",
           cta: "Open muos-observer"
         },
-        repoTitle: "NeoRetro v1.1.1",
+        repoTitle: "NeoRetro v1.2.0",
         repoBody: "Open source under MIT / GPL-3.0. Built with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1) for muOS 2606.0 Andromeda+.",
         links: {
           github: "GitHub repository",
-          release: "Release v1.1.1",
+          release: "Release v1.2.0",
           readme: "Documentation",
           changelog: "Changelog",
           contributing: "Contributing",
@@ -622,12 +644,12 @@
     ru: {
       meta: {
         title: "NeoRetro для muOS: темная и\u00a0светлая темы (Anbernic, TrimUI)",
-        description: "Темная и\u00a0светлая темы для muOS 2606.0 Andromeda в\u00a05 разрешениях: карусель в\u00a0Explore, оверлеи для Pickles и\u00a0RetroArch, пакет Companion без SSH."
+        description: "Темная и\u00a0светлая темы для muOS 2606.0 Andromeda в\u00a05 разрешениях: карусель Explore, оверлеи Pickles и\u00a0Companion с\u00a0темами RetroArch (Ozone, XMB, RGUI)."
       },
       ecosystemStrip: {
         label: "Телеметрия для muOS",
         linkText: "muos-observer для muOS",
-        releaseBadge: "v1.1.1",
+        releaseBadge: "v1.2.0",
         licenseBadge: "MIT / GPL-3.0",
         resBadge: "5 разрешений"
       },
@@ -640,9 +662,9 @@
       hero: {
         kicker: "muOS 2606.0 Andromeda+, 5 родных разрешений",
         headline: "Темы NeoRetro Dark и\u00a0Light для muOS Andromeda.",
-        subhead: "Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+. Отдельная верстка под все 5 разрешений от 640×480 до 1280×720 для Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и\u00a0Smart Pro: непрозрачные HUD-оверлеи поверх Pickles и\u00a0RetroArch, карусель в\u00a0Explore и\u00a0пакет Companion без SSH.",
-        facts: ["6 акцентов + RGB стиков", "-85% CPU видеодекодера", "Companion без SSH"],
-        ctaPrimary: "Скачать v1.1.1",
+        subhead: "Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+ с\u00a0отдельной версткой под все 5 разрешений от 640×480 до 1280×720 (Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и\u00a0Smart Pro). Внутри непрозрачные HUD-оверлеи поверх Pickles и\u00a0RetroArch, карусель в\u00a0Explore и\u00a0дополнительный пакет Companion без SSH с\u00a0синхронизацией тем RetroArch по желанию (Ozone, XMB, RGUI).",
+        facts: ["6 акцентов + RGB стиков", "-85% CPU видеодекодера", "RetroArch Ozone/XMB/RGUI"],
+        ctaPrimary: "Скачать v1.2.0",
         ctaSecondary: "Видео и\u00a0замеры",
         ctaRepo: "Открыть на GitHub",
         buildLabel: "Собрать все 5 разрешений из исходников и\u00a0проверить локально",
@@ -765,7 +787,7 @@
       efficiency: {
         eyebrow: "Замерено на RG 40XX H через muos-observer",
         title: "Анимация настроена под программный декодер H700",
-        subhead: "Я замерил загрузку CPU и\u00a0температуру SoC на Anbernic RG 40XX H через muos-observer, после чего перевел фоновые ролики с\u00a0H.264 High 24fps на MPEG-4 ASP в\u00a0родном разрешении.",
+        subhead: "Я\u00a0замерил загрузку CPU и\u00a0температуру SoC на Anbernic RG 40XX H через muos-observer, после чего перевел фоновые ролики с\u00a0H.264 High 24fps на MPEG-4 ASP в\u00a0родном разрешении.",
         widgetEyebrow: "Замеры на консоли и\u00a0видео",
         metrics: [
           { label: "CPU video_decode" },
@@ -858,44 +880,66 @@
             desc: "Прямо на консоли выберите профиль Lite без фоновых служб, полный Full или отметьте модули по одному.",
             dark: "assets/screens/dark_wizard.webp",
             light: "assets/screens/wizard.webp"
+          },
+          {
+            badge: "v1.2.0",
+            title: "RetroArch Ozone",
+            desc: "Шрифт IBM Plex Sans, масштаб футера 1.12x на компактных экранах, Dracula в\u00a0Dark и\u00a0теплый Solarized Light (или точный ozone_omarchy.cfg на свежих сборках).",
+            dark: "assets/screens/dark_ra_ozone.webp",
+            light: "assets/screens/light_ra_ozone.webp"
+          },
+          {
+            badge: "v1.2.0",
+            title: "RetroArch XMB",
+            desc: "Портативный масштаб PSP 1.5x, контурные иконки automatic и\u00a0шелковые обои XMB с\u00a0дизерингом Bayer под 5 разрешений.",
+            dark: "assets/screens/dark_ra_xmb.webp",
+            light: "assets/screens/light_ra_xmb.webp"
+          },
+          {
+            badge: "v1.2.0",
+            title: "RetroArch RGUI",
+            desc: "Раздельные акценты заголовка и\u00a0курсора, рамка в\u00a01 тайл, расширенный ASCII и\u00a0мягкая печатная тень в\u00a0Light.",
+            dark: "assets/screens/dark_ra_rgui.webp",
+            light: "assets/screens/light_ra_rgui.webp"
           }
         ]
       },
       companion: {
         eyebrow: "Дополнительный пакет NeoRetro-Companion.muxzip",
-        title: "Настройка на консоли без SSH, автоколлажи и\u00a0безопасный откат",
+        title: "Настройка на консоли, темы RetroArch и\u00a0безопасный откат без SSH",
         subhead: "Работает на POSIX sh, встроенном Python 3.11 (только стандартная библиотека) и\u00a0ImageMagick. Выбирайте профиль Lite (только графика), Full или Custom.",
         cards: [
           { tag: "Lite / Full / Custom", title: "Интерактивный мастер настройки", body: "Запускается прямо в\u00a0muOS Task Toolkit. Профиль Lite ставит только графику без фоновых служб, Full включает все модули, а\u00a0в\u00a0Custom вы отмечаете нужное вручную." },
-          { tag: "12 консолей", title: "Персонализация устройства", body: "Читает /opt/muos/device/config/ и\u00a0подбирает под вашу модель bootlogo, экран зарядки, заставки, иконку Explore и\u00a0карточку PortMaster." },
-          { tag: "33 системы", title: "Карточки папок и\u00a0карусель", body: "Привязывает 33 карточки консолей и\u00a0обложки для витрины к\u00a0любым названиям папок с\u00a0ROM через core.cfg." },
+          { tag: "v1.2.0 · 3 движка", title: "Синхронизация тем RetroArch", body: "Темы Dark и\u00a0Light для Ozone, XMB и\u00a0RGUI во всех 3 парах акцентов. Синхронизация включается по желанию, по умолчанию сохраняет menu_driver и\u00a0не трогает переопределения ядер и\u00a0ремапы." },
+          { tag: "12 консолей · 33 системы", title: "Графика консоли и\u00a0карточки", body: "Подбирает bootlogo и\u00a0заставки по /opt/muos/device/config/ и\u00a0привязывает 33 карточки систем и\u00a0плитки карусели к\u00a0любым папкам ROM через core.cfg." },
           { tag: "0% CPU в\u00a0простое", title: "Служба коллажей (inotify)", body: "Спит без нагрузки на процессор (inotify + select()), замирает на время игры в\u00a0Pickles и\u00a0RetroArch и\u00a0собирает коллаж из 1–4 обложек за ~1–1.5 сек." },
-          { tag: "Совместим с\u00a0RGB Suite", title: "Смена День/Ночь и\u00a0ночной RGB", body: "Переключает темную и\u00a0светлую темы вместе с\u00a0обложками и\u00a0акцентами по расписанию или вручную. Если в\u00a0RGB Suite включен режим External, не трогает подсветку." },
-          { tag: "Откат в\u00a01 запуск", title: "Удаление с\u00a0возвратом копий", body: "Companion перед любой правкой сохраняет резервную копию. Задача Uninstall & Restore останавливает фоновые службы, удаляет созданные NeoRetro файлы .nogrid и\u00a0возвращает исходные настройки." }
+          { tag: "Совместим с\u00a0RGB Suite", title: "Смена День/Ночь и\u00a0ночной RGB", body: "Переключает темную и\u00a0светлую темы вместе с\u00a0обложками, акцентами и\u00a0RetroArch (если включен) по расписанию или вручную. В\u00a0режиме External не трогает RGB Suite." },
+          { tag: "Откат в\u00a01 запуск", title: "Удаление с\u00a0возвратом копий", body: "Companion перед любой правкой сохраняет резервную копию. Uninstall & Restore останавливает службы, удаляет созданные NeoRetro метки .nogrid и\u00a0возвращает резервные копии файлов и\u00a0все 33 управляемых ключа RetroArch." }
         ]
       },
       install: {
         title: "Установка на muOS Andromeda за 3 шага",
-        subhead: "Обе темы .muxthm работают сами по себе. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель или смена День/Ночь.",
+        subhead: "Обе темы .muxthm работают сами по себе. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель, темы RetroArch или смена День/Ночь.",
         steps: [
           { num: "01", title: "Скопируйте архивы в\u00a0ARCHIVE/", body: "Скачайте NeoRetro-Dark.muxthm и/или NeoRetro-Light.muxthm (а\u00a0при желании и\u00a0NeoRetro-Companion.muxzip) в\u00a0папку SD1/ARCHIVE/ или SD2/ARCHIVE/." },
           { num: "02", title: "Установите через Archive Manager", body: "Откройте Applications -> Archive Manager на консоли, установите архивы и\u00a0выберите тему в\u00a0Configuration -> Customisation -> Theme Picker." },
-          { num: "03", title: "По желанию: мастер и\u00a0режим Explore", body: "Если ставили Companion, откройте Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Вид экрана Explore потом можно менять через NeoRetro - Explore View Mode." }
+          { num: "03", title: "По желанию: мастер, Explore и\u00a0RetroArch", body: "Если ставили Companion, откройте Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Позже вид можно менять через Explore View Mode и\u00a0RetroArch Theme." }
         ],
         dlTitle: "Файлы релиза",
         dlDarkNote: "(5 разрешений, Dark + Cyan + Amber)",
         dlLightNote: "(5 разрешений, Light + Jade + Cobalt)",
         dlCompNote: "(дополнительный пакет для Task Toolkit)",
-        dlCta: "Открыть релиз v1.1.1 на GitHub",
-        safetyNote: "NeoRetro не меняет конфиги RetroArch, переопределения ядер и\u00a0настройки Pickles. Задача Uninstall & Restore возвращает все резервные копии и\u00a0прежние параметры оформления muOS."
+        dlCta: "Открыть релиз v1.2.0 на GitHub",
+        safetyNote: "Основные темы .muxthm вообще не трогают RetroArch и\u00a0Pickles. Синхронизация RetroArch в\u00a0Companion включается по желанию, по умолчанию не меняет menu_driver и\u00a0не трогает переопределения ядер, а\u00a0Uninstall & Restore возвращает все 33 управляемых ключа и\u00a0резервные копии."
       },
       faq: {
         title: "Частые вопросы",
         items: [
           { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: в\u00a0них уже есть все 5 разрешений, 6 акцентов, компактная шкала громкости, непрозрачные HUD-оверлеи, рамка под обложки и\u00a0штатные скрипты rgbconf.sh." },
+          { q: "Поддерживает ли NeoRetro оформление самого RetroArch (Ozone, XMB и\u00a0RGUI)?", a: "Да, через отдельный модуль в\u00a0NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme или шаг 7/7 в\u00a0режиме Custom). Каждый движок сохраняет свою родную компоновку, текущий menu_driver по умолчанию сохраняется, переопределения ядер не трогаются, темы переключаются вместе с\u00a0Днем/Ночью, а\u00a0Disable & Restore Original RetroArch или Uninstall & Restore возвращают исходные значения всех 33 ключей." },
           { q: "Подходит ли NeoRetro для TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480) и\u00a0TrimUI Smart Pro (1280×720)?", a: "Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и\u00a0оверлеи 0..9 без растягивания макета 4:3. На живом железе тема проверена на Anbernic RG 40XX H (640×480), а\u00a0все 5 разрешений проверены переключением экрана по инструкции muOS FAQ #48." },
           { q: "Работает ли тема с\u00a0Pickles в\u00a0muOS 2606.0 Andromeda?", a: "Да. Pickles автоматически подхватывает цвета, шрифты и\u00a0списки активной темы, а\u00a010-шаговые непрозрачные оверлеи NeoRetro рисуются поверх игр и\u00a0в\u00a0Pickles, и\u00a0в\u00a0RetroArch." },
-          { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает классический список, гибридный режим (карусель консолей в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. Модуль отслеживает только свои файлы .nogrid, а\u00a0Uninstall & Restore возвращает все из резервных копий." },
+          { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает классический список, гибридный режим (карусель консолей в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. Модуль отслеживает только свои файлы .nogrid, а\u00a0Uninstall & Restore возвращает все измененные файлы из резервных копий." },
           { q: "Поддерживает ли тема русский и\u00a0другие языки интерфейса muOS?", a: "Да. Начиная с\u00a0v1.1.1, верхний баннер главного меню оставляет место под штатный перевод CURRENT_ITEM_LABEL из Weblate, не запекая английские заголовки в\u00a0фоновую картинку." },
           { q: "Не конфликтует ли Companion с\u00a0RGB Suite, Scrappy, Artie и\u00a0Boxart Buddy?", a: "Нет. Ночное затемнение подсветки проверяет параметр RGB_EXTERNAL и\u00a0в\u00a0режиме External не трогает стики, оставляя их за RGB Suite. Встроенная рамка в\u00a0Explore подходит для обычных обложек из Scrappy, Artie, Boxart Buddy и\u00a0Skraper без обработки." },
           { q: "Нагружает ли muxlaunch.mp4 процессор и\u00a0батарею?", a: "Ролик muxlaunch.mp4 длится 6 секунд (10fps MPEG-4 ASP, ~49 КБ в\u00a0640×480) и\u00a0держит video_decode на H700 на уровне 5.0%: нагрузка на 85% ниже, чем в\u00a0H.264 High, и\u00a0температура SoC в\u00a0простое падает примерно на 5°C. Запасной кадр muxlaunch.png сработает без видео, а\u00a0на остальных экранах ANIMATED_BACKGROUND выключен." }
@@ -905,14 +949,14 @@
         ecosystemCard: {
           kicker: "Соседний проект",
           title: "muos-observer для muOS",
-          body: "Считает часы в\u00a0играх, собирает карточки Gaming Wrapped и\u00a0записывает разряд батареи в\u00a0режиме сна S3. Хранит данные в\u00a0SQLite и\u00a0экспортирует метрики для Prometheus, Grafana и\u00a0Zabbix в\u00a0том же стиле, что и\u00a0NeoRetro. Через muos-observer я и\u00a0замерил снижение нагрузки видеодекодера на 85%.",
+          body: "Считает часы в\u00a0играх, собирает карточки Gaming Wrapped и\u00a0записывает разряд батареи в\u00a0режиме сна S3. Хранит данные в\u00a0SQLite и\u00a0экспортирует метрики для Prometheus, Grafana и\u00a0Zabbix в\u00a0том же стиле, что и\u00a0NeoRetro. Через muos-observer я\u00a0и\u00a0замерил снижение нагрузки видеодекодера на 85%.",
           cta: "Открыть muos-observer"
         },
-        repoTitle: "NeoRetro v1.1.1",
+        repoTitle: "NeoRetro v1.2.0",
         repoBody: "Открытый код под лицензией MIT / GPL-3.0. Сделано для muOS 2606.0 Andromeda+ со шрифтами IBM Plex Sans и\u00a0JetBrains Mono (SIL OFL 1.1).",
         links: {
           github: "Репозиторий на GitHub",
-          release: "Релиз v1.1.1",
+          release: "Релиз v1.2.0",
           readme: "Документация (RU)",
           changelog: "История изменений",
           contributing: "Разработчикам",
@@ -984,9 +1028,9 @@
   let wizardProfile = "Full";
   let wizardExplorePref = "hybrid";
   let wizardModules = [
-    { id: "dev", name: "Device Personalizer", on: true },
-    { id: "art", name: "Smart Folder Art", on: true },
+    { id: "dev", name: "Device & Folder Art", on: true },
     { id: "car", name: "Explore Carousel", on: true },
+    { id: "ra", name: "RetroArch Theme Sync", on: true },
     { id: "col", name: "Live Collection Daemon", on: false },
     { id: "dn", name: "Day/Night Switcher", on: false }
   ];
@@ -2229,7 +2273,8 @@
     const toolkitRows = [
       ["NeoRetro - Setup & Personalize", true],
       ["NeoRetro - Explore View Mode", false],
-      ["NeoRetro - Day/Night Switch", false],
+      ["NeoRetro - RetroArch Theme", false],
+      ["NeoRetro - Toggle Dark & Light", false],
       ["NeoRetro - Uninstall & Restore", false]
     ].map((row) =>
       el("div", { className: "sim-list-row" + (row[1] ? " is-focused" : "") },
