@@ -9,7 +9,7 @@ every card 15px left and 53px up at 640x480.
 
 When the current values misplace the cards, Companion switches to Fullscreen + Behind, Middle
 Right, and padding off. Cards then land 1:1, and unframed covers stay on the right, clear of the
-header and footer (Centre would put them behind the list).
+header and footer (Centre would put them behind the list). Box art that is off stays off.
 
   boxart_geometry.py --check   print the current values and the planned changes
   boxart_geometry.py --apply   back up and change only the values that misplace the cards
@@ -51,10 +51,20 @@ def read_value(visual_dir: Path, key: str) -> int | None:
         return None
 
 
+def box_art_off(mode: int | None) -> bool:
+    """Return True when muOS 2606.0 hides box art for this boxart value.
+
+    muOS draws box art only while boxart < 4 (module/muxshare.c, module/muxplore.c). The menu
+    stores Disabled as 4, and older configs or hand edits can hold larger values (the frontend
+    still checks for 8 in five modules). All of them leave box art off.
+    """
+    return mode is not None and mode >= MODE_DISABLED
+
+
 def plan_changes(current: dict[str, int | None]) -> dict[str, int]:
     """Return the {key: value} changes full-screen cards need, keeping compatible setups as is."""
     mode = current.get("boxart")
-    if mode == MODE_DISABLED:
+    if box_art_off(mode):
         return {}
 
     changes: dict[str, int] = {}
@@ -122,6 +132,8 @@ def main() -> None:
     applied = apply()
     if applied:
         print("Box art set for NeoRetro cards: " + ", ".join(f"{k}={v}" for k, v in applied.items()), flush=True)
+    elif box_art_off(read_value(VISUAL_DIR, "boxart")):
+        print("Box art is off, settings left as they are", flush=True)
     else:
         print("Box art already fits NeoRetro cards", flush=True)
 
