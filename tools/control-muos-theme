@@ -561,6 +561,22 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
                     except ValueError:
                         err("INT_TYPE", f"{ku}={val} must be an integer", rel)
 
+        grid_sec = next((s for s in cp.sections() if s.lower() == "grid"), None)
+        if grid_sec is not None:
+            grid_cfg = {"grid": {k.upper(): v.strip() for k, v in cp.items(grid_sec)}}
+            nav_type = get_int(grid_cfg, "grid", "NAVIGATION_TYPE", 0)
+            rows = get_int(grid_cfg, "grid", "ROW_COUNT", 0)
+            cols = get_int(grid_cfg, "grid", "COLUMN_COUNT", 0)
+            if nav_type == 4 and rows > 0 and cols > 0 and 1 in (rows, cols):
+                # muOS 2606.0 swaps the D-pad axes for grid types 1-5; type 4 then wraps
+                # Left/Right inside one row, so a single-line grid never reaches item N+1.
+                err(
+                    "GRID_NAV_SINGLE_LINE",
+                    f"[grid] NAVIGATION_TYPE = 4 expects two even rows; on a {rows}x{cols} grid "
+                    f"Left/Right only cycle the first {max(rows, cols)} items (use 0)",
+                    rel,
+                )
+
     # Contrast checks across base + alternates for both muxplore [list] and muxlaunch [grid]
     check_alts: list[str | None] = [None] + [a for a in alternates if (theme_dir / "alternate" / f"{a}.ini").is_file()]
     for alt in check_alts:

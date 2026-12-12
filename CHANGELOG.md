@@ -4,6 +4,11 @@ All notable changes to NeoRetro (`NeoRetro Dark`, `NeoRetro Light`, and `NeoRetr
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Made `Left` and `Right` step through every system in the Explore carousel on muOS 2606.0 Andromeda. With `[grid] NAVIGATION_TYPE = 4` (two even rows), muOS swaps the D-pad axes and wraps inside a 3-item row, so `Left` and `Right` only cycled the first three systems. The carousel now uses `NAVIGATION_TYPE = 0`, and `control-muos-theme validate` rejects type `4` on single-row and single-column grids ([#3](https://github.com/websanya/muos-neoretro/issues/3)).
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

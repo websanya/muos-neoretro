@@ -2655,6 +2655,8 @@ CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
 
     # 3b. muxplore.ini — supports BOTH List Mode (gridmodecontent=0 / .nogrid)
     #     AND Direction A v3 Horizontal Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3)
+    #     Keep [grid] NAVIGATION_TYPE = 0. muOS 2606.0 swaps the D-pad axes for grid types 1-5,
+    #     and type 4 (two even rows) then wraps Left/Right inside the first 3 carousel items.
     cm = spec.carousel_metrics()
     plore_txt = f"""[misc]
 CONTENT_ITEM_COUNT = {spec.list_item_count}
@@ -2672,7 +2674,7 @@ IMAGE_LIST_RECOLOUR = 000000
 IMAGE_LIST_RECOLOUR_ALPHA = 0
 
 [grid]
-NAVIGATION_TYPE = 4
+NAVIGATION_TYPE = 0
 LOCATION_X = {cm['loc_x']}
 LOCATION_Y = {cm['loc_y']}
 ALIGNMENT_X_OFFSET = 0
