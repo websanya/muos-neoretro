@@ -561,6 +561,22 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
                     except ValueError:
                         err("INT_TYPE", f"{ku}={val} must be an integer", rel)
 
+        grid_sec = next((s for s in cp.sections() if s.lower() == "grid"), None)
+        if grid_sec is not None:
+            grid_cfg = {"grid": {k.upper(): v.strip() for k, v in cp.items(grid_sec)}}
+            nav_type = get_int(grid_cfg, "grid", "NAVIGATION_TYPE", 0)
+            rows = get_int(grid_cfg, "grid", "ROW_COUNT", 0)
+            cols = get_int(grid_cfg, "grid", "COLUMN_COUNT", 0)
+            if nav_type == 4 and rows > 0 and cols > 0 and 1 in (rows, cols):
+                # muOS 2606.0 swaps the D-pad axes for grid types 1-5; type 4 then wraps
+                # Left/Right inside one row, so a single-line grid never reaches item N+1.
+                err(
+                    "GRID_NAV_SINGLE_LINE",
+                    f"[grid] NAVIGATION_TYPE = 4 expects two even rows; on a {rows}x{cols} grid "
+                    f"Left/Right only cycle the first {max(rows, cols)} items (use 0)",
+                    rel,
+                )
+
     # Contrast checks across base + alternates for both muxplore [list] and muxlaunch [grid]
     check_alts: list[str | None] = [None] + [a for a in alternates if (theme_dir / "alternate" / f"{a}.ini").is_file()]
     for alt in check_alts:
@@ -618,6 +634,27 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
                                     f"[{label}] Untinted SVG #{raw_hex} on CELL_FOCUS_BACKGROUND {cell_bg} has contrast {r_raw}:1; set CELL_FOCUS_IMAGE_RECOLOUR + ALPHA=255",
                                     f"{res}/scheme/muxlaunch.ini",
                                 )
+
+    # Explore must stay usable without carousel art. muOS 2606.0 uses a theme [grid] for folders
+    # that hold only subfolders (the ROMS root) even with Grid Mode off, and looks up Explore cell
+    # art only in catalogue/Folder/grid, so hidden cell labels without that art leave it blank.
+    folder_grid_dir = theme_dir / "catalogue" / "Folder" / "grid"
+    has_folder_grid_art = folder_grid_dir.is_dir() and any(folder_grid_dir.rglob("default.*"))
+    res_names = sorted(p.name for p in theme_dir.iterdir() if p.is_dir() and RES_RE.match(p.name))
+    for res_name in res_names or [res]:
+        plore_grid = resolve_scheme(theme_dir, "muxplore", res=res_name)
+        if get_int(plore_grid, "grid", "COLUMN_COUNT", 0) <= 0 or get_int(plore_grid, "grid", "ROW_COUNT", 0) <= 0:
+            continue
+        labels_hidden = all(
+            get_int(plore_grid, "grid", key, 255) == 0 for key in ("CELL_DEFAULT_TEXT_ALPHA", "CELL_FOCUS_TEXT_ALPHA")
+        )
+        if labels_hidden and not has_folder_grid_art:
+            err(
+                "EXPLORE_GRID_BLANK",
+                "Explore enables [grid] with hidden cell labels and no catalogue/Folder/grid/default.png; "
+                "muOS uses that grid on the ROMS root even with Grid Mode off, so Explore shows no items",
+                f"{res_name}/scheme/muxplore.ini",
+            )
 
     # Check deprecated muxlaunch glyph filename
     if find_asset(theme_dir, res, ["glyph/muxlaunch/favourite.svg"]):
