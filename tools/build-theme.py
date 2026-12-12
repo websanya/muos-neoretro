@@ -2653,8 +2653,15 @@ CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
     for scr in ("muxcollect", "muxhistory", "muxactivity", "muxstart"):
         (sch_dir / f"{scr}.ini").write_text(dual_txt, encoding="utf-8")
 
-    # 3b. muxplore.ini — supports BOTH List Mode (gridmodecontent=0 / .nogrid)
-    #     AND Direction A v3 Horizontal Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3)
+    # 3b. Explore ships as a List. muOS 2606.0 uses a theme [grid] for folders that hold only
+    #     subfolders (the ROMS root) even with Grid Mode off, and standalone installs have no
+    #     carousel art, so a grid in muxplore.ini left Content Explorer blank. The List and
+    #     Carousel files below are swap sources for Companion's Explore View Mode, which copies
+    #     one of them over muxplore.ini together with the matching wall.
+    for scr in ("muxplore", "muxplore_list"):
+        (sch_dir / f"{scr}.ini").write_text(dual_txt, encoding="utf-8")
+
+    # 3c. Direction A v3 Horizontal Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3).
     #     Keep [grid] NAVIGATION_TYPE = 0. muOS 2606.0 swaps the D-pad axes for grid types 1-5,
     #     and type 4 (two even rows) then wraps Left/Right inside the first 3 carousel items.
     cm = spec.carousel_metrics()
@@ -2740,7 +2747,7 @@ CURRENT_ITEM_LABEL_TEXT_PADDING_LEFT = 12
 CURRENT_ITEM_LABEL_TEXT_PADDING_RIGHT = 12
 CURRENT_ITEM_LABEL_LABEL_LONG_MODE = 1
 """
-    (sch_dir / "muxplore.ini").write_text(plore_txt, encoding="utf-8")
+    (sch_dir / "muxplore_carousel.ini").write_text(plore_txt, encoding="utf-8")
 
     # 4. Theme Picker / Theme Downloader
     rx0 = spec.right_box[0]
