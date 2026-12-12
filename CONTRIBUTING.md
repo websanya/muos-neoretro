@@ -65,7 +65,7 @@ python3 tools/build-release.py
 ```
 
 Before opening a pull request:
-1. Run `./tools/control-muos-theme validate --theme "build/themes/NeoRetro Dark" --strict-rgb` and the same for `NeoRetro Light` to check INI files, SVGs, fonts, RGB configs, and complete `0..9` overlay indicator sets.
+1. Run `./tools/control-muos-theme validate --theme "build/themes/NeoRetro Dark" --strict-rgb` and the same for `NeoRetro Light` to check INI files, SVGs, fonts, RGB configs, and complete `0..9` overlay indicator sets. Without `--theme`, every `control-muos-theme` command uses `build/themes/NeoRetro Dark`.
 2. Check that every Companion shell script and `rgbconf.sh` passes `sh -n` and `shellcheck -S warning` (`#!/bin/sh`, BusyBox-compatible).
 3. Keep on-device code in `companion/` and `tools/neoretro_coll_daemon.py` restricted to the Python 3.11.8 standard library shipped with muOS Andromeda 2606.0 (plus `/usr/bin/magick` for image compositing), and pass `bandit -r companion tools tools/control-muos-theme -ll`. Target `/run/muos/storage/...` instead of hardcoding `/mnt/mmc` or `/mnt/sdcard`.
 4. Do not commit copyrighted scraped game box art or personal RetroArch/device configs.

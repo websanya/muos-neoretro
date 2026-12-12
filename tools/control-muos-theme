@@ -28,7 +28,10 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_THEME_DIR = REPO_ROOT / "theme"
+# tools/build-theme.py writes NeoRetro Dark and NeoRetro Light here
+BUILD_THEMES_DIR = REPO_ROOT / "build" / "themes"
+DEFAULT_THEME_DIR = BUILD_THEMES_DIR / "NeoRetro Dark"
+BUILD_HINT = "build it with `python3 tools/build-theme.py --out-dir build/themes --res all --no-mp4`"
 HEX6_RE = re.compile(r"^[0-9A-Fa-f]{6}$")
 RES_RE = re.compile(r"^(\d+)x(\d+)$")
 SVG_HEX_RE = re.compile(r"(?:stroke|fill)\s*=\s*[\"']#([0-9A-Fa-f]{6})[\"']")
@@ -478,7 +481,10 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
         warnings.append({"code": code, "message": msg, "path": path})
 
     if not theme_dir.is_dir():
-        err("MISSING_THEME_DIR", f"Theme directory not found: {theme_dir}", str(theme_dir))
+        msg = f"Theme directory not found: {theme_dir}"
+        if BUILD_THEMES_DIR in theme_dir.parents:
+            msg += f"; {BUILD_HINT}"
+        err("MISSING_THEME_DIR", msg, str(theme_dir))
         return {"ok": False, "errors": errors, "warnings": warnings, "notes": notes}
 
     for meta_file in ("name.txt", "version.txt", "credits.txt"):
