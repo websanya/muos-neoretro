@@ -2,7 +2,7 @@
 """NeoRetro Direction A v3 Horizontal Explore Carousel Builder & Mode Switcher (On-Device, Pure Stdlib + ImageMagick).
 
 Supports all 3 Explore View Modes cleanly and reversibly:
-  - list:     Classic 2-panel List + right Boxart Vitrine (gridmodecontent=0, wall=muxplore_list.png)
+  - list:     Classic 2-panel List + right Boxart Vitrine (gridmodecontent=0, muxplore_list wall + scheme)
   - hybrid:   Horizontal Console Carousel on root + fast Games List inside systems via .nogrid
   - carousel: Full Horizontal Carousel for both Consoles and Games (true-aspect boxart + paired _focused.png)
 """
@@ -463,8 +463,19 @@ def build_game_grids(res: str, target_sys: str | None = None, force: bool = Fals
     return total_built
 
 
-def swap_explore_wall(carousel: bool) -> None:
-    src_name = "muxplore_carousel.png" if carousel else "muxplore_list.png"
+# (folder inside <theme>/<res>, active file, List source, Carousel source)
+EXPLORE_LAYOUT_FILES = (
+    ("image/wall", "muxplore.png", "muxplore_list.png", "muxplore_carousel.png"),
+    ("scheme", "muxplore.ini", "muxplore_list.ini", "muxplore_carousel.ini"),
+)
+
+
+def swap_explore_layout(carousel: bool) -> None:
+    """Copy the List or Carousel Explore wall and scheme over the active muxplore files.
+
+    The themes ship muxplore.ini as a List, so the carousel [grid] only turns on here,
+    together with its wall. Older themes without muxplore_*.ini keep their scheme as is.
+    """
     for tname in ("NeoRetro Dark", "NeoRetro Light", "active"):
         tdir = THEME_ROOT / tname
         if not tdir.is_dir():
@@ -472,13 +483,14 @@ def swap_explore_wall(carousel: bool) -> None:
         for res_dir in tdir.iterdir():
             if res_dir.is_symlink() or not res_dir.is_dir():
                 continue
-            wdir = res_dir / "image/wall"
-            if wdir.is_symlink() or not wdir.is_dir():
-                continue
-            src = wdir / src_name
-            dst = wdir / "muxplore.png"
-            if src.is_file() and not src.is_symlink() and not dst.is_symlink():
-                shutil.copy2(src, dst)
+            for sub, active_name, list_name, carousel_name in EXPLORE_LAYOUT_FILES:
+                sub_dir = res_dir / sub
+                if sub_dir.is_symlink() or not sub_dir.is_dir():
+                    continue
+                src = sub_dir / (carousel_name if carousel else list_name)
+                dst = sub_dir / active_name
+                if src.is_file() and not src.is_symlink() and not dst.is_symlink():
+                    shutil.copy2(src, dst)
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
@@ -545,17 +557,17 @@ def apply_mode(mode: str, skip_games: bool = False, force: bool = False) -> None
     if mode == "list":
         GRID_CFG.write_text("0", encoding="utf-8")
         manage_nogrid(False)
-        swap_explore_wall(False)
+        swap_explore_layout(False)
         print("Explore View Mode: List (Classic Dual-Pane)", flush=True)
     elif mode == "hybrid":
         GRID_CFG.write_text("1", encoding="utf-8")
-        swap_explore_wall(True)
+        swap_explore_layout(True)
         manage_nogrid(True)
         build_console_grids(res, force=force)
         print("Explore View Mode: Hybrid (Consoles Carousel + Games List)", flush=True)
     elif mode == "carousel":
         GRID_CFG.write_text("1", encoding="utf-8")
-        swap_explore_wall(True)
+        swap_explore_layout(True)
         manage_nogrid(False)
         build_console_grids(res, force=force)
         if not skip_games:
@@ -569,12 +581,14 @@ def main() -> None:
     ap.add_argument("--consoles-only", action="store_true")
     ap.add_argument("--games", action="store_true")
     ap.add_argument("--system", default=None)
-    ap.add_argument("--wall-only", choices=["list", "carousel"], default=None)
+    ap.add_argument(
+        "--wall-only", choices=["list", "carousel"], default=None, help="swap the Explore wall and scheme only"
+    )
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
     if args.wall_only:
-        swap_explore_wall(args.wall_only == "carousel")
+        swap_explore_layout(args.wall_only == "carousel")
         return
 
     res = detect_res()

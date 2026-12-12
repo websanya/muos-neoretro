@@ -193,14 +193,17 @@ if [ "$CUR_THEME" != "$TARGET_THEME" ] || [ "$LAST_CAT" != "$TARGET_MODE" ]; the
     fi
 fi
 
-# Keep muxplore wallpaper aligned with active EXPLORE_MODE (list / hybrid / carousel)
+# Keep muxplore wallpaper and scheme aligned with active EXPLORE_MODE (list / hybrid / carousel)
 case "$EXPLORE_MODE" in
-    hybrid|carousel) _NR_WALL="muxplore_carousel.png" ;;
-    *)               _NR_WALL="muxplore_list.png" ;;
+    hybrid|carousel) _NR_LAYOUT="carousel" ;;
+    *)               _NR_LAYOUT="list" ;;
 esac
 for _RES_D in "$THEME_DIR/$TARGET_THEME"/*; do
-    if [ -f "$_RES_D/image/wall/$_NR_WALL" ] && [ ! -L "$_RES_D/image/wall/muxplore.png" ]; then
-        cp -- "$_RES_D/image/wall/$_NR_WALL" "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
+    if [ -f "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" ] && [ ! -L "$_RES_D/image/wall/muxplore.png" ]; then
+        cp -- "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
+    fi
+    if [ -f "$_RES_D/scheme/muxplore_${_NR_LAYOUT}.ini" ] && [ ! -L "$_RES_D/scheme/muxplore.ini" ]; then
+        cp -- "$_RES_D/scheme/muxplore_${_NR_LAYOUT}.ini" "$_RES_D/scheme/muxplore.ini" 2>/dev/null || true
     fi
 done
 
@@ -1224,6 +1227,9 @@ for TN in "NeoRetro Dark" "NeoRetro Light" "active"; do
     for RD in "/run/muos/storage/theme/$TN"/*; do
         if [ -f "$RD/image/wall/muxplore_list.png" ] && [ ! -L "$RD/image/wall/muxplore.png" ]; then
             cp -- "$RD/image/wall/muxplore_list.png" "$RD/image/wall/muxplore.png" 2>/dev/null || true
+        fi
+        if [ -f "$RD/scheme/muxplore_list.ini" ] && [ ! -L "$RD/scheme/muxplore.ini" ]; then
+            cp -- "$RD/scheme/muxplore_list.ini" "$RD/scheme/muxplore.ini" 2>/dev/null || true
         fi
     done
 done

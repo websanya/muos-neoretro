@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Made `Left` and `Right` step through every system in the Explore carousel on muOS 2606.0 Andromeda. With `[grid] NAVIGATION_TYPE = 4` (two even rows), muOS swaps the D-pad axes and wraps inside a 3-item row, so `Left` and `Right` only cycled the first three systems. The carousel now uses `NAVIGATION_TYPE = 0`, and `control-muos-theme validate` rejects type `4` on single-row and single-column grids ([#3](https://github.com/websanya/muos-neoretro/issues/3)).
+- Content Explorer no longer opens blank on standalone installs. muOS 2606.0 uses a theme `[grid]` for folders that hold only subfolders (the ROMS root) even with Grid Mode off, and without Companion there was no carousel art, so Explore showed only the background and the system name. Both standalone themes now ship `muxplore.ini` as a list. The carousel moved to `scheme/muxplore_carousel.ini`, and Companion's Explore View Mode, Day/Night switcher, and Uninstall swap it together with the Explore wall. `control-muos-theme validate` now fails when Explore enables a grid with hidden labels and no `catalogue/Folder/grid` fallback ([#4](https://github.com/websanya/muos-neoretro/issues/4)). If you use Hybrid or Full Carousel, update Companion together with the themes and run `NeoRetro - Explore View Mode` again.
 
 ## [1.2.0] - 2026-12-09
 

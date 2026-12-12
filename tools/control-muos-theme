@@ -635,6 +635,27 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
                                     f"{res}/scheme/muxlaunch.ini",
                                 )
 
+    # Explore must stay usable without carousel art. muOS 2606.0 uses a theme [grid] for folders
+    # that hold only subfolders (the ROMS root) even with Grid Mode off, and looks up Explore cell
+    # art only in catalogue/Folder/grid, so hidden cell labels without that art leave it blank.
+    folder_grid_dir = theme_dir / "catalogue" / "Folder" / "grid"
+    has_folder_grid_art = folder_grid_dir.is_dir() and any(folder_grid_dir.rglob("default.*"))
+    res_names = sorted(p.name for p in theme_dir.iterdir() if p.is_dir() and RES_RE.match(p.name))
+    for res_name in res_names or [res]:
+        plore_grid = resolve_scheme(theme_dir, "muxplore", res=res_name)
+        if get_int(plore_grid, "grid", "COLUMN_COUNT", 0) <= 0 or get_int(plore_grid, "grid", "ROW_COUNT", 0) <= 0:
+            continue
+        labels_hidden = all(
+            get_int(plore_grid, "grid", key, 255) == 0 for key in ("CELL_DEFAULT_TEXT_ALPHA", "CELL_FOCUS_TEXT_ALPHA")
+        )
+        if labels_hidden and not has_folder_grid_art:
+            err(
+                "EXPLORE_GRID_BLANK",
+                "Explore enables [grid] with hidden cell labels and no catalogue/Folder/grid/default.png; "
+                "muOS uses that grid on the ROMS root even with Grid Mode off, so Explore shows no items",
+                f"{res_name}/scheme/muxplore.ini",
+            )
+
     # Check deprecated muxlaunch glyph filename
     if find_asset(theme_dir, res, ["glyph/muxlaunch/favourite.svg"]):
         warn("DEPRECATED_GLYPH_NAME", "muxlaunch uses 'collection.svg', not 'favourite.svg'", "glyph/muxlaunch/favourite.svg")
