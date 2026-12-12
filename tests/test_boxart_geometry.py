@@ -21,6 +21,15 @@ STOCK_PAD_DIV_INDEX = 3
 PAD_DIVS = (50, 100, 200, 400, 600, 800)
 # common/config/config.c fallbacks when a config/visual file is missing
 FALLBACK = {"boxart": 0, "boxartalign": 0, "boxartscale": 100, "boxartpadding": 15}
+# boxart values muOS 2606.0 hides box art for: the menu's Disabled (4), hand edits, and the 8
+# that module/muxplore.c, muxcollect.c, muxhistory.c, muxsearch.c, and muxactivity.c still check
+OFF_MODES = (4, 5, 8, 99)
+
+
+def box_art_shown(layout: dict[str, int | None]) -> bool:
+    """Mirror the `config.visual.box_art < 4` gate muOS 2606.0 puts on every box art refresh."""
+    mode = layout.get("boxart")
+    return (FALLBACK["boxart"] if mode is None else mode) < 4
 
 
 def place_image(spec, img_w: int, img_h: int, layout: dict[str, int | None], pad_div_index: int) -> tuple[int, int, int, int]:
@@ -96,6 +105,12 @@ class MuosPlacementTest(unittest.TestCase):
         self.assertGreaterEqual(y, spec.hdr_h)
         self.assertLessEqual(y + h, spec.h - spec.ftr_h)
 
+    def test_plan_never_turns_box_art_on_or_off(self) -> None:
+        for mode in (None, 0, 1, 2, 3, *OFF_MODES):
+            layout = {**STOCK, "boxart": mode}
+            with self.subTest(boxart=mode):
+                self.assertEqual(box_art_shown(with_plan(layout)), box_art_shown(layout))
+
 
 class PlanChangesTest(unittest.TestCase):
     def test_stock_layout_plan(self) -> None:
@@ -105,6 +120,15 @@ class PlanChangesTest(unittest.TestCase):
         self.assertEqual(bg.plan_changes({**STOCK, "boxart": 4}), {})
         self.assertEqual(bg.plan_changes({"boxart": 3, "boxartalign": 9, "boxartscale": 0, "boxartpadding": 15}), {})
         self.assertEqual(bg.plan_changes({"boxart": 2, "boxartalign": 6, "boxartscale": 100, "boxartpadding": 0}), {})
+
+    def test_every_off_value_stays(self) -> None:
+        for mode in OFF_MODES:
+            with self.subTest(boxart=mode):
+                self.assertTrue(bg.box_art_off(mode))
+                self.assertEqual(bg.plan_changes({**STOCK, "boxart": mode, "boxartscale": 45}), {})
+        for mode in (None, 0, 1, 2, 3):
+            with self.subTest(boxart=mode):
+                self.assertFalse(bg.box_art_off(mode))
 
     def test_downscaling_is_lifted_to_fit(self) -> None:
         layout = {"boxart": 2, "boxartalign": 9, "boxartscale": 45, "boxartpadding": 15}
@@ -135,6 +159,14 @@ class ApplyTest(unittest.TestCase):
         (self.visual / "boxartpadding").write_text("20", encoding="utf-8")
         self.assertEqual(bg.apply(self.visual, self.backup), {"boxartpadding": 0})
         self.assertEqual(self.read(self.backup / "boxartpadding.orig"), "15")
+
+    def test_apply_leaves_box_art_off(self) -> None:
+        (self.visual / "boxart").write_text("8", encoding="utf-8")
+
+        self.assertEqual(bg.apply(self.visual, self.backup), {})
+        self.assertEqual(self.read(self.visual / "boxart"), "8")
+        self.assertEqual(self.read(self.visual / "boxartpadding"), "15")
+        self.assertFalse(self.backup.exists())
 
     def test_apply_never_writes_through_symlinks(self) -> None:
         outside = self.visual.parent / "outside"
