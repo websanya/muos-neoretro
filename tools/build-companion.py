@@ -616,6 +616,17 @@ if [ "$DO_FOLDERS" = "1" ]; then
     python3 "$COMP_DIR/smart_folder_matcher.py"
 fi
 
+# NeoRetro cards are full-screen overlays; stock muOS box art (Front, Bottom Right,
+# 15% padding) draws them 15px left and 53px up, so line the settings up once
+if [ "$DO_FOLDERS" = "1" ] || [ "$DO_COLL" = "1" ] || [ "$DO_SCRAPPY" = "1" ]; then
+    TASK_STATUS "Lining up box art with NeoRetro cards..."
+    if [ -f "$COMP_DIR/boxart_geometry.py" ]; then
+        python3 -u "$COMP_DIR/boxart_geometry.py" --apply | while IFS= read -r LINE; do
+            [ -n "$LINE" ] && TASK_STATUS "$LINE"
+        done
+    fi
+fi
+
 if [ "$EXPLORE_MODE" != "list" ] || [ -f "$BK_DIR/gridmodecontent.orig" ]; then
     TASK_STATUS "Applying Explore View Mode ($EXPLORE_MODE)..."
     python3 -u "$COMP_DIR/carousel_grid_builder.py" --mode "$EXPLORE_MODE" | while IFS= read -r LINE; do
@@ -912,6 +923,11 @@ TASK_STATUS "Framing $SYS_NAME (keep device awake)..."
 python3 -u "$COMP_DIR/bulk_game_framer.py" --system="$SYS_NAME" | while IFS= read -r LINE; do
     [ -n "$LINE" ] && TASK_STATUS "$LINE"
 done
+if [ -f "$COMP_DIR/boxart_geometry.py" ]; then
+    python3 -u "$COMP_DIR/boxart_geometry.py" --apply | while IFS= read -r LINE; do
+        [ -n "$LINE" ] && TASK_STATUS "$LINE"
+    done
+fi
 sync
 TASK_COMPLETE "Finished framing $SYS_NAME!"
 exit 0
@@ -1192,7 +1208,7 @@ if [ -d "$BK_DIR/game-box" ] && [ ! -L "$BK_DIR/game-box" ]; then
     done
 fi
 
-for K in boxarttransition savescreenshot gridmodecontent; do
+for K in boxarttransition savescreenshot gridmodecontent boxart boxartalign boxartscale boxartpadding; do
     if [ -f "$BK_DIR/$K.orig" ] && [ ! -L "$BK_DIR/$K.orig" ]; then
         VAL=$(cat "$BK_DIR/$K.orig")
         case "$VAL" in
@@ -1585,6 +1601,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     shutil.copy2(COMP_SRC / "bulk_game_framer.py", comp_dir / "bulk_game_framer.py")
     shutil.copy2(COMP_SRC / "carousel_grid_builder.py", comp_dir / "carousel_grid_builder.py")
     shutil.copy2(COMP_SRC / "retroarch_theme_sync.py", comp_dir / "retroarch_theme_sync.py")
+    shutil.copy2(COMP_SRC / "boxart_geometry.py", comp_dir / "boxart_geometry.py")
     for pyf in comp_dir.glob("*.py"):
         pyf.chmod(0o755)
 
