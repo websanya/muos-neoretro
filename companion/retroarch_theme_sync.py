@@ -665,8 +665,11 @@ def restore_theme(cfg_path: Path, backup_dir: Path) -> dict[str, Any]:
     if not backup_json.is_file() or backup_json.is_symlink():
         return {"ok": True, "restored": False, "reason": "no backup snapshot found"}
 
-    snapshot = json.loads(backup_json.read_text(encoding="utf-8"))
-    orig_keys = snapshot.get("keys")
+    try:
+        snapshot = json.loads(backup_json.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "restored": False, "reason": f"cannot read backup snapshot: {exc}"}
+    orig_keys = snapshot.get("keys") if isinstance(snapshot, dict) else None
     if not isinstance(orig_keys, dict):
         return {"ok": False, "restored": False, "reason": "invalid backup snapshot"}
 
@@ -677,20 +680,25 @@ def restore_theme(cfg_path: Path, backup_dir: Path) -> dict[str, Any]:
             v = orig_keys[k]
             restore_map[k] = str(v) if v is not None else None
 
-    if cfg_path.is_file() and not cfg_path.is_symlink():
-        update_cfg_atomic(cfg_path, restore_map)
-
     omarchy_path = cfg_path.parent / "ozone_omarchy.cfg"
     omarchy_bk = backup_dir / "ozone_omarchy.cfg.orig"
-    if snapshot.get("ozone_omarchy_existed"):
-        if omarchy_bk.is_file() and not omarchy_bk.is_symlink() and _is_safe_target(omarchy_path):
-            _atomic_write_text(omarchy_path, omarchy_bk.read_text(encoding="utf-8", errors="ignore"))
-    else:
-        if omarchy_path.is_file() and not omarchy_path.is_symlink():
-            omarchy_path.unlink(missing_ok=True)
+    restore_omarchy = snapshot.get("ozone_omarchy_existed")
+    if not _is_safe_target(omarchy_path) or (omarchy_path.exists() and not omarchy_path.is_file()):
+        return {"ok": False, "restored": False, "reason": f"unsafe Ozone config path: {omarchy_path}"}
+    if restore_omarchy and (not omarchy_bk.is_file() or omarchy_bk.is_symlink()):
+        return {"ok": False, "restored": False, "reason": f"Ozone backup unavailable: {omarchy_bk}"}
 
-    backup_json.unlink(missing_ok=True)
-    omarchy_bk.unlink(missing_ok=True)
+    try:
+        update_cfg_atomic(cfg_path, restore_map)
+        if restore_omarchy:
+            _atomic_write_text(omarchy_path, omarchy_bk.read_text(encoding="utf-8", errors="ignore"))
+        else:
+            omarchy_path.unlink(missing_ok=True)
+        backup_json.unlink(missing_ok=True)
+        omarchy_bk.unlink(missing_ok=True)
+    except OSError as exc:
+        return {"ok": False, "restored": False, "reason": str(exc)}
+
     return {"ok": True, "restored": True, "keys_restored": len(restore_map)}
 
 
@@ -738,6 +746,8 @@ def main(argv: list[str] | None = None) -> int:
         res = restore_theme(args.config, args.backup_dir)
         if args.json:
             print(json.dumps(res, indent=2))
+        elif not res["ok"]:
+            print(f"RetroArch restore failed: {res['reason']}. Backup kept.")
         elif res.get("restored"):
             print(f"Restored {res['keys_restored']} original RetroArch theme keys.")
         else:

@@ -667,7 +667,11 @@ if [ "$DO_RA_THEME" = "1" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ]; then
     python3 "$COMP_DIR/retroarch_theme_sync.py" --apply --mode auto --accent auto --driver "$RA_DRIVER" 2>/dev/null || true
 elif [ "$DO_RA_THEME" = "0" ] && [ -f "$BK_DIR/retroarch_orig.json" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ]; then
     TASK_STATUS "Restoring original RetroArch theme settings..."
-    python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>/dev/null || true
+    if ! MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1); then
+        TASK_ERROR "retroarch_restore_failed" "$MSG"
+        TASK_COMPLETE "RetroArch restore failed."
+        exit 1
+    fi
 fi
 
 if [ "$DO_COLL" = "1" ]; then
@@ -1072,9 +1076,13 @@ case "$PICK" in
     "Disable & Restore Original RetroArch")
         TASK_STATUS "Restoring original RetroArch theme settings..."
         update_cfg_flag 0
-        MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1 || true)
+        if ! MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1); then
+            TASK_ERROR "retroarch_restore_failed" "$MSG"
+            TASK_COMPLETE "RetroArch restore failed."
+            exit 1
+        fi
         sync
-        TASK_COMPLETE "${MSG:-Original RetroArch settings restored.}"
+        TASK_COMPLETE "$MSG"
         exit 0
         ;;
     *)
@@ -1114,6 +1122,20 @@ ANS=$(TASK_PROMPT "nrv_uninst" "confirm" "Uninstall Companion" "Stop NeoRetro da
 if [ "$ANS" != "Uninstall" ]; then
     TASK_COMPLETE "Cancelled."
     exit 0
+fi
+
+if [ -f "$BK_DIR/retroarch_orig.json" ]; then
+    TASK_STATUS "Restoring original RetroArch theme settings..."
+    if [ ! -f "$COMP_DIR/retroarch_theme_sync.py" ] || [ -L "$COMP_DIR/retroarch_theme_sync.py" ] || ! command -v python3 >/dev/null 2>&1; then
+        TASK_ERROR "retroarch_restore_failed" "RetroArch restore needs Python and the Companion sync script. Backup kept."
+        TASK_COMPLETE "Uninstall aborted."
+        exit 1
+    fi
+    if ! MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1); then
+        TASK_ERROR "retroarch_restore_failed" "$MSG"
+        TASK_COMPLETE "Uninstall aborted."
+        exit 1
+    fi
 fi
 
 TASK_STATUS "Stopping background daemons..."
@@ -1261,10 +1283,6 @@ fi
 
 if command -v UPDATE_BOOTLOGO >/dev/null 2>&1; then
     UPDATE_BOOTLOGO 2>/dev/null || true
-fi
-if [ -f "$COMP_DIR/retroarch_theme_sync.py" ] && [ ! -L "$COMP_DIR/retroarch_theme_sync.py" ] && command -v python3 >/dev/null 2>&1; then
-    TASK_STATUS "Restoring original RetroArch theme settings..."
-    python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>/dev/null || true
 fi
 if [ "$COMP_DIR" = "/run/muos/storage/init/neoretro-companion" ] && [ ! -L "$COMP_DIR" ]; then
     rm -rf -- "$COMP_DIR"

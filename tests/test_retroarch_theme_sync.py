@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "companion"))
@@ -258,6 +259,35 @@ class TestRetroArchThemeSync(unittest.TestCase):
             with self.assertRaises(OSError):
                 ra.apply_theme(sym, bk, assets, mode="dark", accent="primary", driver="keep")
 
+    def test_restore_keeps_backups_when_config_is_missing_and_can_retry(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            cfg, bk, assets, ra_bin = self._make_env(Path(raw), with_omarchy=True)
+            omarchy = cfg.parent / "ozone_omarchy.cfg"
+            original_omarchy = 'ozone_background = "0x112233"\n'
+            omarchy.write_text(original_omarchy, encoding="utf-8")
+            ra.apply_theme(cfg, bk, assets, mode="light", accent="primary", driver="keep", ra_bin_override=ra_bin)
+            snapshot = bk / "retroarch_orig.json"
+            palette_backup = bk / "ozone_omarchy.cfg.orig"
+            saved_snapshot = snapshot.read_bytes()
+            applied_omarchy = omarchy.read_bytes()
+            moved = cfg.with_suffix(".moved")
+            cfg.rename(moved)
+
+            result = ra.restore_theme(cfg, bk)
+
+            self.assertFalse(result["ok"])
+            self.assertFalse(result["restored"])
+            self.assertEqual(snapshot.read_bytes(), saved_snapshot)
+            self.assertEqual(palette_backup.read_text(encoding="utf-8"), original_omarchy)
+            self.assertEqual(omarchy.read_bytes(), applied_omarchy)
+
+            moved.rename(cfg)
+            result = ra.restore_theme(cfg, bk)
+            self.assertTrue(result["restored"])
+            self.assertEqual(ra.read_cfg_values(cfg)["ozone_menu_color_theme"], "1")
+            self.assertEqual(omarchy.read_text(encoding="utf-8"), original_omarchy)
+            self.assertFalse(snapshot.exists())
+
     def test_existing_omarchy_file_is_backed_up_and_restored(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             td = Path(raw)
@@ -273,6 +303,26 @@ class TestRetroArchThemeSync(unittest.TestCase):
             self.assertEqual(omarchy.read_text(encoding="utf-8"), orig_text)
             snap = bk / "retroarch_orig.json"
             self.assertFalse(snap.exists())
+
+    def test_restore_reports_error_when_backup_unlink_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            cfg, bk, assets, ra_bin = self._make_env(Path(raw), with_omarchy=True)
+            ra.apply_theme(cfg, bk, assets, mode="dark", accent="primary", driver="keep", ra_bin_override=ra_bin)
+            snapshot = bk / "retroarch_orig.json"
+            orig_unlink = Path.unlink
+
+            def _fail_backup_unlink(path_self: Path, missing_ok: bool = False) -> None:
+                if path_self == snapshot:
+                    raise OSError("read-only")
+                orig_unlink(path_self, missing_ok=missing_ok)
+
+            with mock.patch.object(Path, "unlink", autospec=True, side_effect=_fail_backup_unlink):
+                result = ra.restore_theme(cfg, bk)
+
+            self.assertFalse(result["ok"])
+            self.assertFalse(result["restored"])
+            self.assertIn("read-only", result["reason"])
+            self.assertTrue(snapshot.is_file())
 
 
 if __name__ == "__main__":

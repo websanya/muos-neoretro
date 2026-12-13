@@ -4,6 +4,11 @@ All notable changes to NeoRetro (`NeoRetro Dark`, `NeoRetro Light`, and `NeoRetr
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Report failed RetroArch restores in Task Toolkit and keep the backup available for retry. Uninstall stops if RetroArch settings cannot be restored.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added
