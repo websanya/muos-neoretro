@@ -1236,7 +1236,11 @@ for K in boxarttransition savescreenshot gridmodecontent boxart boxartalign boxa
         case "$VAL" in
             ""|*[!0-9]*) ;;
             *)
-                SET_VAR "config" "visual/$K" "$VAL" 2>/dev/null || { [ ! -L "/opt/muos/config/visual/$K" ] && cp -- "$BK_DIR/$K.orig" "/opt/muos/config/visual/$K" 2>/dev/null || true; }
+                if SET_VAR "config" "visual/$K" "$VAL" 2>/dev/null; then
+                    rm -f -- "$BK_DIR/$K.orig"
+                elif [ ! -L "/opt/muos/config/visual/$K" ] && cp -f -- "$BK_DIR/$K.orig" "/opt/muos/config/visual/$K" 2>/dev/null; then
+                    rm -f -- "$BK_DIR/$K.orig"
+                fi
                 ;;
         esac
     fi

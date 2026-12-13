@@ -3182,107 +3182,6 @@ def render_carousel_stage_wall(pal_name: str, spec: ResolutionSpec) -> Image.Ima
     return draw_wall_chrome_dividers(canvas, pal_name, spec)
 
 
-def render_carousel_default_tile(
-    pal_name: str,
-    spec: ResolutionSpec,
-    icon: Image.Image,
-    focused: bool,
-) -> Image.Image:
-    """Render Direction A v3 fallback tile (default.png / default_focused.png) for muxplore grid."""
-    from PIL import ImageEnhance
-
-    p = PALETTES[pal_name]
-    is_light = p["mode"] == "light"
-    cm = spec.carousel_metrics()
-    cw, ch = cm["cell_w"], cm["cell_h"]
-    sc = spec.scale_min
-
-    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-    accent = (166, 61, 54) if is_light else tuple(h2rgb(p["accent"]))
-
-    if focused:
-        m = cm["ped_margin"]
-        x0, y0, x1, y1 = m, m, cw - m - 1, ch - m - 1
-        rad = cm["ped_r"]
-        pw, ph = x1 - x0 + 1, y1 - y0 + 1
-
-        # Shadow
-        sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        if is_light:
-            off_x, off_y = max(2, round(2 * sc)), max(3, round(3 * sc))
-            ImageDraw.Draw(sh).rounded_rectangle([x0 + off_x, y0 + off_y, x1 + off_x, y1 + off_y], radius=rad, fill=(39, 32, 56, 34))
-            canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(2.0, 2.5 * sc))))
-        else:
-            ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + max(3, round(4 * sc)), x1, y1 + max(4, round(5 * sc))], radius=rad, fill=(0, 0, 0, 145))
-            canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(3.5, 4.5 * sc))))
-
-        # 100% opaque pedestal interior
-        card_fill = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-        cfd = ImageDraw.Draw(card_fill)
-        if is_light:
-            for y in range(ph):
-                t = max(0.0, (y / max(1, ph - 1) - 0.72) / 0.28)
-                c = (
-                    int(255 * (1 - t) + 250 * t),
-                    int(253 * (1 - t) + 244 * t),
-                    int(247 * (1 - t) + 232 * t),
-                )
-                cfd.line([(0, y), (pw, y)], fill=(*c, 255))
-        else:
-            c1, c2 = (33, 27, 56), (24, 19, 43)
-            for y in range(ph):
-                t = y / max(1, ph - 1)
-                c = tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
-                cfd.line([(0, y), (pw, y)], fill=(*c, 255))
-            ig = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-            ImageDraw.Draw(ig).ellipse([round(pw * 0.08), round(ph * 0.16), round(pw * 0.92), round(ph * 0.88)], fill=(*accent, 48))
-            card_fill = Image.alpha_composite(card_fill, ig.filter(ImageFilter.GaussianBlur(max(16, round(28 * sc)))))
-        canvas.alpha_composite(_round_rgba_mask(card_fill, rad), (x0, y0))
-
-        # Crisp 3-layer rim + inner corner brackets
-        ov = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        d = ImageDraw.Draw(ov)
-        bw = max(2, round(2 * sc))
-        d.rounded_rectangle([x0, y0, x1, y1], radius=rad, outline=(*accent, 255), width=bw)
-        hi_c = (255, 255, 255, 240) if is_light else (75, 65, 120, 175)
-        d.rounded_rectangle([x0 + bw, y0 + bw, x1 - bw, y1 - bw], radius=max(4, rad - bw), outline=hi_c, width=1)
-        bm = max(10, round(11 * sc))
-        bl = max(10, round(11 * sc))
-        bc = (*accent, 185 if is_light else 175)
-        for (px, py, dx, dy) in [
-            (x0 + bm, y0 + bm, bl, bl),
-            (x1 - bm, y0 + bm, -bl, bl),
-            (x0 + bm, y1 - bm, bl, -bl),
-            (x1 - bm, y1 - bm, -bl, -bl),
-        ]:
-            d.line([(px, py), (px + dx, py)], fill=bc, width=bw)
-            d.line([(px, py), (px, py + dy)], fill=bc, width=bw)
-        canvas = Image.alpha_composite(canvas, ov)
-
-        max_s = round(min(pw * 0.72, ph * 0.56))
-    else:
-        max_s = round(min(cw * 0.56, ch * 0.44))
-
-    ic = icon.convert("RGBA")
-    scale = min(max_s / ic.width, max_s / ic.height)
-    fitted = ic.resize((max(1, round(ic.width * scale)), max(1, round(ic.height * scale))), Image.Resampling.LANCZOS)
-    if not focused:
-        if is_light:
-            rgb = ImageEnhance.Color(fitted.convert("RGB")).enhance(0.78)
-            lifted = Image.blend(rgb, Image.new("RGB", rgb.size, (252, 248, 240)), 0.40)
-            _, _, _, a = fitted.split()
-            a = a.point(lambda v: int(v * 0.90))
-            r, g, b = lifted.split()
-            fitted = Image.merge("RGBA", (r, g, b, a))
-        else:
-            r, g, b, a = fitted.split()
-            a = a.point(lambda v: int(v * 0.56))
-            fitted = Image.merge("RGBA", (r, g, b, a))
-
-    canvas.alpha_composite(fitted, ((cw - fitted.width) // 2, (ch - fitted.height) // 2))
-    return canvas
-
-
 # ---------------------------------------------------------------------------
 # Build Resolution Tree & Full Theme Directory
 # ---------------------------------------------------------------------------
@@ -3333,17 +3232,9 @@ def build_resolution_tree(
     for wname in ("muxplore.png", "muxplore_list.png", "muxcollect.png", "muxhistory.png", "muxactivity.png", "muxstart.png", "muxpicker.png", "muxthemedown.png"):
         save_png_opt(dual_rgb, wall_dir / wname, quantize_opaque=False)
 
-    # Direction A v3 Horizontal Carousel Explore wall + default/default_focused fallback tiles
+    # Direction A v3 Horizontal Carousel Explore wall (Companion renders catalogue/Folder/grid)
     carousel_wall = render_carousel_stage_wall(default_pal, spec)
     save_png_opt(carousel_wall.convert("RGB"), wall_dir / "muxplore_carousel.png", quantize_opaque=False)
-    plore_grid_dir = img_dir / "grid/muxplore"
-    plore_grid_dir.mkdir(parents=True, exist_ok=True)
-    render_carousel_default_tile(default_pal, spec, icons_cache["explore"], focused=False).save(
-        plore_grid_dir / "default.png", optimize=True
-    )
-    render_carousel_default_tile(default_pal, spec, icons_cache["explore"], focused=True).save(
-        plore_grid_dir / "default_focused.png", optimize=True
-    )
 
     for mkind in ("muxconfig", "muxapp", "muxinfo", "muxcharge", "muxmessage"):
         mw = render_module_wall(default_pal, mkind, base_bg, spec)
