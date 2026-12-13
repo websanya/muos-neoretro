@@ -239,16 +239,16 @@ class ExploreCarouselTest(unittest.TestCase):
         self.assertGreaterEqual(int(foc_cmd[pt_idx + 1]), 12)
 
     def test_unknown_console_folder_gets_fallback_card(self) -> None:
-        (self.rom_sd1 / "MSX2").mkdir()
+        (self.rom_sd1 / "MyHomebrew").mkdir()
         matched = cgb.discover_console_folders()
-        self.assertIn("MSX2", matched)
-        self.assertIsNone(matched["MSX2"])
+        self.assertIn("MyHomebrew", matched)
+        self.assertIsNone(matched["MyHomebrew"])
 
         with mock.patch.object(cgb, "atomic_magick", side_effect=self._fake_atomic_magick):
             built = cgb.build_console_grids("640x480")
         self.assertGreater(built, 0)
-        self.assertTrue((self.cat_root / "Folder/grid/MSX2.png").is_file())
-        self.assertTrue((self.cat_root / "Folder/grid/MSX2_focused.png").is_file())
+        self.assertTrue((self.cat_root / "Folder/grid/MyHomebrew.png").is_file())
+        self.assertTrue((self.cat_root / "Folder/grid/MyHomebrew_focused.png").is_file())
 
     def test_collision_detection_catches_focused_case_and_overlong_names(self) -> None:
         long_name = "A" * 235
