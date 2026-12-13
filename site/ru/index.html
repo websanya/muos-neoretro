@@ -167,7 +167,7 @@
         "Темная и светлая темы, 6 акцентов с синхронными конфигами RGB-подсветки стиков rgbconf.sh",
         "Непрозрачные HUD-оверлеи 0..9 (alpha=255) для громкости, яркости и батареи поверх Pickles и RetroArch",
         "Три режима Explore: классический список, гибрид (карусель консолей + списки игр) и полная карусель",
-        "Видеоциклы MPEG-4 ASP в родном разрешении со снижением нагрузки video_decode на H700 на 85% (33.8% -> 5.0%)"
+        "Фоновый ролик MPEG-4 в родном разрешении, 10 кадров/с"
       ],
       "softwareAddOn": {
         "@id": "https://websanya.github.io/muos-neoretro/#companion"
@@ -204,7 +204,7 @@
       "@type": "VideoObject",
       "@id": "https://websanya.github.io/muos-neoretro/ru/#video-screensaver",
       "name": "NeoRetro: 21-секундная заставка на 7 консолей",
-      "description": "21-секундная галерея из 7 консолей с переходами out-in и дизерингом 4×4 Bayer. Для браузера ролик пережат в H.264, а в теме лежит MPEG-4 ASP под чип H700.",
+      "description": "21-секундная галерея из 7 консолей с переходами out-in и дизерингом 4×4 Bayer. Для браузера ролик пережат в H.264, а в теме лежит MPEG-4 под чип H700.",
       "thumbnailUrl": "https://websanya.github.io/muos-neoretro/assets/screens/light_carousel.webp",
       "contentUrl": "https://websanya.github.io/muos-neoretro/assets/video/screensaver_dark.mp4",
       "uploadDate": "2026-12-06T00:00:00Z",
@@ -310,10 +310,10 @@
         },
         {
           "@type": "Question",
-          "name": "Нагружает ли muxlaunch.mp4 процессор и батарею?",
+          "name": "В каком формате анимация главного меню?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ролик muxlaunch.mp4 длится 6 секунд (10fps MPEG-4 ASP, ~49 КБ в 640×480) и держит video_decode на H700 на уровне 5.0%: нагрузка на 85% ниже, чем в H.264 High, и температура SoC в простое падает примерно на 5°C. Запасной кадр muxlaunch.png сработает без видео, а на остальных экранах ANIMATED_BACKGROUND выключен."
+            "text": "Ролик muxlaunch.mp4 длится 6 секунд (MPEG-4 в родном разрешении, 10 кадров/с, около 49 КБ при 640×480). В комплекте есть статичный кадр muxlaunch.png. На остальных экранах фон статичный."
           }
         }
       ]
@@ -370,7 +370,7 @@
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="#live-demo" data-i18n="nav.links.demo">Демо</a>
         <a href="#explore-modes" data-i18n="nav.links.explore">Режимы</a>
-        <a href="#efficiency" data-i18n="nav.links.efficiency">Замеры</a>
+        <a href="#efficiency" data-i18n="nav.links.efficiency">Видео</a>
         <a href="#install" data-i18n="nav.links.install">Установка</a>
       </nav>
 
@@ -427,7 +427,7 @@
           <div class="hero-actions">
             <div class="cta-row">
               <a class="btn btn-primary" data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaPrimary">Скачать v1.2.0</a>
-              <a href="#efficiency" class="btn btn-secondary" data-i18n="hero.ctaSecondary">Видео и замеры</a>
+              <a href="#efficiency" class="btn btn-secondary" data-i18n="hero.ctaSecondary">Видео</a>
               <a class="text-link" data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer">
                 <span data-i18n="hero.ctaRepo">Открыть на GitHub</span>
                 <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -438,7 +438,7 @@
 
             <ul class="fact-chips" aria-label="Key technical specs">
               <li class="fact-chip" data-i18n="hero.facts.0">6 акцентов + RGB стиков</li>
-              <li class="fact-chip chip-jade" data-i18n="hero.facts.1">-85% CPU видеодекодера</li>
+              <li class="fact-chip chip-jade" data-i18n="hero.facts.1">Фон меню MPEG-4, 10 кадров/с</li>
               <li class="fact-chip" data-i18n="hero.facts.2">RetroArch Ozone/XMB/RGUI</li>
             </ul>
           </div>
@@ -642,18 +642,18 @@
       </div>
     </section>
 
-    <!-- 5. Motion & Measured Hardware Efficiency (Cross-Session Proof via muos-observer) -->
+    <!-- 5. Motion & Video Loops -->
     <section id="efficiency" class="section">
       <div class="container efficiency-grid">
         <div class="efficiency-copy">
-          <p class="eyebrow" data-i18n="efficiency.eyebrow">Замерено на RG 40XX H через muos-observer</p>
+          <p class="eyebrow" data-i18n="efficiency.eyebrow">На Anbernic RG 40XX H</p>
           <h2 class="section-title" data-i18n="efficiency.title">Анимация настроена под программный декодер H700</h2>
-          <p class="section-subhead" data-i18n="efficiency.subhead">Я замерил загрузку CPU и температуру SoC на Anbernic RG 40XX H через muos-observer, после чего перевел фоновые ролики с H.264 High 24fps на MPEG-4 ASP в родном разрешении.</p>
+          <p class="section-subhead" data-i18n="efficiency.subhead">Я перевел фон главного меню с H.264 High при 24 кадрах/с на MPEG-4 в родном разрешении при 10 кадрах/с.</p>
 
           <div class="accent-stack">
             <article class="accent-card accent-jade">
-              <h3 data-i18n="efficiency.points.0.title">-85% нагрузки видеодекодера и -5°C в простое</h3>
-              <p data-i18n="efficiency.points.0.body">Ролик MPEG-4 ASP в родном разрешении (-bf 0, выровненный GOP, BT.601) избавляет LVGL от масштабирования. Нагрузка video_decode падает с 33.8% до 5.0%, а общая нагрузка muxfrontend снижается с 59.6% до 21.6%.</p>
+              <h3 data-i18n="efficiency.points.0.title">Ролики в родном разрешении экрана</h3>
+              <p data-i18n="efficiency.points.0.body">В архиве есть ролик под каждое разрешение, поэтому LVGL может вывести его без масштабирования.</p>
             </article>
             <article class="accent-card accent-gold">
               <h3 data-i18n="efficiency.points.1.title">Заставка 21 сек: переходы out-in и дизеринг Bayer</h3>
@@ -670,28 +670,20 @@
           <div class="hw-bar">
             <div class="hw-bar-left">
               <span class="hw-led led-jade" aria-hidden="true"></span>
-              <span class="hw-bar-eyebrow" data-i18n="efficiency.widgetEyebrow">Замеры на консоли и видео</span>
+              <span class="hw-bar-eyebrow" data-i18n="efficiency.widgetEyebrow">Видеоролики</span>
             </div>
             <span class="hw-bar-tag">H700 • 640×480</span>
           </div>
 
           <div class="hw-body">
-            <div class="bench-grid" aria-label="Measured RG 40XX H video decode benchmarks">
+            <div class="bench-grid">
               <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.0.label">CPU video_decode</span>
-                <span class="bench-val">5.0%<span class="bench-delta">-85%</span></span>
+                <span class="bench-label">muxlaunch.mp4</span>
+                <span class="bench-val">MPEG-4<span class="bench-delta">10 fps</span></span>
               </div>
               <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.1.label">CPU muxfrontend</span>
-                <span class="bench-val">21.6%<span class="bench-delta" data-i18n="efficiency.metrics.1.delta">было 59.6%</span></span>
-              </div>
-              <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.2.label">Температура SoC</span>
-                <span class="bench-val">-5°C<span class="bench-delta">MPEG-4 ASP</span></span>
-              </div>
-              <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.3.label">muxlaunch.mp4</span>
-                <span class="bench-val">49 KB<span class="bench-delta">10 fps</span></span>
+                <span class="bench-label">screensaver.mp4</span>
+                <span class="bench-val">MPEG-4<span class="bench-delta">12 fps</span></span>
               </div>
             </div>
 
@@ -707,7 +699,7 @@
               </video>
             </div>
             <div class="video-meta-row">
-              <p class="caption-note muted" id="video-caption" data-i18n="efficiency.clipCaptions.screensaver">21-секундная галерея из 7 консолей с переходами out-in и дизерингом 4×4 Bayer. Для браузера ролик пережат в H.264, а в теме лежит MPEG-4 ASP под чип H700.</p>
+              <p class="caption-note muted" id="video-caption" data-i18n="efficiency.clipCaptions.screensaver">21-секундная галерея из 7 консолей с переходами out-in и дизерингом 4×4 Bayer. Для браузера ролик пережат в H.264, а в теме лежит MPEG-4 под чип H700.</p>
               <a class="video-direct-link" href="../assets/video/rg40xxh_live_walkthrough.mp4">Открыть видео 60 сек (MP4)</a>
             </div>
           </div>
@@ -877,7 +869,7 @@ python3 tools/build-release.py</code></pre>
             <details class="faq-item"><summary><span>Можно ли переключаться между горизонтальной каруселью Explore и обычными списками игр?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в Task Toolkit переключает классический список, гибридный режим (карусель консолей в корне и быстрые списки игр внутри папок) и полную карусель. Модуль отслеживает только свои файлы .nogrid, а Uninstall &amp; Restore возвращает все измененные файлы из резервных копий.</p></details>
             <details class="faq-item"><summary><span>Поддерживает ли тема русский и другие языки интерфейса muOS?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. Начиная с v1.1.1, верхний баннер главного меню оставляет место под штатный перевод CURRENT_ITEM_LABEL из Weblate, не запекая английские заголовки в фоновую картинку.</p></details>
             <details class="faq-item"><summary><span>Не конфликтует ли Companion с RGB Suite, Scrappy, Artie и Boxart Buddy?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Ночное затемнение подсветки проверяет параметр RGB_EXTERNAL и в режиме External не трогает стики, оставляя их за RGB Suite. Встроенная рамка в Explore подходит для обычных обложек из Scrappy, Artie, Boxart Buddy и Skraper без обработки.</p></details>
-            <details class="faq-item"><summary><span>Нагружает ли muxlaunch.mp4 процессор и батарею?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Ролик muxlaunch.mp4 длится 6 секунд (10fps MPEG-4 ASP, ~49 КБ в 640×480) и держит video_decode на H700 на уровне 5.0%: нагрузка на 85% ниже, чем в H.264 High, и температура SoC в простое падает примерно на 5°C. Запасной кадр muxlaunch.png сработает без видео, а на остальных экранах ANIMATED_BACKGROUND выключен.</p></details>
+            <details class="faq-item"><summary><span>В каком формате анимация главного меню?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Ролик muxlaunch.mp4 длится 6 секунд (MPEG-4 в родном разрешении, 10 кадров/с, около 49 КБ при 640×480). В комплекте есть статичный кадр muxlaunch.png. На остальных экранах фон статичный.</p></details>
           </div>
         </div>
       </div>
@@ -892,7 +884,7 @@ python3 tools/build-release.py</code></pre>
           <div class="companion-copy">
             <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Соседний проект</span>
             <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">muos-observer для muOS</h2>
-            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Считает часы в играх, собирает карточки Gaming Wrapped и записывает разряд батареи в режиме сна S3. Хранит данные в SQLite и экспортирует метрики для Prometheus, Grafana и Zabbix в том же стиле, что и NeoRetro. Через muos-observer я и замерил снижение нагрузки видеодекодера на 85%.</p>
+            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Считает часы в играх, собирает карточки Gaming Wrapped и записывает разряд батареи во сне. Хранит данные в SQLite и экспортирует метрики для Prometheus, Grafana и Zabbix в том же стиле, что и NeoRetro. В интерфейсе и на карточках используются палитры NeoRetro.</p>
           </div>
           <div class="companion-cta">
             <a class="btn btn-primary" data-eco-link="observerUrl" href="https://websanya.github.io/muos-observer/ru/" target="_blank" rel="noopener noreferrer">

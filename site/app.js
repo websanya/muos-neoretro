@@ -327,7 +327,7 @@
         resBadge: "5 native resolutions"
       },
       nav: {
-        links: { demo: "Demo", explore: "Explore", efficiency: "Benchmarks", install: "Install" },
+        links: { demo: "Demo", explore: "Explore", efficiency: "Video", install: "Install" },
         langOptions: { en: "EN", ru: "RU" },
         themeOptions: { system: "System", light: "Light", dark: "Dark" },
         githubLabel: "GitHub"
@@ -336,9 +336,9 @@
         kicker: "muOS 2606.0 Andromeda+ • 5 resolutions",
         headline: "NeoRetro Dark & Light themes for muOS Andromeda.",
         subhead: "Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both include opaque Pickles and RetroArch HUDs, a 3-slot Explore carousel, and an optional no-SSH Companion pack with opt-in RetroArch Ozone, XMB, and RGUI theme sync.",
-        facts: ["6 accents + stick RGB", "-85% video decode CPU", "RetroArch Ozone/XMB/RGUI"],
+        facts: ["6 accents + stick RGB", "10 fps MPEG-4 menu loop", "RetroArch Ozone/XMB/RGUI"],
         ctaPrimary: "Download v1.2.0",
-        ctaSecondary: "CPU & Video",
+        ctaSecondary: "Video",
         ctaRepo: "View on GitHub",
         buildLabel: "Build and validate all 5 resolutions locally",
         copyButton: "Copy",
@@ -458,20 +458,14 @@
         }
       },
       efficiency: {
-        eyebrow: "Measured on RG 40XX H with muos-observer",
+        eyebrow: "On Anbernic RG 40XX H",
         title: "Video loops tuned for H700 software decoding",
-        subhead: "I profiled idle CPU and SoC temperatures on an Anbernic RG 40XX H using muos-observer, then switched the loops from H.264 High @ 24fps to native-resolution MPEG-4 ASP.",
-        widgetEyebrow: "Hardware telemetry & video clips",
-        metrics: [
-          { label: "video_decode CPU" },
-          { label: "muxfrontend CPU", delta: "from 59.6%" },
-          { label: "Idle SoC temp" },
-          { label: "muxlaunch.mp4" }
-        ],
+        subhead: "I switched the main-menu loop from H.264 High at 24 fps to native-resolution MPEG-4 at 10 fps.",
+        widgetEyebrow: "Video clips",
         points: [
           {
-            title: "-85% video decode CPU and 5°C cooler at idle",
-            body: "Native-resolution MPEG-4 ASP (-bf 0, aligned GOP, BT.601 limited range) skips LVGL software scaling. Skipping that scaling step cuts video_decode from 33.8% to 5.0% and drops total muxfrontend CPU from 59.6% to 21.6%."
+            title: "Video at the screen’s native resolution",
+            body: "Each archive includes MPEG-4 video sized for each screen, so LVGL can display it without upscaling."
           },
           {
             title: "21s screensaver with fade-outs and dithering",
@@ -488,8 +482,8 @@
           walkthrough: "60s on RG 40XX H"
         },
         clipCaptions: {
-          screensaver: "21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 ASP for H700).",
-          ambient: "6-second 10fps Main Menu background loop (~49 KB MPEG-4 ASP on device, with a static muxlaunch.png fallback).",
+          screensaver: "21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 for H700).",
+          ambient: "6-second 10fps Main Menu background loop (~49 KB MPEG-4 on device, with a static muxlaunch.png fallback).",
           walkthrough: "Unedited 60-second recording from an Anbernic RG 40XX H running muOS 2606.0 Andromeda (Dark & Light navigation, Pickles, and overlays)."
         }
       },
@@ -615,14 +609,14 @@
           { q: "Can I switch between the horizontal Explore carousel and classic game lists?", a: "Yes. With optional NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick Classic List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Hybrid tracks only NeoRetro-created .nogrid markers and Uninstall & Restore reverts every backed-up file." },
           { q: "Does NeoRetro work with non-English muOS interface languages?", a: "Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for LVGL's translated CURRENT_ITEM_LABEL from Weblate instead of baking English headings into the background PNG." },
           { q: "Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?", a: "No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Explore's right-hand frame works directly with raw covers from Scrappy, Artie, Boxart Buddy, and Skraper." },
-          { q: "Does muxlaunch.mp4 drain the battery or heat up the CPU?", a: "muxlaunch.mp4 is a 6-second 10fps MPEG-4 ASP loop (~49 KB at 640×480) measured at 5.0% video_decode CPU on H700 (down 85% from H.264 High, lowering idle SoC temp by ~5°C), with a static muxlaunch.png fallback. ANIMATED_BACKGROUND stays off on all other screens." }
+          { q: "What format is the main-menu animation?", a: "muxlaunch.mp4 is a six-second native-resolution MPEG-4 loop at 10 fps, about 49 KB at 640×480. A static muxlaunch.png fallback is included. Other screens use static backgrounds." }
         ]
       },
       footer: {
         ecosystemCard: {
           kicker: "Related project",
           title: "muos-observer for muOS",
-          body: "muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro's -85% video decode CPU drop.",
+          body: "muos-observer tracks your playtime and sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. The dashboard and summary cards use the same NeoRetro palettes.",
           cta: "Open muos-observer"
         },
         repoTitle: "NeoRetro v1.2.0",
@@ -654,7 +648,7 @@
         resBadge: "5 разрешений"
       },
       nav: {
-        links: { demo: "Демо", explore: "Режимы", efficiency: "Замеры", install: "Установка" },
+        links: { demo: "Демо", explore: "Режимы", efficiency: "Видео", install: "Установка" },
         langOptions: { en: "EN", ru: "RU" },
         themeOptions: { system: "Система", light: "Светлая", dark: "Темная" },
         githubLabel: "GitHub"
@@ -663,9 +657,9 @@
         kicker: "muOS 2606.0 Andromeda+, 5 родных разрешений",
         headline: "Темы NeoRetro Dark и\u00a0Light для muOS Andromeda.",
         subhead: "Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+ с\u00a0отдельной версткой под все 5 разрешений от 640×480 до 1280×720 (Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и\u00a0Smart Pro). Внутри непрозрачные HUD-оверлеи поверх Pickles и\u00a0RetroArch, карусель в\u00a0Explore и\u00a0дополнительный пакет Companion без SSH с\u00a0синхронизацией тем RetroArch по желанию (Ozone, XMB, RGUI).",
-        facts: ["6 акцентов + RGB стиков", "-85% CPU видеодекодера", "RetroArch Ozone/XMB/RGUI"],
+        facts: ["6 акцентов + RGB стиков", "Фон меню MPEG-4, 10 кадров/с", "RetroArch Ozone/XMB/RGUI"],
         ctaPrimary: "Скачать v1.2.0",
-        ctaSecondary: "Видео и\u00a0замеры",
+        ctaSecondary: "Видео",
         ctaRepo: "Открыть на GitHub",
         buildLabel: "Собрать все 5 разрешений из исходников и\u00a0проверить локально",
         copyButton: "Копировать",
@@ -785,20 +779,14 @@
         }
       },
       efficiency: {
-        eyebrow: "Замерено на RG 40XX H через muos-observer",
+        eyebrow: "На Anbernic RG 40XX H",
         title: "Анимация настроена под программный декодер H700",
-        subhead: "Я\u00a0замерил загрузку CPU и\u00a0температуру SoC на Anbernic RG 40XX H через muos-observer, после чего перевел фоновые ролики с\u00a0H.264 High 24fps на MPEG-4 ASP в\u00a0родном разрешении.",
-        widgetEyebrow: "Замеры на консоли и\u00a0видео",
-        metrics: [
-          { label: "CPU video_decode" },
-          { label: "CPU muxfrontend", delta: "было 59.6%" },
-          { label: "Температура SoC" },
-          { label: "muxlaunch.mp4" }
-        ],
+        subhead: "Я перевел фон главного меню с H.264 High при 24 кадрах/с на MPEG-4 в родном разрешении при 10 кадрах/с.",
+        widgetEyebrow: "Видеоролики",
         points: [
           {
-            title: "-85% нагрузки видеодекодера и\u00a0-5°C в\u00a0простое",
-            body: "Ролик MPEG-4 ASP в\u00a0родном разрешении (-bf 0, выровненный GOP, BT.601) избавляет LVGL от масштабирования. Нагрузка video_decode падает с\u00a033.8% до 5.0%, а\u00a0общая нагрузка muxfrontend снижается с\u00a059.6% до 21.6%."
+            title: "Ролики в родном разрешении экрана",
+            body: "В архиве есть ролик под каждое разрешение, поэтому LVGL может вывести его без масштабирования."
           },
           {
             title: "Заставка 21 сек: переходы out-in и\u00a0дизеринг Bayer",
@@ -815,8 +803,8 @@
           walkthrough: "60с с\u00a0RG 40XX H"
         },
         clipCaptions: {
-          screensaver: "21-секундная галерея из 7 консолей с\u00a0переходами out-in и\u00a0дизерингом 4×4 Bayer. Для браузера ролик пережат в\u00a0H.264, а\u00a0в\u00a0теме лежит MPEG-4 ASP под чип H700.",
-          ambient: "6-секундный фоновый цикл 10fps для главного меню (~49 КБ в\u00a0MPEG-4 ASP на консоли, с\u00a0запасной картинкой muxlaunch.png).",
+          screensaver: "21-секундная галерея из 7 консолей с\u00a0переходами out-in и\u00a0дизерингом 4×4 Bayer. Для браузера ролик пережат в\u00a0H.264, а\u00a0в\u00a0теме лежит MPEG-4 под чип H700.",
+          ambient: "6-секундный фоновый цикл 10fps для главного меню (~49 КБ в\u00a0MPEG-4 на консоли, с\u00a0запасной картинкой muxlaunch.png).",
           walkthrough: "Запись без склеек (60 секунд) с\u00a0реальной Anbernic RG 40XX H на muOS 2606.0 Andromeda: навигация в\u00a0обеих темах, Pickles и\u00a0оверлеи."
         }
       },
@@ -942,14 +930,14 @@
           { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает классический список, гибридный режим (карусель консолей в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. Модуль отслеживает только свои файлы .nogrid, а\u00a0Uninstall & Restore возвращает все измененные файлы из резервных копий." },
           { q: "Поддерживает ли тема русский и\u00a0другие языки интерфейса muOS?", a: "Да. Начиная с\u00a0v1.1.1, верхний баннер главного меню оставляет место под штатный перевод CURRENT_ITEM_LABEL из Weblate, не запекая английские заголовки в\u00a0фоновую картинку." },
           { q: "Не конфликтует ли Companion с\u00a0RGB Suite, Scrappy, Artie и\u00a0Boxart Buddy?", a: "Нет. Ночное затемнение подсветки проверяет параметр RGB_EXTERNAL и\u00a0в\u00a0режиме External не трогает стики, оставляя их за RGB Suite. Встроенная рамка в\u00a0Explore подходит для обычных обложек из Scrappy, Artie, Boxart Buddy и\u00a0Skraper без обработки." },
-          { q: "Нагружает ли muxlaunch.mp4 процессор и\u00a0батарею?", a: "Ролик muxlaunch.mp4 длится 6 секунд (10fps MPEG-4 ASP, ~49 КБ в\u00a0640×480) и\u00a0держит video_decode на H700 на уровне 5.0%: нагрузка на 85% ниже, чем в\u00a0H.264 High, и\u00a0температура SoC в\u00a0простое падает примерно на 5°C. Запасной кадр muxlaunch.png сработает без видео, а\u00a0на остальных экранах ANIMATED_BACKGROUND выключен." }
+          { q: "В каком формате анимация главного меню?", a: "Ролик muxlaunch.mp4 длится 6 секунд (MPEG-4 в родном разрешении, 10 кадров/с, около 49 КБ при 640×480). В комплекте есть статичный кадр muxlaunch.png. На остальных экранах фон статичный." }
         ]
       },
       footer: {
         ecosystemCard: {
           kicker: "Соседний проект",
           title: "muos-observer для muOS",
-          body: "Считает часы в\u00a0играх, собирает карточки Gaming Wrapped и\u00a0записывает разряд батареи в\u00a0режиме сна S3. Хранит данные в\u00a0SQLite и\u00a0экспортирует метрики для Prometheus, Grafana и\u00a0Zabbix в\u00a0том же стиле, что и\u00a0NeoRetro. Через muos-observer я\u00a0и\u00a0замерил снижение нагрузки видеодекодера на 85%.",
+          body: "Считает часы в\u00a0играх, собирает карточки Gaming Wrapped и\u00a0записывает разряд батареи во\u00a0сне. Хранит данные в\u00a0SQLite и\u00a0экспортирует метрики для Prometheus, Grafana и\u00a0Zabbix в\u00a0том же стиле, что и\u00a0NeoRetro. В интерфейсе и на карточках используются палитры NeoRetro.",
           cta: "Открыть muos-observer"
         },
         repoTitle: "NeoRetro v1.2.0",
@@ -2566,7 +2554,7 @@
       wizardIdx = 1;
       setScreen("wizard");
     } else if (id === "info") {
-      showToast("RG 40XX H • muOS 2606.0 • SoC 49°C • 5.0% decode");
+      showToast("RG 40XX H • muOS 2606.0 • 640×480");
     } else if (id === "config") {
       cycleAccent();
     } else if (id === "reboot") {

@@ -51,7 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Replaced the overlapping cross-dissolve in `render_screensaver_mp4` (`screensaver.mp4`) with a 21-second, 12fps `out-in` reel (`in -> hold -> out -> gap`, `3.0s` per console across all 7 consoles and 5 resolutions). The background and 2px even-aligned corner brackets stay on screen while morphing accent colors between consoles, and each console, contact shadow, radial halo, sparkle set, and text block exits before the next appears so silhouettes and captions never overlap.
-- Switched `encode_mp4_loop` (`muxlaunch.mp4` and `screensaver.mp4`) from `H.264 High @ 24fps` to native-resolution `MPEG-4 ASP` (`-c:v mpeg4 -bf 0` with aligned GOP `-g 60` / `-g 36`, encoder-only `-mbd rd -trellis 1`, and explicit BT.601 limited-range scaling matching LVGL's `sws_scale`). Skipping LVGL CPU upscaling cut `muxlaunch` `video_decode` CPU usage by ~85% (`33.8% -> 5.0%` on Anbernic RG 40XX H), dropped total `muxfrontend` CPU from `59.6%` to `21.6%`, lowered idle SoC temperature by ~5°C, and shrank `640×480` `muxlaunch.mp4` to `48-49 KB`.
+- Switched `muxlaunch.mp4` and `screensaver.mp4` from H.264 High to native-resolution MPEG-4 with no B-frames and BT.601 limited range. The 10 fps main-menu loop is about 49 KB at `640×480`.
 - Applied stationary 4×4 Bayer ordered dithering to the screensaver radial halo to remove dark-mode `mpeg4` gradient banding, and switched RGBA sprite/text fades to tight-bbox RGB+mask compositing to avoid dark fringes from Pillow transparent buffers.
 
 ## [1.0.1] - 2026-12-04

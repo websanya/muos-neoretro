@@ -31,10 +31,10 @@ Works standalone with no Companion scripts. Standard scraped box art sits inside
 
 ## Video loops tuned for H700 software decoding
 
-I profiled idle CPU and SoC temperatures on an Anbernic RG 40XX H using muos-observer, then switched the loops from H.264 High @ 24fps to native-resolution MPEG-4 ASP.
+I switched the main-menu loop from H.264 High at 24 fps to native-resolution MPEG-4 at 10 fps.
 
-### -85% video decode CPU and 5°C cooler at idle
-Native-resolution MPEG-4 ASP (-bf 0, aligned GOP, BT.601 limited range) skips LVGL software scaling. Skipping that scaling step cuts video_decode from 33.8% to 5.0% and drops total muxfrontend CPU from 59.6% to 21.6%.
+### Video at the screen’s native resolution
+Each archive includes MPEG-4 video sized for each screen, so LVGL can display it without upscaling.
 
 ### 21s screensaver with fade-outs and dithering
 Each of the 7 consoles fades in, holds, and fades out before the next appears so silhouettes never ghost. Stationary 4×4 Bayer dithering removes dark-mode MPEG-4 gradient banding.
@@ -109,11 +109,11 @@ Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for L
 ### Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?
 No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Explore's right-hand frame works directly with raw covers from Scrappy, Artie, Boxart Buddy, and Skraper.
 
-### Does muxlaunch.mp4 drain the battery or heat up the CPU?
-muxlaunch.mp4 is a 6-second 10fps MPEG-4 ASP loop (~49 KB at 640×480) measured at 5.0% video_decode CPU on H700 (down 85% from H.264 High, lowering idle SoC temp by ~5°C), with a static muxlaunch.png fallback. ANIMATED_BACKGROUND stays off on all other screens.
+### What format is the main-menu animation?
+muxlaunch.mp4 is a six-second native-resolution MPEG-4 loop at 10 fps, about 49 KB at 640×480. A static muxlaunch.png fallback is included. Other screens use static backgrounds.
 
 ## muos-observer for muOS
 
-muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro's -85% video decode CPU drop.
+muos-observer tracks your playtime and sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. The dashboard and summary cards use the same NeoRetro palettes.
 - https://websanya.github.io/muos-observer/
 - Author: Alexander Goncharov (`websanya`), https://websanya.ru/

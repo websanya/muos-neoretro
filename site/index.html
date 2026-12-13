@@ -167,7 +167,7 @@
         "Dark and Light themes with 6 accent alternates and matching rgbconf.sh stick LED configs",
         "Opaque 0..9 in-game volume, brightness, and battery HUD overlays for Pickles and RetroArch",
         "3-slot horizontal Explore carousel, Hybrid mode, and classic dual-column list switching",
-        "Native-resolution MPEG-4 ASP video loops cutting H700 video_decode CPU by 85% (33.8% to 5.0%)"
+        "Native-resolution MPEG-4 main-menu loop at 10 fps"
       ],
       "softwareAddOn": {
         "@id": "https://websanya.github.io/muos-neoretro/#companion"
@@ -204,7 +204,7 @@
       "@type": "VideoObject",
       "@id": "https://websanya.github.io/muos-neoretro/#video-screensaver",
       "name": "NeoRetro 21-second 7-console screensaver loop",
-      "description": "21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 ASP for H700).",
+      "description": "21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 for H700).",
       "thumbnailUrl": "https://websanya.github.io/muos-neoretro/assets/screens/light_carousel.webp",
       "contentUrl": "https://websanya.github.io/muos-neoretro/assets/video/screensaver_dark.mp4",
       "uploadDate": "2026-12-06T00:00:00Z",
@@ -310,10 +310,10 @@
         },
         {
           "@type": "Question",
-          "name": "Does muxlaunch.mp4 drain the battery or heat up the CPU?",
+          "name": "What format is the main-menu animation?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "muxlaunch.mp4 is a 6-second 10fps MPEG-4 ASP loop (~49 KB at 640×480) measured at 5.0% video_decode CPU on H700 (down 85% from H.264 High, lowering idle SoC temp by ~5°C), with a static muxlaunch.png fallback. ANIMATED_BACKGROUND stays off on all other screens."
+            "text": "muxlaunch.mp4 is a six-second native-resolution MPEG-4 loop at 10 fps, about 49 KB at 640×480. A static muxlaunch.png fallback is included. Other screens use static backgrounds."
           }
         }
       ]
@@ -370,7 +370,7 @@
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="#live-demo" data-i18n="nav.links.demo">Demo</a>
         <a href="#explore-modes" data-i18n="nav.links.explore">Explore</a>
-        <a href="#efficiency" data-i18n="nav.links.efficiency">Benchmarks</a>
+        <a href="#efficiency" data-i18n="nav.links.efficiency">Video</a>
         <a href="#install" data-i18n="nav.links.install">Install</a>
       </nav>
 
@@ -427,7 +427,7 @@
           <div class="hero-actions">
             <div class="cta-row">
               <a class="btn btn-primary" data-eco-link="releaseUrl" href="https://github.com/websanya/muos-neoretro/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaPrimary">Download v1.2.0</a>
-              <a href="#efficiency" class="btn btn-secondary" data-i18n="hero.ctaSecondary">CPU &amp; Video</a>
+              <a href="#efficiency" class="btn btn-secondary" data-i18n="hero.ctaSecondary">Video</a>
               <a class="text-link" data-eco-link="repoUrl" href="https://github.com/websanya/muos-neoretro" target="_blank" rel="noopener noreferrer">
                 <span data-i18n="hero.ctaRepo">View on GitHub</span>
                 <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -438,7 +438,7 @@
 
             <ul class="fact-chips" aria-label="Key technical specs">
               <li class="fact-chip" data-i18n="hero.facts.0">6 accents + stick RGB</li>
-              <li class="fact-chip chip-jade" data-i18n="hero.facts.1">-85% video decode CPU</li>
+              <li class="fact-chip chip-jade" data-i18n="hero.facts.1">10 fps MPEG-4 menu loop</li>
               <li class="fact-chip" data-i18n="hero.facts.2">RetroArch Ozone/XMB/RGUI</li>
             </ul>
           </div>
@@ -642,18 +642,18 @@
       </div>
     </section>
 
-    <!-- 5. Motion & Measured Hardware Efficiency (Cross-Session Proof via muos-observer) -->
+    <!-- 5. Motion & Video Loops -->
     <section id="efficiency" class="section">
       <div class="container efficiency-grid">
         <div class="efficiency-copy">
-          <p class="eyebrow" data-i18n="efficiency.eyebrow">Measured on RG 40XX H with muos-observer</p>
+          <p class="eyebrow" data-i18n="efficiency.eyebrow">On Anbernic RG 40XX H</p>
           <h2 class="section-title" data-i18n="efficiency.title">Video loops tuned for H700 software decoding</h2>
-          <p class="section-subhead" data-i18n="efficiency.subhead">I profiled idle CPU and SoC temperatures on an Anbernic RG 40XX H using muos-observer, then switched the loops from H.264 High @ 24fps to native-resolution MPEG-4 ASP.</p>
+          <p class="section-subhead" data-i18n="efficiency.subhead">I switched the main-menu loop from H.264 High at 24 fps to native-resolution MPEG-4 at 10 fps.</p>
 
           <div class="accent-stack">
             <article class="accent-card accent-jade">
-              <h3 data-i18n="efficiency.points.0.title">-85% video decode CPU and 5°C cooler at idle</h3>
-              <p data-i18n="efficiency.points.0.body">Native-resolution MPEG-4 ASP (-bf 0, aligned GOP, BT.601 limited range) skips LVGL software scaling. Skipping that scaling step cuts video_decode from 33.8% to 5.0% and drops total muxfrontend CPU from 59.6% to 21.6%.</p>
+              <h3 data-i18n="efficiency.points.0.title">Video at the screen’s native resolution</h3>
+              <p data-i18n="efficiency.points.0.body">Each archive includes MPEG-4 video sized for each screen, so LVGL can display it without upscaling.</p>
             </article>
             <article class="accent-card accent-gold">
               <h3 data-i18n="efficiency.points.1.title">21s screensaver with fade-outs and dithering</h3>
@@ -670,28 +670,20 @@
           <div class="hw-bar">
             <div class="hw-bar-left">
               <span class="hw-led led-jade" aria-hidden="true"></span>
-              <span class="hw-bar-eyebrow" data-i18n="efficiency.widgetEyebrow">Hardware telemetry &amp; video clips</span>
+              <span class="hw-bar-eyebrow" data-i18n="efficiency.widgetEyebrow">Video clips</span>
             </div>
             <span class="hw-bar-tag">H700 • 640×480</span>
           </div>
 
           <div class="hw-body">
-            <div class="bench-grid" aria-label="Measured RG 40XX H video decode benchmarks">
+            <div class="bench-grid">
               <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.0.label">video_decode CPU</span>
-                <span class="bench-val">5.0%<span class="bench-delta">-85%</span></span>
+                <span class="bench-label">muxlaunch.mp4</span>
+                <span class="bench-val">MPEG-4<span class="bench-delta">10 fps</span></span>
               </div>
               <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.1.label">muxfrontend CPU</span>
-                <span class="bench-val">21.6%<span class="bench-delta" data-i18n="efficiency.metrics.1.delta">from 59.6%</span></span>
-              </div>
-              <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.2.label">Idle SoC temp</span>
-                <span class="bench-val">-5°C<span class="bench-delta">MPEG-4 ASP</span></span>
-              </div>
-              <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.3.label">muxlaunch.mp4</span>
-                <span class="bench-val">49 KB<span class="bench-delta">10 fps</span></span>
+                <span class="bench-label">screensaver.mp4</span>
+                <span class="bench-val">MPEG-4<span class="bench-delta">12 fps</span></span>
               </div>
             </div>
 
@@ -707,7 +699,7 @@
               </video>
             </div>
             <div class="video-meta-row">
-              <p class="caption-note muted" id="video-caption" data-i18n="efficiency.clipCaptions.screensaver">21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 ASP for H700).</p>
+              <p class="caption-note muted" id="video-caption" data-i18n="efficiency.clipCaptions.screensaver">21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 for H700).</p>
               <a class="video-direct-link" href="assets/video/rg40xxh_live_walkthrough.mp4">Direct 60s walkthrough (MP4)</a>
             </div>
           </div>
@@ -877,7 +869,7 @@ python3 tools/build-release.py</code></pre>
             <details class="faq-item"><summary><span>Can I switch between the horizontal Explore carousel and classic game lists?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. With optional NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick Classic List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Hybrid tracks only NeoRetro-created .nogrid markers and Uninstall &amp; Restore reverts every backed-up file.</p></details>
             <details class="faq-item"><summary><span>Does NeoRetro work with non-English muOS interface languages?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for LVGL&#x27;s translated CURRENT_ITEM_LABEL from Weblate instead of baking English headings into the background PNG.</p></details>
             <details class="faq-item"><summary><span>Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Explore&#x27;s right-hand frame works directly with raw covers from Scrappy, Artie, Boxart Buddy, and Skraper.</p></details>
-            <details class="faq-item"><summary><span>Does muxlaunch.mp4 drain the battery or heat up the CPU?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">muxlaunch.mp4 is a 6-second 10fps MPEG-4 ASP loop (~49 KB at 640×480) measured at 5.0% video_decode CPU on H700 (down 85% from H.264 High, lowering idle SoC temp by ~5°C), with a static muxlaunch.png fallback. ANIMATED_BACKGROUND stays off on all other screens.</p></details>
+            <details class="faq-item"><summary><span>What format is the main-menu animation?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">muxlaunch.mp4 is a six-second native-resolution MPEG-4 loop at 10 fps, about 49 KB at 640×480. A static muxlaunch.png fallback is included. Other screens use static backgrounds.</p></details>
           </div>
         </div>
       </div>
@@ -892,7 +884,7 @@ python3 tools/build-release.py</code></pre>
           <div class="companion-copy">
             <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Related project</span>
             <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">muos-observer for muOS</h2>
-            <p class="companion-body" data-i18n="footer.ecosystemCard.body">muos-observer tracks your playtime and S3 sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. I used the same tool to measure NeoRetro&#x27;s -85% video decode CPU drop.</p>
+            <p class="companion-body" data-i18n="footer.ecosystemCard.body">muos-observer tracks your playtime and sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. The dashboard and summary cards use the same NeoRetro palettes.</p>
           </div>
           <div class="companion-cta">
             <a class="btn btn-primary" data-eco-link="observerUrl" href="https://websanya.github.io/muos-observer/" target="_blank" rel="noopener noreferrer">

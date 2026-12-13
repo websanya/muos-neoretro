@@ -13,7 +13,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - Explore layouts: classic dual-column list (`gridmodecontent=0`), Hybrid (3-slot horizontal console carousel + game lists via tracked `.nogrid`), and Full Carousel
 - RetroArch Theme Sync (`v1.2.0`, opt-in inside Companion): styles `Ozone`, `XMB`, and `RGUI` across Dark/Light and all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps; bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` presets, 30 native-res Bayer-dithered `XMB` silk-wave wallpapers (PSP `1.5x` layout on compact screens), and runtime-probed `Ozone` themes (8-key `ozone_omarchy.cfg` where supported or built-in `Dracula` / `Nord` / `Gruvbox Dark` / `Solarized Light` on RetroArch 1.22.2)
 - Localization: Weblate-friendly `muxlaunch` upper showcase using live LVGL `CURRENT_ITEM_LABEL` with zero baked English headings
-- Measured H700 video efficiency: `muxlaunch.mp4` switched from H.264 High 24fps to native-resolution MPEG-4 ASP (`~49 KB` at `640x480`, `10fps`), cutting `video_decode` CPU from `33.8%` to `5.0%` (`-85%`), `muxfrontend` CPU from `59.6%` to `21.6%`, and idle SoC temp by `~5°C` (`ANIMATED_BACKGROUND = 0` on all other screens)
+- Main-menu background: native-resolution MPEG-4, 10 fps, about 49 KB at `640x480`, with a static PNG fallback. Other backgrounds are static.
 - License: MIT (source code); dual MIT / GPL-3.0 (`.muxthm` packages for `MustardOS/theme` compatibility)
 
 ## Supported native resolutions & devices
@@ -37,7 +37,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - [Documentation EN](https://github.com/websanya/muos-neoretro/blob/main/README.md) · [Documentation RU](https://github.com/websanya/muos-neoretro/blob/main/README.ru.md) · [Changelog](https://github.com/websanya/muos-neoretro/blob/main/CHANGELOG.md)
 
 ## Related projects & author
-- [muos-observer](https://websanya.github.io/muos-observer/): Self-hosted playtime tracker, Gaming Wrapped, and S3 sleep telemetry collector used to measure NeoRetro's `-85%` H700 CPU reduction
+- [muos-observer](https://websanya.github.io/muos-observer/): Self-hosted playtime tracker, Gaming Wrapped, and sleep telemetry collector with NeoRetro palettes
 - [Alexander Goncharov (`websanya`)](https://websanya.ru/) ([llms.txt](https://websanya.ru/llms.txt))
 
 ## How to cite

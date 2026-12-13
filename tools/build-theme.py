@@ -1027,7 +1027,7 @@ def encode_mp4_loop(
     q: int = 3,
     gop: int = 60,
 ) -> None:
-    """Encode looping MP4 using lightweight MPEG-4 ASP for CPU-only muOS FFmpeg decode."""
+    """Encode looping MP4 using lightweight MPEG-4 for CPU-only muOS FFmpeg decode."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return
@@ -1124,7 +1124,7 @@ def render_ambient_wall_frame(
 
 
 def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -> None:
-    """Render native 21s 12fps out-in Console Gallery Reel MP4 for `spec` (MPEG-4 ASP)."""
+    """Render native 21s 12fps out-in Console Gallery Reel MP4 for `spec` (MPEG-4)."""
     if not shutil.which("ffmpeg"):
         return
     p = PALETTES[pal_name]
@@ -3350,7 +3350,7 @@ def build_resolution_tree(
         if idx == 0:
             explore_overlay = ov
 
-    # Lightweight native ambient muxlaunch.mp4 (6s 10fps MPEG-4 ASP for low CPU decode on H700)
+    # Lightweight native ambient muxlaunch.mp4 (6s 10fps MPEG-4 for low CPU decode on H700)
     if with_mp4 and shutil.which("ffmpeg"):
         fps = 10
         total = 6 * fps

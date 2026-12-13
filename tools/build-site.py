@@ -99,7 +99,7 @@ def build_json_ld(data: dict, lang: str) -> str:
             "Темная и светлая темы, 6 акцентов с синхронными конфигами RGB-подсветки стиков rgbconf.sh",
             "Непрозрачные HUD-оверлеи 0..9 (alpha=255) для громкости, яркости и батареи поверх Pickles и RetroArch",
             "Три режима Explore: классический список, гибрид (карусель консолей + списки игр) и полная карусель",
-            "Видеоциклы MPEG-4 ASP в родном разрешении со снижением нагрузки video_decode на H700 на 85% (33.8% -> 5.0%)",
+            "Фоновый ролик MPEG-4 в родном разрешении, 10 кадров/с",
         ]
         comp_desc = (
             "Дополнительный пакет NeoRetro-Companion.muxzip для Task Toolkit без SSH: "
@@ -124,7 +124,7 @@ def build_json_ld(data: dict, lang: str) -> str:
             "Dark and Light themes with 6 accent alternates and matching rgbconf.sh stick LED configs",
             "Opaque 0..9 in-game volume, brightness, and battery HUD overlays for Pickles and RetroArch",
             "3-slot horizontal Explore carousel, Hybrid mode, and classic dual-column list switching",
-            "Native-resolution MPEG-4 ASP video loops cutting H700 video_decode CPU by 85% (33.8% to 5.0%)",
+            "Native-resolution MPEG-4 main-menu loop at 10 fps",
         ]
         comp_desc = (
             "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) adding 12-handheld artwork matching, "
@@ -762,7 +762,7 @@ def build_html(data: dict, lang: str) -> str:
       </div>
     </section>
 
-    <!-- 5. Motion & Measured Hardware Efficiency (Cross-Session Proof via muos-observer) -->
+    <!-- 5. Motion & Video Loops -->
     <section id="efficiency" class="section">
       <div class="container efficiency-grid">
         <div class="efficiency-copy">
@@ -796,22 +796,14 @@ def build_html(data: dict, lang: str) -> str:
           </div>
 
           <div class="hw-body">
-            <div class="bench-grid" aria-label="Measured RG 40XX H video decode benchmarks">
+            <div class="bench-grid">
               <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.0.label">{e(d["efficiency"]["metrics"][0]["label"])}</span>
-                <span class="bench-val">5.0%<span class="bench-delta">-85%</span></span>
+                <span class="bench-label">muxlaunch.mp4</span>
+                <span class="bench-val">MPEG-4<span class="bench-delta">10 fps</span></span>
               </div>
               <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.1.label">{e(d["efficiency"]["metrics"][1]["label"])}</span>
-                <span class="bench-val">21.6%<span class="bench-delta" data-i18n="efficiency.metrics.1.delta">{e(d["efficiency"]["metrics"][1]["delta"])}</span></span>
-              </div>
-              <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.2.label">{e(d["efficiency"]["metrics"][2]["label"])}</span>
-                <span class="bench-val">-5°C<span class="bench-delta">MPEG-4 ASP</span></span>
-              </div>
-              <div class="bench-item">
-                <span class="bench-label" data-i18n="efficiency.metrics.3.label">{e(d["efficiency"]["metrics"][3]["label"])}</span>
-                <span class="bench-val">49 KB<span class="bench-delta">10 fps</span></span>
+                <span class="bench-label">screensaver.mp4</span>
+                <span class="bench-val">MPEG-4<span class="bench-delta">12 fps</span></span>
               </div>
             </div>
 
@@ -1091,7 +1083,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - Explore layouts: classic dual-column list (`gridmodecontent=0`), Hybrid (3-slot horizontal console carousel + game lists via tracked `.nogrid`), and Full Carousel
 - RetroArch Theme Sync (`v1.2.0`, opt-in inside Companion): styles `Ozone`, `XMB`, and `RGUI` across Dark/Light and all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps; bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` presets, 30 native-res Bayer-dithered `XMB` silk-wave wallpapers (PSP `1.5x` layout on compact screens), and runtime-probed `Ozone` themes (8-key `ozone_omarchy.cfg` where supported or built-in `Dracula` / `Nord` / `Gruvbox Dark` / `Solarized Light` on RetroArch 1.22.2)
 - Localization: Weblate-friendly `muxlaunch` upper showcase using live LVGL `CURRENT_ITEM_LABEL` with zero baked English headings
-- Measured H700 video efficiency: `muxlaunch.mp4` switched from H.264 High 24fps to native-resolution MPEG-4 ASP (`~49 KB` at `640x480`, `10fps`), cutting `video_decode` CPU from `33.8%` to `5.0%` (`-85%`), `muxfrontend` CPU from `59.6%` to `21.6%`, and idle SoC temp by `~5°C` (`ANIMATED_BACKGROUND = 0` on all other screens)
+- Main-menu background: native-resolution MPEG-4, 10 fps, about 49 KB at `640x480`, with a static PNG fallback. Other backgrounds are static.
 - License: MIT (source code); dual MIT / GPL-3.0 (`.muxthm` packages for `MustardOS/theme` compatibility)
 
 ## Supported native resolutions & devices
@@ -1115,7 +1107,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - [Documentation EN]({eco["docsReadmeUrl"]}) · [Documentation RU]({data["LOCALIZED_DOC_LINKS"]["ru"]["docsReadmeUrl"]}) · [Changelog]({eco["docsChangelogUrl"]})
 
 ## Related projects & author
-- [muos-observer]({OBSERVER_URL}): Self-hosted playtime tracker, Gaming Wrapped, and S3 sleep telemetry collector used to measure NeoRetro's `-85%` H700 CPU reduction
+- [muos-observer]({OBSERVER_URL}): Self-hosted playtime tracker, Gaming Wrapped, and sleep telemetry collector with NeoRetro palettes
 - [Alexander Goncharov (`websanya`)](https://websanya.ru/) ([llms.txt](https://websanya.ru/llms.txt))
 
 ## How to cite
