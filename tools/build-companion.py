@@ -198,14 +198,20 @@ case "$EXPLORE_MODE" in
     hybrid|carousel) _NR_LAYOUT="carousel" ;;
     *)               _NR_LAYOUT="list" ;;
 esac
-for _RES_D in "$THEME_DIR/$TARGET_THEME"/*; do
-    if [ -f "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" ] && [ ! -L "$_RES_D/image/wall/muxplore.png" ]; then
-        cp -- "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
-    fi
-    if [ -f "$_RES_D/scheme/muxplore_${_NR_LAYOUT}.ini" ] && [ ! -L "$_RES_D/scheme/muxplore.ini" ]; then
-        cp -- "$_RES_D/scheme/muxplore_${_NR_LAYOUT}.ini" "$_RES_D/scheme/muxplore.ini" 2>/dev/null || true
-    fi
-done
+if [ -f "$COMP_DIR/carousel_grid_builder.py" ] && [ ! -L "$COMP_DIR/carousel_grid_builder.py" ] && command -v python3 >/dev/null 2>&1; then
+    python3 "$COMP_DIR/carousel_grid_builder.py" --wall-only "$_NR_LAYOUT" 2>/dev/null || true
+else
+    for _RES_D in "$THEME_DIR/$TARGET_THEME"/*; do
+        if [ -f "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" ] && [ ! -L "$_RES_D/image/wall/muxplore.png" ]; then
+            cp -- "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
+            touch -- "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
+        fi
+        if [ -f "$_RES_D/scheme/muxplore_${_NR_LAYOUT}.ini" ] && [ ! -L "$_RES_D/scheme/muxplore.ini" ]; then
+            cp -- "$_RES_D/scheme/muxplore_${_NR_LAYOUT}.ini" "$_RES_D/scheme/muxplore.ini" 2>/dev/null || true
+            touch -- "$_RES_D/scheme/muxplore.ini" 2>/dev/null || true
+        fi
+    done
+fi
 
 # Night Stealth & Day/Night Persistent RGB
 # Only runs on devices with RGB LEDs; respects user Off (mode=0) and External RGB modes!
@@ -1292,7 +1298,7 @@ if [ -d "$BK_DIR/game-box" ] && [ ! -L "$BK_DIR/game-box" ]; then
     done
 fi
 
-for K in boxarttransition savescreenshot gridmodecontent boxart boxartalign boxartscale boxartpadding boxarthide; do
+for K in boxarttransition savescreenshot gridmodecontent boxart boxartalign boxartscale boxartpadding boxarthide boxartplaceholder; do
     if [ -f "$BK_DIR/$K.orig" ] && [ ! -L "$BK_DIR/$K.orig" ]; then
         VAL=$(cat "$BK_DIR/$K.orig")
         case "$VAL" in

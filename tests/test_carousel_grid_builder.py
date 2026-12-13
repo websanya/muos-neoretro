@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
@@ -43,14 +44,17 @@ class ExploreLayoutSwapTest(unittest.TestCase):
         self.theme_root = self.tmp / "theme"
         self.grid_cfg = self.tmp / "config/visual/gridmodecontent"
         self.boxarthide_cfg = self.tmp / "config/visual/boxarthide"
+        self.placeholder_cfg = self.tmp / "config/visual/boxartplaceholder"
         self.grid_cfg.parent.mkdir(parents=True)
         self.grid_cfg.write_text("0", encoding="utf-8")
         self.boxarthide_cfg.write_text("0", encoding="utf-8")
+        self.placeholder_cfg.write_text("1", encoding="utf-8")
         self.bk_dir = self.tmp / "backup"
         for name, value in (
             ("THEME_ROOT", self.theme_root),
             ("GRID_CFG", self.grid_cfg),
             ("BOXARTHIDE_CFG", self.boxarthide_cfg),
+            ("BOXARTPLACEHOLDER_CFG", self.placeholder_cfg),
             ("BK_DIR", self.bk_dir),
             ("NOGRID_MANIFEST", self.bk_dir / "nogrid_manifest.txt"),
         ):
@@ -112,6 +116,40 @@ class ExploreLayoutSwapTest(unittest.TestCase):
             self.boxarthide_cfg.write_text("0", encoding="utf-8")
             cgb.apply_mode("list")
             self.assertEqual(self.boxarthide_cfg.read_text(encoding="utf-8"), "0")
+
+    def test_boxartplaceholder_disabled_in_carousel_and_restored_in_list(self) -> None:
+        make_res_dir(self.theme_root, "NeoRetro Dark")
+        with mock.patch.object(cgb, "build_console_grids", return_value=0), mock.patch.object(
+            cgb, "build_game_grids", return_value=0
+        ):
+            cgb.apply_mode("hybrid")
+            self.assertEqual(self.placeholder_cfg.read_text(encoding="utf-8"), "0")
+            self.assertEqual((self.bk_dir / "boxartplaceholder.orig").read_text(encoding="utf-8"), "1")
+
+            cgb.apply_mode("list")
+            self.assertEqual(self.placeholder_cfg.read_text(encoding="utf-8"), "1")
+            self.assertFalse((self.bk_dir / "boxartplaceholder.orig").exists())
+
+    def test_swap_explore_layout_advances_mtime_for_muos_ini_cache(self) -> None:
+        res_dir = make_res_dir(self.theme_root, "NeoRetro Dark")
+        zip_epoch = 315532800  # 1980-01-01 fixed archive mtime
+        for rel in (
+            "scheme/muxplore.ini",
+            "scheme/muxplore_list.ini",
+            "scheme/muxplore_carousel.ini",
+            "image/wall/muxplore.png",
+            "image/wall/muxplore_list.png",
+            "image/wall/muxplore_carousel.png",
+        ):
+            os.utime(res_dir / rel, (zip_epoch, zip_epoch))
+
+        cgb.swap_explore_layout(True)
+        m1 = int((res_dir / "scheme/muxplore.ini").stat().st_mtime)
+        self.assertGreaterEqual(m1, zip_epoch + 2)
+
+        cgb.swap_explore_layout(False)
+        m2 = int((res_dir / "scheme/muxplore.ini").stat().st_mtime)
+        self.assertGreaterEqual(m2, m1 + 2)
 
     def test_theme_without_scheme_sources_keeps_its_scheme(self) -> None:
         res_dir = make_res_dir(self.theme_root, "NeoRetro Dark", with_sources=False)

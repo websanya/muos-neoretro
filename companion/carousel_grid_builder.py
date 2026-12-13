@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 STORAGE = Path("/run/muos/storage")
@@ -27,6 +28,7 @@ BK_DIR = STORAGE / "backup/neoretro-companion"
 NOGRID_MANIFEST = BK_DIR / "nogrid_manifest.txt"
 GRID_CFG = Path("/opt/muos/config/visual/gridmodecontent")
 BOXARTHIDE_CFG = Path("/opt/muos/config/visual/boxarthide")
+BOXARTPLACEHOLDER_CFG = Path("/opt/muos/config/visual/boxartplaceholder")
 CONTENT_INFO = Path("/opt/muos/share/info/content")
 SCREEN_W = Path("/opt/muos/device/config/screen/width")
 SCREEN_H = Path("/opt/muos/device/config/screen/height")
@@ -491,7 +493,19 @@ def swap_explore_layout(carousel: bool) -> None:
                 src = sub_dir / (carousel_name if carousel else list_name)
                 dst = sub_dir / active_name
                 if src.is_file() and not src.is_symlink() and not dst.is_symlink():
-                    shutil.copy2(src, dst)
+                    # muOS 2606.0 theme_cache_load() caches parsed .ini files by st_mtime
+                    # (common/display/theme.c:981). Archive members share a fixed 1980 mtime
+                    # and exFAT rounds mtime to 2s, so copyfile + strictly advance mtime by >=2s.
+                    try:
+                        prev_mtime = int(dst.stat().st_mtime) if dst.exists() else 0
+                    except OSError:
+                        prev_mtime = 0
+                    shutil.copyfile(src, dst)
+                    new_mtime = max(int(time.time()), prev_mtime + 2)
+                    try:
+                        os.utime(dst, (new_mtime, new_mtime))
+                    except OSError:
+                        pass
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
@@ -555,22 +569,34 @@ def apply_mode(mode: str, skip_games: bool = False, force: bool = False) -> None
         shutil.copy2(GRID_CFG, BK_DIR / "gridmodecontent.orig")
 
     if mode in ("hybrid", "carousel"):
-        # muOS 2606.0 draws Folder box art over the carousel unless visual/boxarthide == 1 (muxshare.c:1571)
-        bk_boxarthide = BK_DIR / "boxarthide.orig"
-        if (
-            BOXARTHIDE_CFG.is_file()
-            and not BOXARTHIDE_CFG.is_symlink()
-            and not bk_boxarthide.exists()
-            and not bk_boxarthide.is_symlink()
+        # muOS 2606.0 draws Folder box art over the carousel unless visual/boxarthide == 1 (muxshare.c:1571),
+        # and when boxarthide == 1 + boxartplaceholder == 1, apply_box_blank_or_fallback() draws
+        # image/none_box.png over the carousel after returning from a system list (muxplore.c:922, muxshare.c:1184).
+        for cfg_path, bk_name, target_val in (
+            (BOXARTHIDE_CFG, "boxarthide.orig", "1"),
+            (BOXARTPLACEHOLDER_CFG, "boxartplaceholder.orig", "0"),
         ):
-            shutil.copy2(BOXARTHIDE_CFG, bk_boxarthide)
-        if not BOXARTHIDE_CFG.is_symlink() and BOXARTHIDE_CFG.parent.is_dir():
-            _atomic_write_text(BOXARTHIDE_CFG, "1")
+            bk_file = BK_DIR / bk_name
+            if (
+                cfg_path.is_file()
+                and not cfg_path.is_symlink()
+                and not bk_file.exists()
+                and not bk_file.is_symlink()
+            ):
+                shutil.copy2(cfg_path, bk_file)
+            if not cfg_path.is_symlink() and cfg_path.parent.is_dir():
+                _atomic_write_text(cfg_path, target_val)
 
     res = detect_res()
     if mode == "list":
         if not GRID_CFG.is_symlink() and GRID_CFG.parent.is_dir():
             _atomic_write_text(GRID_CFG, "0")
+        bk_ph = BK_DIR / "boxartplaceholder.orig"
+        if bk_ph.is_file() and not bk_ph.is_symlink() and not BOXARTPLACEHOLDER_CFG.is_symlink() and BOXARTPLACEHOLDER_CFG.parent.is_dir():
+            orig_ph = bk_ph.read_text(encoding="utf-8", errors="ignore").strip()
+            if orig_ph.isdigit():
+                _atomic_write_text(BOXARTPLACEHOLDER_CFG, orig_ph)
+                bk_ph.unlink(missing_ok=True)
         manage_nogrid(False)
         swap_explore_layout(False)
         print("Explore View Mode: List (Classic Dual-Pane)", flush=True)
