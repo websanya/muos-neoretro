@@ -32,7 +32,7 @@ def _extract_compose_platform_aids() -> list[str]:
 class ConsoleCoverageTest(unittest.TestCase):
     def test_every_platform_has_sprite_tag_and_matching_aliases(self) -> None:
         aids = _extract_compose_platform_aids()
-        self.assertGreaterEqual(len(aids), 54)
+        self.assertGreaterEqual(len(aids), 82)
         self.assertEqual(cgb.ALIAS_TO_AID, sfm.ALIAS_TO_AID)
 
         consoles_dir = REPO_ROOT / "assets/consoles"
@@ -42,50 +42,31 @@ class ConsoleCoverageTest(unittest.TestCase):
             self.assertIn(aid, cgb.CONSOLE_TAGS, f"Missing CONSOLE_TAGS entry for {aid}")
             self.assertIn(aid, cgb.ALIAS_TO_AID.values(), f"No alias maps to {aid}")
 
-    def test_official_muos_folder_json_popular_systems_all_resolve(self) -> None:
+    def test_official_muos_folder_json_all_127_entries_resolve(self) -> None:
         fixture = REPO_ROOT / "tests/fixtures/muos_folder.json"
         data = json.loads(fixture.read_text(encoding="utf-8"))
+        aids = set(_extract_compose_platform_aids())
 
-        # Every popular system & Group 1 alias must resolve by folder key alone AND with display name
-        must_resolve = {
-            "neocd": "neocd",
-            "turbografx": "pce",
-            "tgcd": "pcecd",
-            "turbografxcd": "pcecd",
-            "supergrafx": "pce",
-            "a2600": "atari2600",
-            "ms": "sms",
-            "nomad": "md",
-            "sufami": "sfc",
-            "fds": "fds",
-            "msx": "msx",
-            "msx2": "msx",
-            "spectrum": "spectrum",
-            "a7800": "a7800",
-            "a5200": "a5200",
-            "a800": "a5200",
-            "sg1000": "sg1000",
-            "naomi": "naomi",
-            "atomiswave": "atomiswave",
-            "gw": "gw",
-            "pokemini": "pokemini",
-            "poke": "pokemini",
-            "cpc": "cpc",
-            "3do": "3do",
-            "intv": "intv",
-            "vectrex": "vectrex",
-            "x68000": "x68000",
-            "x68k": "x68000",
-            "j2me": "j2me",
-            "openbor": "openbor",
-            "easyrpg": "easyrpg",
-            "tic80": "tic80",
-        }
-        for key, expected_aid in must_resolve.items():
-            self.assertIn(key, data, f"{key} missing from muos_folder.json fixture")
-            self.assertEqual(cgb.resolve_aid(key), expected_aid, f"folder-only resolve failed for {key}")
-            self.assertEqual(cgb.resolve_aid(key, data[key]), expected_aid)
-            self.assertEqual(sfm.resolve_aid(key), expected_aid)
+        # Every single one of the 127 official muOS folder.json keys must resolve cleanly!
+        missing: list[str] = []
+        for key, display in sorted(data.items()):
+            aid_cgb = cgb.resolve_aid(key)
+            aid_sfm = sfm.resolve_aid(key)
+            if not aid_cgb or aid_cgb != aid_sfm or aid_cgb not in aids:
+                missing.append(f"{key} ({display}) -> cgb={aid_cgb}, sfm={aid_sfm}")
+            self.assertEqual(cgb.resolve_aid(key, display), aid_cgb, f"display mismatch for {key}")
+        self.assertEqual(missing, [], f"Unresolved official muOS folder.json keys: {missing}")
+
+        # Spot-check key user-reported and popular mappings
+        self.assertEqual(sfm.resolve_aid("neocd"), "neocd")
+        self.assertEqual(sfm.resolve_aid("neo cd"), "neocd")
+        self.assertEqual(sfm.resolve_aid("turbografx"), "pce")
+        self.assertEqual(sfm.resolve_aid("tgcd"), "pcecd")
+        self.assertEqual(sfm.resolve_aid("bk"), "bk")
+        self.assertEqual(sfm.resolve_aid("jaguar"), "jaguar")
+        self.assertEqual(sfm.resolve_aid("gc"), "gc")
+        self.assertEqual(sfm.resolve_aid("wii"), "wii")
+        self.assertEqual(sfm.resolve_aid("wasm4"), "wasm4")
 
     def test_smart_folder_matcher_assigns_generic_fallback_to_unknown_folders(self) -> None:
         import tempfile

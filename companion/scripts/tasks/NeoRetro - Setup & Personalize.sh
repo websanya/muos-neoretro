@@ -148,7 +148,7 @@ case "$MODE_PICK" in
         ANS=$(TASK_PROMPT "nrv_pers" "confirm" "1/7 Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_PERSONALIZE=1
 
-        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/7 Smart Folder Art" "Install 33+ NeoRetro console cards matched to your ROM folders via core.cfg (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/7 Smart Folder Art" "Install 82 NeoRetro console cards matched to your ROM folders via core.cfg (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_FOLDERS=1
 
         ANS=$(TASK_PROMPT "nrv_coll" "confirm" "3/7 Live Collection Daemon" "Enable kernel inotify watcher to auto-build 1-4 tile Collection covers (0% idle CPU, pauses in-game)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
