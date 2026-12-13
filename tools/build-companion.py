@@ -502,26 +502,37 @@ case "$MODE_PICK" in
         [ "$ANS" = "Yes" ] && DO_COLL=1
 
         if [ "$HAS_BOTH_THEMES" = "1" ]; then
-            SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/7 Day & Night Switching" "Choose Day/Night schedule (or Manual Only to keep Toggle task with no boot script):" "Standard (07:00-20:00)|Early (06:00-19:00)|Late (08:00-21:00)|Manual Only (No Daemon)|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
-            case "$SCHED_PICK" in
-                "Standard (07:00-20:00)") DO_DAYNIGHT=1; DAY_START=7; NIGHT_START=20 ;;
-                "Early (06:00-19:00)")    DO_DAYNIGHT=1; DAY_START=6; NIGHT_START=19 ;;
-                "Late (08:00-21:00)")     DO_DAYNIGHT=1; DAY_START=8; NIGHT_START=21 ;;
-                "Manual Only (No Daemon)") DO_DAYNIGHT=0 ;;
-                *) DO_DAYNIGHT=0 ;;
-            esac
+            while :; do
+                SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/7 Day & Night Switching" "Choose Day/Night schedule (or Manual Only to keep Toggle task with no boot script):" "Standard (07:00-20:00)|More Schedules...|Manual Only (No Daemon)|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+                case "$SCHED_PICK" in
+                    "Standard (07:00-20:00)") DO_DAYNIGHT=1; DAY_START=7; NIGHT_START=20; break ;;
+                    "More Schedules...")
+                        SUB_SCHED=$(TASK_PROMPT "nrv_dn_more" "choice" "4/7 Day & Night Schedule" "Choose Day/Night hours:" "Early (06:00-19:00)|Late (08:00-21:00)|Standard (07:00-20:00)|Back" "Early (06:00-19:00)") || SUB_SCHED="Back"
+                        case "$SUB_SCHED" in
+                            "Early (06:00-19:00)")    DO_DAYNIGHT=1; DAY_START=6; NIGHT_START=19; break ;;
+                            "Late (08:00-21:00)")     DO_DAYNIGHT=1; DAY_START=8; NIGHT_START=21; break ;;
+                            "Standard (07:00-20:00)") DO_DAYNIGHT=1; DAY_START=7; NIGHT_START=20; break ;;
+                            *) continue ;;
+                        esac
+                        ;;
+                    "Manual Only (No Daemon)") DO_DAYNIGHT=0; break ;;
+                    *) SCHED_PICK="Off"; DO_DAYNIGHT=0; break ;;
+                esac
+            done
 
             if [ "$SCHED_PICK" != "Off" ]; then
-                ALT_PICK=$(TASK_PROMPT "nrv_alt" "choice" "Accent Pair" "Choose Dark / Light accent pair used when switching:" "Rose / Terracotta (Default)|Cyan / Jade|Amber / Cobalt" "Rose / Terracotta (Default)") || ALT_PICK="Rose / Terracotta (Default)"
+                ALT_PICK=$(TASK_PROMPT "nrv_alt" "choice" "Accent Pair" "Choose Dark / Light accent pair used when switching:" "Rose / Terracotta (Default)|Cyan / Jade|Amber / Cobalt|Cancel" "Rose / Terracotta (Default)") || { TASK_COMPLETE "Cancelled"; exit 0; }
                 case "$ALT_PICK" in
+                    "Cancel"|"")      TASK_COMPLETE "Cancelled"; exit 0 ;;
                     "Cyan / Jade")    DARK_ALT="Dark_Cyan";  LIGHT_ALT="Light_Jade" ;;
                     "Amber / Cobalt") DARK_ALT="Dark_Amber"; LIGHT_ALT="Light_Cobalt" ;;
                     *)                DARK_ALT="Dark";       LIGHT_ALT="Light" ;;
                 esac
 
                 if [ "$HAS_RGB" = "1" ]; then
-                    RGB_PICK=$(TASK_PROMPT "nrv_rgb" "choice" "Night Stick LEDs" "RGB stick brightness during quiet night hours (23:00-07:00). Automatically yields to RGB Suite External mode:" "Dim 7% Glow|Turn LEDs Off|Keep Theme / External RGB" "Dim 7% Glow") || RGB_PICK="Dim 7% Glow"
+                    RGB_PICK=$(TASK_PROMPT "nrv_rgb" "choice" "Night Stick LEDs" "RGB stick brightness during quiet night hours (23:00-07:00). Automatically yields to RGB Suite External mode:" "Dim 7% Glow|Turn LEDs Off|Keep Theme / External RGB|Cancel" "Dim 7% Glow") || { TASK_COMPLETE "Cancelled"; exit 0; }
                     case "$RGB_PICK" in
+                        "Cancel"|"")                 TASK_COMPLETE "Cancelled"; exit 0 ;;
                         "Turn LEDs Off")             NIGHT_RGB_MODE="off" ;;
                         "Keep Theme / External RGB") NIGHT_RGB_MODE="theme" ;;
                         *)                           NIGHT_RGB_MODE="stealth" ;;
@@ -543,21 +554,30 @@ case "$MODE_PICK" in
             *)                           DO_VISUAL=0; DO_SCRAPPY=0 ;;
         esac
 
-        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/7 Explore View Mode" "Choose how Explore displays consoles & games (changeable anytime via Explore View Mode task):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)" "List (Classic Dual-Pane)") || EXP_PICK="List (Classic Dual-Pane)"
+        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/7 Explore View Mode" "Choose how Explore displays consoles & games (changeable anytime via Explore View Mode task):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)|Cancel" "List (Classic Dual-Pane)") || { TASK_COMPLETE "Cancelled"; exit 0; }
         case "$EXP_PICK" in
+            "Cancel"|"")                             TASK_COMPLETE "Cancelled"; exit 0 ;;
             "Hybrid (Consoles Carousel + Games List)") EXPLORE_MODE="hybrid" ;;
             "Full Carousel (Consoles + Games)")        EXPLORE_MODE="carousel" ;;
             *)                                         EXPLORE_MODE="list" ;;
         esac
 
-        RA_PICK=$(TASK_PROMPT "nrv_ra" "choice" "7/7 RetroArch Theme Sync" "Style RetroArch (Ozone + XMB + RGUI) in NeoRetro Dark/Light & IBM Plex Sans (reversible):" "All 3 Drivers (Keep Current)|Switch to Ozone|Switch to XMB|Switch to RGUI|Off" "All 3 Drivers (Keep Current)") || RA_PICK="Off"
-        case "$RA_PICK" in
-            "All 3 Drivers (Keep Current)") DO_RA_THEME=1; RA_DRIVER="keep" ;;
-            "Switch to Ozone")              DO_RA_THEME=1; RA_DRIVER="ozone" ;;
-            "Switch to XMB")                DO_RA_THEME=1; RA_DRIVER="xmb" ;;
-            "Switch to RGUI")               DO_RA_THEME=1; RA_DRIVER="rgui" ;;
-            *)                              DO_RA_THEME=0; RA_DRIVER="keep" ;;
-        esac
+        while :; do
+            RA_PICK=$(TASK_PROMPT "nrv_ra" "choice" "7/7 RetroArch Theme Sync" "Style RetroArch (Ozone + XMB + RGUI) in NeoRetro Dark/Light & IBM Plex Sans (reversible):" "All 3 Drivers (Keep Current)|Choose Specific Driver...|Off" "All 3 Drivers (Keep Current)") || { DO_RA_THEME=0; RA_DRIVER="keep"; break; }
+            case "$RA_PICK" in
+                "All 3 Drivers (Keep Current)") DO_RA_THEME=1; RA_DRIVER="keep"; break ;;
+                "Choose Specific Driver...")
+                    RA_DRV_PICK=$(TASK_PROMPT "nrv_ra_drv" "choice" "7/7 RetroArch Driver" "Switch RetroArch menu_driver and apply NeoRetro theme:" "Ozone|XMB|RGUI|Back" "Ozone") || RA_DRV_PICK="Back"
+                    case "$RA_DRV_PICK" in
+                        "Ozone") DO_RA_THEME=1; RA_DRIVER="ozone"; break ;;
+                        "XMB")   DO_RA_THEME=1; RA_DRIVER="xmb";   break ;;
+                        "RGUI")  DO_RA_THEME=1; RA_DRIVER="rgui";  break ;;
+                        *) continue ;;
+                    esac
+                    ;;
+                *) DO_RA_THEME=0; RA_DRIVER="keep"; break ;;
+            esac
+        done
         ;;
 esac
 
@@ -717,6 +737,13 @@ COLL_ROOT="/run/muos/storage/info/collection"
 
 TASK_BEGIN "neoretro_customize_coll" "NeoRetro Collection Customizer"
 
+if [ ! -f "$COMP_DIR/prompt_pager.sh" ] || [ -L "$COMP_DIR/prompt_pager.sh" ]; then
+    TASK_ERROR "missing_helper" "prompt_pager.sh not found in $COMP_DIR."
+    TASK_COMPLETE "Aborted."
+    exit 1
+fi
+. "$COMP_DIR/prompt_pager.sh"
+
 COLL_LIST=$(python3 - <<'PY'
 from pathlib import Path
 root = Path("/run/muos/storage/info/collection")
@@ -732,17 +759,17 @@ if root.is_dir():
             and not any(ch in n for ch in ("|", "/", "\\", "\n", "\r", "\x00"))
         ):
             names.append(n)
-print("|".join(names + ["Cancel"]))
+print("|".join(names))
 PY
 )
-FIRST_COLL=$(printf "%s" "$COLL_LIST" | cut -d'|' -f1)
 
-if [ "$COLL_LIST" = "Cancel" ] || [ -z "$COLL_LIST" ]; then
+if [ -z "$COLL_LIST" ]; then
     TASK_COMPLETE "No collections found in MUOS/info/collection."
     exit 0
 fi
 
-PICK=$(TASK_PROMPT "nrv_c_pick" "choice" "Select Collection" "Choose a collection to customize:" "$COLL_LIST" "$FIRST_COLL") || { TASK_COMPLETE "Cancelled"; exit 0; }
+neoretro_prompt_page "nrv_c_pick" "Select Collection" "Choose a collection to customize:" "$COLL_LIST" "Cancel"
+PICK="$NRV_PROMPT_PICK"
 case "$PICK" in
     ""|"Cancel"|"."|".."|*/*|*"|"*)
         TASK_COMPLETE "Cancelled"
@@ -750,9 +777,26 @@ case "$PICK" in
         ;;
 esac
 
-ACC=$(TASK_PROMPT "nrv_c_acc" "choice" "Accent Color" "Choose header & border accent for $PICK:" "Auto (Deterministic)|Ruby Rose|Ocean Blue|Studio Teal|Royal Indigo|Warm Amber|Forest Jade" "Auto (Deterministic)") || { TASK_COMPLETE "Cancelled"; exit 0; }
-LAY=$(TASK_PROMPT "nrv_c_lay" "choice" "Tile Layout" "Choose cover mosaic layout for $PICK:" "Auto (Up to 4)|1 Hero Cover|2 Split Covers|3 Asymmetric Triad|4 Full Mosaic" "Auto (Up to 4)") || { TASK_COMPLETE "Cancelled"; exit 0; }
-TAG=$(TASK_PROMPT "nrv_c_tag" "choice" "Footer Tag" "Choose footer subtitle label for $PICK:" "Use Collection Name|Curated Set|All-Time Favorites|Co-op Picks|Hidden Gems|Completed|Short Sessions|Weekend Rotation" "Use Collection Name") || { TASK_COMPLETE "Cancelled"; exit 0; }
+neoretro_prompt_page "nrv_c_acc" "Accent Color" "Choose header & border accent for $PICK:" "Auto (Deterministic)|Ruby Rose|Ocean Blue|Studio Teal|Royal Indigo|Warm Amber|Forest Jade" "Cancel"
+ACC="$NRV_PROMPT_PICK"
+if [ "$ACC" = "Cancel" ] || [ -z "$ACC" ]; then
+    TASK_COMPLETE "Cancelled"
+    exit 0
+fi
+
+neoretro_prompt_page "nrv_c_lay" "Tile Layout" "Choose cover mosaic layout for $PICK:" "Auto (Up to 4)|1 Hero Cover|2 Split Covers|3 Asymmetric Triad|4 Full Mosaic" "Cancel"
+LAY="$NRV_PROMPT_PICK"
+if [ "$LAY" = "Cancel" ] || [ -z "$LAY" ]; then
+    TASK_COMPLETE "Cancelled"
+    exit 0
+fi
+
+neoretro_prompt_page "nrv_c_tag" "Footer Tag" "Choose footer subtitle label for $PICK:" "Use Collection Name|Curated Set|All-Time Favorites|Co-op Picks|Hidden Gems|Completed|Short Sessions|Weekend Rotation" "Cancel"
+TAG="$NRV_PROMPT_PICK"
+if [ "$TAG" = "Cancel" ] || [ -z "$TAG" ]; then
+    TASK_COMPLETE "Cancelled"
+    exit 0
+fi
 
 PIN_JSON="[]"
 ANS_PIN=$(TASK_PROMPT "nrv_c_pin" "confirm" "Pin Specific Games" "Manually pick specific games from $PICK for the cover tiles?" "Yes|No" "No") || ANS_PIN="No"
@@ -777,20 +821,23 @@ if not d.is_symlink() and d.is_dir() and d.resolve().parent == root:
                 stem = Path(lines[0].strip()).stem
                 if stem and "|" not in stem and "\n" not in stem:
                     stems.append(stem)
-print("|".join(stems[:24] + ["Done / Auto Fill"]))
+print("|".join(stems[:24]))
 PY
     )
     PINNED=""
-    I=1
-    while [ "$I" -le "$MAX_P" ]; do
-        GP=$(TASK_PROMPT "nrv_c_g$I" "choice" "Tile #$I Game" "Select game for tile #$I:" "$GAMES_PIPE" "Done / Auto Fill") || break
-        if [ "$GP" = "Done / Auto Fill" ] || [ -z "$GP" ]; then
-            break
-        fi
-        PINNED="${PINNED}${GP}
+    if [ -n "$GAMES_PIPE" ]; then
+        I=1
+        while [ "$I" -le "$MAX_P" ]; do
+            neoretro_prompt_page "nrv_c_g$I" "Tile #$I Game" "Select game for tile #$I:" "$GAMES_PIPE" "Done / Auto Fill"
+            GP="$NRV_PROMPT_PICK"
+            if [ "$GP" = "Done / Auto Fill" ] || [ -z "$GP" ]; then
+                break
+            fi
+            PINNED="${PINNED}${GP}
 "
-        I=$((I + 1))
-    done
+            I=$((I + 1))
+        done
+    fi
     PIN_JSON=$(printf "%s" "$PINNED" | python3 -c "import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
 fi
 
@@ -901,15 +948,22 @@ umask 022
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
 TASK_BEGIN "neoretro_frame_games" "NeoRetro System Boxart Framer"
 
-SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | awk -F'|' '{printf "%s (%s raw)|",$1,$2}')
-SYS_LIST="${SYS_LIST}Cancel"
+if [ ! -f "$COMP_DIR/prompt_pager.sh" ] || [ -L "$COMP_DIR/prompt_pager.sh" ]; then
+    TASK_ERROR "missing_helper" "prompt_pager.sh not found in $COMP_DIR."
+    TASK_COMPLETE "Aborted."
+    exit 1
+fi
+. "$COMP_DIR/prompt_pager.sh"
 
-if [ "$SYS_LIST" = "Cancel" ]; then
+SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | awk -F'|' 'NF>=2{if(n++)printf "|"; printf "%s (%s raw)",$1,$2}')
+
+if [ -z "$SYS_LIST" ]; then
     TASK_COMPLETE "No unframed raw game covers found."
     exit 0
 fi
 
-PICK=$(TASK_PROMPT "nrv_f_sys" "choice" "Select System" "Choose system to frame (raw covers are backed up first):" "$SYS_LIST" "Cancel") || { TASK_COMPLETE "Cancelled"; exit 0; }
+neoretro_prompt_page "nrv_f_sys" "Select System" "Choose system to frame (raw covers are backed up first):" "$SYS_LIST" "Cancel"
+PICK="$NRV_PROMPT_PICK"
 if [ "$PICK" = "Cancel" ] || [ -z "$PICK" ]; then
     TASK_COMPLETE "Cancelled"
     exit 0
@@ -1008,6 +1062,11 @@ TASK_STATUS "Applying Explore mode: $TARGET..."
 python3 -u "$COMP_DIR/carousel_grid_builder.py" --mode "$TARGET" | while IFS= read -r LINE; do
     [ -n "$LINE" ] && TASK_STATUS "$LINE"
 done
+if [ -f "$COMP_DIR/boxart_geometry.py" ]; then
+    python3 -u "$COMP_DIR/boxart_geometry.py" --apply | while IFS= read -r LINE; do
+        [ -n "$LINE" ] && TASK_STATUS "$LINE"
+    done
+fi
 sync
 TASK_COMPLETE "Explore View Mode set to $TARGET!"
 exit 0
@@ -1077,38 +1136,41 @@ fi
 
 CUR_DRV=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --status 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('menu_driver','ozone'))" 2>/dev/null || echo "ozone")
 
-PICK=$(TASK_PROMPT "nrv_ra_task" "choice" "RetroArch Theme Sync" "Current driver: $CUR_DRV. Apply NeoRetro Dark/Light & IBM Plex Sans across Ozone, XMB and RGUI:" "Sync All 3 Drivers (Keep Current)|Switch Driver: Ozone (Modern)|Switch Driver: XMB (PS3/PSP Bar)|Switch Driver: RGUI (Classic Pixel)|Disable & Restore Original RetroArch|Cancel" "Sync All 3 Drivers (Keep Current)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+while :; do
+    PICK=$(TASK_PROMPT "nrv_ra_task" "choice" "RetroArch Theme Sync" "Current driver: $CUR_DRV. Apply NeoRetro Dark/Light & IBM Plex Sans across Ozone, XMB and RGUI:" "Sync All 3 Drivers (Keep Current)|Choose Specific Driver...|Disable & Restore Original RetroArch|Cancel" "Sync All 3 Drivers (Keep Current)") || { TASK_COMPLETE "Cancelled"; exit 0; }
 
-case "$PICK" in
-    "Sync All 3 Drivers (Keep Current)")
-        TARGET_DRV="keep"
-        ;;
-    "Switch Driver: Ozone (Modern)")
-        TARGET_DRV="ozone"
-        ;;
-    "Switch Driver: XMB (PS3/PSP Bar)")
-        TARGET_DRV="xmb"
-        ;;
-    "Switch Driver: RGUI (Classic Pixel)")
-        TARGET_DRV="rgui"
-        ;;
-    "Disable & Restore Original RetroArch")
-        TASK_STATUS "Restoring original RetroArch theme settings..."
-        update_cfg_flag 0
-        if ! MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1); then
-            TASK_ERROR "retroarch_restore_failed" "$MSG"
-            TASK_COMPLETE "RetroArch restore failed."
-            exit 1
-        fi
-        sync
-        TASK_COMPLETE "$MSG"
-        exit 0
-        ;;
-    *)
-        TASK_COMPLETE "Cancelled"
-        exit 0
-        ;;
-esac
+    case "$PICK" in
+        "Sync All 3 Drivers (Keep Current)")
+            TARGET_DRV="keep"
+            break
+            ;;
+        "Choose Specific Driver...")
+            DRV_PICK=$(TASK_PROMPT "nrv_ra_drv" "choice" "Select RetroArch Driver" "Switch RetroArch menu_driver and apply NeoRetro theme:" "Ozone (Modern)|XMB (PS3/PSP Bar)|RGUI (Classic Pixel)|Back" "Ozone (Modern)") || DRV_PICK="Back"
+            case "$DRV_PICK" in
+                "Ozone (Modern)")       TARGET_DRV="ozone"; break ;;
+                "XMB (PS3/PSP Bar)")    TARGET_DRV="xmb";   break ;;
+                "RGUI (Classic Pixel)") TARGET_DRV="rgui";  break ;;
+                *) continue ;;
+            esac
+            ;;
+        "Disable & Restore Original RetroArch")
+            TASK_STATUS "Restoring original RetroArch theme settings..."
+            update_cfg_flag 0
+            if ! MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1); then
+                TASK_ERROR "retroarch_restore_failed" "$MSG"
+                TASK_COMPLETE "RetroArch restore failed."
+                exit 1
+            fi
+            sync
+            TASK_COMPLETE "$MSG"
+            exit 0
+            ;;
+        *)
+            TASK_COMPLETE "Cancelled"
+            exit 0
+            ;;
+    esac
+done
 
 update_cfg_flag 1
 TASK_STATUS "Applying NeoRetro theme across Ozone, XMB & RGUI..."
@@ -1230,7 +1292,7 @@ if [ -d "$BK_DIR/game-box" ] && [ ! -L "$BK_DIR/game-box" ]; then
     done
 fi
 
-for K in boxarttransition savescreenshot gridmodecontent boxart boxartalign boxartscale boxartpadding; do
+for K in boxarttransition savescreenshot gridmodecontent boxart boxartalign boxartscale boxartpadding boxarthide; do
     if [ -f "$BK_DIR/$K.orig" ] && [ ! -L "$BK_DIR/$K.orig" ]; then
         VAL=$(cat "$BK_DIR/$K.orig")
         case "$VAL" in
@@ -1624,8 +1686,10 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     shutil.copy2(COMP_SRC / "carousel_grid_builder.py", comp_dir / "carousel_grid_builder.py")
     shutil.copy2(COMP_SRC / "retroarch_theme_sync.py", comp_dir / "retroarch_theme_sync.py")
     shutil.copy2(COMP_SRC / "boxart_geometry.py", comp_dir / "boxart_geometry.py")
+    shutil.copy2(COMP_SRC / "prompt_pager.sh", comp_dir / "prompt_pager.sh")
     for pyf in comp_dir.glob("*.py"):
         pyf.chmod(0o755)
+    (comp_dir / "prompt_pager.sh").chmod(0o755)
 
     # 4. Studio handheld renders (quantized cleanly to ~35-55 KB each -> ~550 KB total!)
     for png in sorted(DEVICES_SRC.glob("*.png")):

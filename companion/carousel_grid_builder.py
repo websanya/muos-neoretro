@@ -26,6 +26,7 @@ THEME_ROOT = STORAGE / "theme"
 BK_DIR = STORAGE / "backup/neoretro-companion"
 NOGRID_MANIFEST = BK_DIR / "nogrid_manifest.txt"
 GRID_CFG = Path("/opt/muos/config/visual/gridmodecontent")
+BOXARTHIDE_CFG = Path("/opt/muos/config/visual/boxarthide")
 CONTENT_INFO = Path("/opt/muos/share/info/content")
 SCREEN_W = Path("/opt/muos/device/config/screen/width")
 SCREEN_H = Path("/opt/muos/device/config/screen/height")
@@ -550,23 +551,39 @@ def manage_nogrid(enable_hybrid: bool) -> None:
 
 def apply_mode(mode: str, skip_games: bool = False, force: bool = False) -> None:
     BK_DIR.mkdir(parents=True, exist_ok=True)
-    if GRID_CFG.is_file() and not (BK_DIR / "gridmodecontent.orig").is_file():
+    if GRID_CFG.is_file() and not GRID_CFG.is_symlink() and not (BK_DIR / "gridmodecontent.orig").is_file():
         shutil.copy2(GRID_CFG, BK_DIR / "gridmodecontent.orig")
+
+    if mode in ("hybrid", "carousel"):
+        # muOS 2606.0 draws Folder box art over the carousel unless visual/boxarthide == 1 (muxshare.c:1571)
+        bk_boxarthide = BK_DIR / "boxarthide.orig"
+        if (
+            BOXARTHIDE_CFG.is_file()
+            and not BOXARTHIDE_CFG.is_symlink()
+            and not bk_boxarthide.exists()
+            and not bk_boxarthide.is_symlink()
+        ):
+            shutil.copy2(BOXARTHIDE_CFG, bk_boxarthide)
+        if not BOXARTHIDE_CFG.is_symlink() and BOXARTHIDE_CFG.parent.is_dir():
+            _atomic_write_text(BOXARTHIDE_CFG, "1")
 
     res = detect_res()
     if mode == "list":
-        GRID_CFG.write_text("0", encoding="utf-8")
+        if not GRID_CFG.is_symlink() and GRID_CFG.parent.is_dir():
+            _atomic_write_text(GRID_CFG, "0")
         manage_nogrid(False)
         swap_explore_layout(False)
         print("Explore View Mode: List (Classic Dual-Pane)", flush=True)
     elif mode == "hybrid":
-        GRID_CFG.write_text("1", encoding="utf-8")
+        if not GRID_CFG.is_symlink() and GRID_CFG.parent.is_dir():
+            _atomic_write_text(GRID_CFG, "1")
         swap_explore_layout(True)
         manage_nogrid(True)
         build_console_grids(res, force=force)
         print("Explore View Mode: Hybrid (Consoles Carousel + Games List)", flush=True)
     elif mode == "carousel":
-        GRID_CFG.write_text("1", encoding="utf-8")
+        if not GRID_CFG.is_symlink() and GRID_CFG.parent.is_dir():
+            _atomic_write_text(GRID_CFG, "1")
         swap_explore_layout(True)
         manage_nogrid(False)
         build_console_grids(res, force=force)

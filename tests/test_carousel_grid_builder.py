@@ -42,14 +42,17 @@ class ExploreLayoutSwapTest(unittest.TestCase):
         self.tmp = Path(tmp.name)
         self.theme_root = self.tmp / "theme"
         self.grid_cfg = self.tmp / "config/visual/gridmodecontent"
+        self.boxarthide_cfg = self.tmp / "config/visual/boxarthide"
         self.grid_cfg.parent.mkdir(parents=True)
         self.grid_cfg.write_text("0", encoding="utf-8")
-        bk_dir = self.tmp / "backup"
+        self.boxarthide_cfg.write_text("0", encoding="utf-8")
+        self.bk_dir = self.tmp / "backup"
         for name, value in (
             ("THEME_ROOT", self.theme_root),
             ("GRID_CFG", self.grid_cfg),
-            ("BK_DIR", bk_dir),
-            ("NOGRID_MANIFEST", bk_dir / "nogrid_manifest.txt"),
+            ("BOXARTHIDE_CFG", self.boxarthide_cfg),
+            ("BK_DIR", self.bk_dir),
+            ("NOGRID_MANIFEST", self.bk_dir / "nogrid_manifest.txt"),
         ):
             patcher = mock.patch.object(cgb, name, value)
             patcher.start()
@@ -83,6 +86,32 @@ class ExploreLayoutSwapTest(unittest.TestCase):
             cgb.apply_mode("list")
             self.assert_layout(res_dir, LIST_INI, LIST_WALL)
             self.assertEqual(self.grid_cfg.read_text(encoding="utf-8"), "0")
+
+    def test_boxarthide_backed_up_and_enabled_in_carousel_modes_only(self) -> None:
+        make_res_dir(self.theme_root, "NeoRetro Dark")
+        with mock.patch.object(cgb, "build_console_grids", return_value=0), mock.patch.object(
+            cgb, "build_game_grids", return_value=0
+        ):
+            # List mode leaves boxarthide untouched and creates no backup
+            cgb.apply_mode("list")
+            self.assertEqual(self.boxarthide_cfg.read_text(encoding="utf-8"), "0")
+            self.assertFalse((self.bk_dir / "boxarthide.orig").exists())
+
+            # Hybrid backs up existing boxarthide once and forces "1"
+            cgb.apply_mode("hybrid")
+            self.assertEqual(self.boxarthide_cfg.read_text(encoding="utf-8"), "1")
+            self.assertEqual((self.bk_dir / "boxarthide.orig").read_text(encoding="utf-8"), "0")
+
+            # Carousel preserves the original backup even if boxarthide changed meanwhile
+            self.boxarthide_cfg.write_text("0", encoding="utf-8")
+            cgb.apply_mode("carousel")
+            self.assertEqual(self.boxarthide_cfg.read_text(encoding="utf-8"), "1")
+            self.assertEqual((self.bk_dir / "boxarthide.orig").read_text(encoding="utf-8"), "0")
+
+            # Switching back to List keeps boxarthide as is
+            self.boxarthide_cfg.write_text("0", encoding="utf-8")
+            cgb.apply_mode("list")
+            self.assertEqual(self.boxarthide_cfg.read_text(encoding="utf-8"), "0")
 
     def test_theme_without_scheme_sources_keeps_its_scheme(self) -> None:
         res_dir = make_res_dir(self.theme_root, "NeoRetro Dark", with_sources=False)
