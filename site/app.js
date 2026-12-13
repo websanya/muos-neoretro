@@ -335,7 +335,7 @@
       hero: {
         kicker: "muOS 2606.0 Andromeda+ • 5 resolutions",
         headline: "NeoRetro Dark & Light themes for muOS Andromeda.",
-        subhead: "Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both include opaque Pickles and RetroArch HUDs, a 3-slot Explore carousel, and an optional no-SSH Companion pack with opt-in RetroArch Ozone, XMB, and RGUI theme sync.",
+        subhead: "Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both open Explore as a classic list with opaque Pickles and RetroArch HUDs, while the optional no-SSH Companion pack adds the 3-slot Explore carousel and opt-in RetroArch Ozone, XMB, and RGUI theme sync.",
         facts: ["6 accents + stick RGB", "10 fps MPEG-4 menu loop", "RetroArch Ozone/XMB/RGUI"],
         ctaPrimary: "Download v1.2.0",
         ctaSecondary: "Video",
@@ -395,7 +395,7 @@
       exploreModes: {
         eyebrow: "New in v1.1.0",
         title: "Three Explore layouts you can switch on the handheld",
-        subhead: "Run NeoRetro - Explore View Mode in Task Toolkit anytime to swap between classic lists, a console carousel with game lists, or a full carousel for both.",
+        subhead: "Standalone .muxthm themes open Content Explorer as a classic dual-column list (muxplore.ini). With optional Companion, run NeoRetro - Explore View Mode to switch to Hybrid or the 3-slot horizontal carousel (NAVIGATION_TYPE = 0). If you already run v1.2.0 Hybrid or Full Carousel, update both themes and Companion and run NeoRetro - Explore View Mode again.",
         tabs: [
           { audience: "Recommended", label: "Hybrid Mode" },
           { audience: "Cover art first", label: "Full Carousel" },
@@ -409,7 +409,7 @@
             summary: "Browse consoles horizontally in a 3-slot carousel with release-year tags, then press A to drop into a dual-column game list using tracked .nogrid markers.",
             bullets: [
               "Builds compact side cards (<name>.png) and framed center cards (<name>_focused.png) with BIT • YEAR tags.",
-              "Uses a warm cream backdrop on Light and a soft radial glow on Dark.",
+              "Swaps scheme/muxplore.ini to the NAVIGATION_TYPE = 0 carousel layout alongside a warm cream backdrop on Light or soft radial glow on Dark.",
               "Tracks only NeoRetro-created .nogrid markers so your own folder settings stay untouched."
             ],
             shotsDark: [
@@ -442,7 +442,7 @@
             audience: "Standalone default",
             tag: "gridmodecontent=0",
             title: "Dual-column list with a built-in cover frame",
-            summary: "Works standalone with no Companion scripts. Standard scraped box art sits inside the right-hand frame baked into the wallpaper.",
+            summary: "Default layout for standalone .muxthm themes (scheme/muxplore.ini), with no Companion scripts required. Standard scraped box art sits inside the right-hand frame baked into the wallpaper.",
             bullets: [
               "Fast scrolling through large ROM folders with 8 to 11 visible rows depending on screen height.",
               "Works with raw Scrappy, Artie, Boxart Buddy, and Skraper covers as well as NeoRetro framed cards.",
@@ -578,15 +578,15 @@
         cards: [
           { tag: "Lite / Full / Custom", title: "On-device setup menu", body: "Runs inside muOS Task Toolkit. Pick Lite for static art with no background scripts, Full for everything, or toggle each module on its own." },
           { tag: "v1.2.0 · 3 drivers", title: "RetroArch theme sync", body: "Opt-in Dark and Light themes for Ozone, XMB, and RGUI across all 3 accent pairs. Keeps your active menu_driver by default and leaves core overrides and remaps untouched." },
-          { tag: "12 handhelds · 33 systems", title: "Device & console art", body: "Reads /opt/muos/device/config/ for boot logos and splashes, and matches 33 console spec cards and carousel tiles to any ROM folder via core.cfg." },
+          { tag: "12 handhelds · 33 systems", title: "Device, console & box art", body: "Reads /opt/muos/device/config/ for boot logos and splashes and matches 33 console cards via core.cfg. Setup and Frame System Boxart align box art (Fullscreen + Behind, Middle Right, padding off) while keeping disabled box art off." },
           { tag: "0% idle CPU", title: "Live collection watcher", body: "Sleeps on blocking Linux inotify + select(), pauses during Pickles or RetroArch gameplay, and rebuilds 1 to 4 tile collages in ~1-1.5s." },
-          { tag: "RGB Suite safe", title: "Day/Night & stick RGB", body: "Switches Dark and Light themes, boxart/grid folders, accent pairs, and RetroArch (when enabled) on schedule or manually. Yields to RGB Suite in External mode." },
-          { tag: "Backup first", title: "Reversible uninstall", body: "Companion backs up every touched file before making changes. Uninstall & Restore stops daemons, deletes managed .nogrid markers, and restores all 33 managed RetroArch keys and file backups." }
+          { tag: "RGB Suite safe", title: "Day/Night & stick RGB", body: "Switches Dark and Light themes, boxart/grid folders, muxplore walls and schemes, accent pairs, and RetroArch (when enabled) on schedule or manually. Yields to RGB Suite in External mode." },
+          { tag: "Backup first", title: "Reversible uninstall", body: "Companion backs up every touched file before making changes. Uninstall & Restore stops daemons, deletes managed .nogrid markers, and restores original box art settings, backed-up files, and all 33 managed RetroArch keys." }
         ]
       },
       install: {
         title: "Install on muOS Andromeda in 3 steps",
-        subhead: "Both .muxthm themes work standalone. Add NeoRetro-Companion.muxzip only if you want device artwork matching, carousel generation, RetroArch theme sync, or Day/Night switching.",
+        subhead: "Both .muxthm themes work standalone in classic List Explore. Add NeoRetro-Companion.muxzip if you want device artwork, the 3-slot Explore carousel, box art alignment, RetroArch theme sync, or Day/Night switching.",
         steps: [
           { num: "01", title: "Copy archives to ARCHIVE/", body: "Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (and optionally NeoRetro-Companion.muxzip) to SD1/ARCHIVE/ or SD2/ARCHIVE/." },
           { num: "02", title: "Install in Archive Manager", body: "Open Applications -> Archive Manager on your handheld to install the theme files, then select NeoRetro under Configuration -> Customisation -> Theme Picker." },
@@ -597,18 +597,18 @@
         dlLightNote: "(5 res, Light + Jade + Cobalt)",
         dlCompNote: "(optional Task Toolkit pack)",
         dlCta: "Open v1.2.0 release on GitHub",
-        safetyNote: "Standalone .muxthm themes never touch RetroArch configs, core overrides, or Pickles. Companion's RetroArch sync is opt-in, keeps your current menu_driver by default and leaves core overrides alone, and Uninstall & Restore reverts all 33 managed keys and file backups."
+        safetyNote: "Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and preserves your menu_driver and core overrides, box art setup keeps disabled box art off, and Uninstall & Restore reverts original box art values, backups, and all 33 managed RetroArch keys."
       },
       faq: {
         title: "Common questions",
         items: [
-          { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme files and rgbconf.sh. Together, the pair includes all 5 resolutions, 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames." },
+          { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme files and rgbconf.sh. They open Content Explorer as a classic List across all 5 resolutions, with 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames." },
           { q: "Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?", a: "Yes, via the opt-in RetroArch Theme Sync module inside NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme, or Custom setup step 7/7). It keeps each driver's native RetroArch layout, keeps your current menu_driver by default (with optional driver switching) and never touches core overrides, follows Day/Night switches, and restores the original values of all 33 managed keys via Disable & Restore Original RetroArch or Uninstall & Restore." },
           { q: "Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?", a: "Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked via muOS FAQ #48 resolution switching." },
           { q: "Does NeoRetro work with Pickles in muOS 2606.0 Andromeda?", a: "Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro's opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch." },
-          { q: "Can I switch between the horizontal Explore carousel and classic game lists?", a: "Yes. With optional NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick Classic List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Hybrid tracks only NeoRetro-created .nogrid markers and Uninstall & Restore reverts every backed-up file." },
+          { q: "Can I switch between the horizontal Explore carousel and classic game lists?", a: "Yes. Standalone themes default to List view (muxplore.ini). With NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick List, Hybrid (3-slot NAVIGATION_TYPE = 0 console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Explore View Mode." },
           { q: "Does NeoRetro work with non-English muOS interface languages?", a: "Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for LVGL's translated CURRENT_ITEM_LABEL from Weblate instead of baking English headings into the background PNG." },
-          { q: "Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?", a: "No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Explore's right-hand frame works directly with raw covers from Scrappy, Artie, Boxart Buddy, and Skraper." },
+          { q: "Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?", a: "No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Companion Setup and Frame System Boxart align muOS box art to Fullscreen + Behind, Middle Right, padding off (leaving disabled box art off) so full-screen cards sit inside the frame while raw covers stay on the right, and Uninstall & Restore puts your originals back." },
           { q: "What format is the main-menu animation?", a: "muxlaunch.mp4 is a six-second native-resolution MPEG-4 loop at 10 fps, about 49 KB at 640×480. A static muxlaunch.png fallback is included. Other screens use static backgrounds." }
         ]
       },
@@ -656,7 +656,7 @@
       hero: {
         kicker: "muOS 2606.0 Andromeda+, 5 родных разрешений",
         headline: "Темы NeoRetro Dark и\u00a0Light для muOS Andromeda.",
-        subhead: "Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+ с\u00a0отдельной версткой под все 5 разрешений от 640×480 до 1280×720 (Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и\u00a0Smart Pro). Внутри непрозрачные HUD-оверлеи поверх Pickles и\u00a0RetroArch, карусель в\u00a0Explore и\u00a0дополнительный пакет Companion без SSH с\u00a0синхронизацией тем RetroArch по желанию (Ozone, XMB, RGUI).",
+        subhead: "Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+ с\u00a0отдельной версткой под все 5 разрешений от 640×480 до 1280×720 (Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и\u00a0Smart Pro). Сами темы открывают Explore классическим списком и\u00a0дают непрозрачные оверлеи поверх Pickles и\u00a0RetroArch, а\u00a0дополнительный пакет Companion без SSH включает карусель Explore и\u00a0синхронизацию тем RetroArch по желанию (Ozone, XMB, RGUI).",
         facts: ["6 акцентов + RGB стиков", "Фон меню MPEG-4, 10 кадров/с", "RetroArch Ozone/XMB/RGUI"],
         ctaPrimary: "Скачать v1.2.0",
         ctaSecondary: "Видео",
@@ -716,7 +716,7 @@
       exploreModes: {
         eyebrow: "Новое в\u00a0v1.1.0",
         title: "Три режима Explore: меняйте вид прямо на консоли",
-        subhead: "Запустите NeoRetro - Explore View Mode в\u00a0Task Toolkit и\u00a0выберите, как листать библиотеку: классический список, гибрид или полную карусель.",
+        subhead: "Самостоятельные темы .muxthm открывают Content Explorer классическим двухколоночным списком (muxplore.ini). С\u00a0пакетом Companion задача NeoRetro - Explore View Mode переключает гибридный режим и\u00a0горизонтальную карусель на 3 карточки (NAVIGATION_TYPE = 0). Если вы уже пользуетесь Hybrid или Full Carousel из v1.2.0, обновите обе темы и\u00a0Companion, затем снова запустите Explore View Mode.",
         tabs: [
           { audience: "Универсальный", label: "Гибрид" },
           { audience: "Упор на обложки", label: "Полная карусель" },
@@ -730,7 +730,7 @@
             summary: "Листайте консоли по горизонтали на витрине из 3 карточек с\u00a0годом выхода, а\u00a0кнопкой A открывайте двухколоночный список игр. Внутри папок вид переключают служебные файлы .nogrid.",
             bullets: [
               "Для каждой системы создается пара картинок: компактная боковая <name>.png и\u00a0центральная <name>_focused.png с\u00a0разрядностью и\u00a0годом выпуска.",
-              "Фон подстраивается под тему: светлая бумага с\u00a0мягким акцентом в\u00a0Light и\u00a0приглушенное свечение в\u00a0Dark.",
+              "Переключает scheme/muxplore.ini на раскладку карусели с\u00a0NAVIGATION_TYPE = 0 и\u00a0ставит светлый фон или приглушенное темное свечение.",
               "NeoRetro трогает только свои файлы .nogrid и\u00a0не меняет папки, которые вы настроили вручную."
             ],
             shotsDark: [
@@ -763,7 +763,7 @@
             audience: "Без Companion",
             tag: "gridmodecontent=0",
             title: "Двухколоночный список и\u00a0рамка под обложки",
-            summary: "Работает сразу после установки .muxthm, без пакета Companion. Обычные обложки из скраперов ровно вписываются в\u00a0рамку в\u00a0правой части экрана.",
+            summary: "Режим по умолчанию для самостоятельных архивов .muxthm (scheme/muxplore.ini), работает без Companion. Обычные обложки из скраперов ровно вписываются в\u00a0рамку в\u00a0правой части экрана.",
             bullets: [
               "Большие библиотеки ROM прокручиваются мгновенно: на экране помещается от 8 до 11 строк.",
               "Подходят и\u00a0обычные обложки из Scrappy, Artie, Boxart Buddy и\u00a0Skraper, и\u00a0оформленные карточки NeoRetro.",
@@ -899,15 +899,15 @@
         cards: [
           { tag: "Lite / Full / Custom", title: "Интерактивный мастер настройки", body: "Запускается прямо в\u00a0muOS Task Toolkit. Профиль Lite ставит только графику без фоновых служб, Full включает все модули, а\u00a0в\u00a0Custom вы отмечаете нужное вручную." },
           { tag: "v1.2.0 · 3 движка", title: "Синхронизация тем RetroArch", body: "Темы Dark и\u00a0Light для Ozone, XMB и\u00a0RGUI во всех 3 парах акцентов. Синхронизация включается по желанию, по умолчанию сохраняет menu_driver и\u00a0не трогает переопределения ядер и\u00a0ремапы." },
-          { tag: "12 консолей · 33 системы", title: "Графика консоли и\u00a0карточки", body: "Подбирает bootlogo и\u00a0заставки по /opt/muos/device/config/ и\u00a0привязывает 33 карточки систем и\u00a0плитки карусели к\u00a0любым папкам ROM через core.cfg." },
+          { tag: "12 консолей · 33 системы", title: "Графика консоли, карточки и\u00a0box art", body: "Подбирает bootlogo и\u00a0заставки по /opt/muos/device/config/ и\u00a0привязывает 33 карточки систем через core.cfg. Setup и\u00a0Frame System Boxart выравнивают настройки box art (Fullscreen + Behind, Middle Right, без отступов), не включая отключенные обложки." },
           { tag: "0% CPU в\u00a0простое", title: "Служба коллажей (inotify)", body: "Спит без нагрузки на процессор (inotify + select()), замирает на время игры в\u00a0Pickles и\u00a0RetroArch и\u00a0собирает коллаж из 1–4 обложек за ~1–1.5 сек." },
-          { tag: "Совместим с\u00a0RGB Suite", title: "Смена День/Ночь и\u00a0ночной RGB", body: "Переключает темную и\u00a0светлую темы вместе с\u00a0обложками, акцентами и\u00a0RetroArch (если включен) по расписанию или вручную. В\u00a0режиме External не трогает RGB Suite." },
-          { tag: "Откат в\u00a01 запуск", title: "Удаление с\u00a0возвратом копий", body: "Companion перед любой правкой сохраняет резервную копию. Uninstall & Restore останавливает службы, удаляет созданные NeoRetro метки .nogrid и\u00a0возвращает резервные копии файлов и\u00a0все 33 управляемых ключа RetroArch." }
+          { tag: "Совместим с\u00a0RGB Suite", title: "Смена День/Ночь и\u00a0ночной RGB", body: "Переключает темную и\u00a0светлую темы вместе с\u00a0каталогами обложек, обоями и\u00a0схемой muxplore, акцентами и\u00a0RetroArch (если включен) по расписанию или вручную. В\u00a0режиме External не трогает RGB Suite." },
+          { tag: "Откат в\u00a01 запуск", title: "Удаление с\u00a0возвратом копий", body: "Companion перед любой правкой сохраняет резервную копию. Uninstall & Restore останавливает службы, удаляет созданные NeoRetro метки .nogrid и\u00a0возвращает исходные настройки box art, копии файлов и\u00a0все 33 управляемых ключа RetroArch." }
         ]
       },
       install: {
         title: "Установка на muOS Andromeda за 3 шага",
-        subhead: "Обе темы .muxthm работают сами по себе. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель, темы RetroArch или смена День/Ночь.",
+        subhead: "Обе темы .muxthm работают сами по себе и\u00a0открывают Explore списком. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель Explore, выравнивание box art, темы RetroArch или смена День/Ночь.",
         steps: [
           { num: "01", title: "Скопируйте архивы в\u00a0ARCHIVE/", body: "Скачайте NeoRetro-Dark.muxthm и/или NeoRetro-Light.muxthm (а\u00a0при желании и\u00a0NeoRetro-Companion.muxzip) в\u00a0папку SD1/ARCHIVE/ или SD2/ARCHIVE/." },
           { num: "02", title: "Установите через Archive Manager", body: "Откройте Applications -> Archive Manager на консоли, установите архивы и\u00a0выберите тему в\u00a0Configuration -> Customisation -> Theme Picker." },
@@ -918,18 +918,18 @@
         dlLightNote: "(5 разрешений, Light + Jade + Cobalt)",
         dlCompNote: "(дополнительный пакет для Task Toolkit)",
         dlCta: "Открыть релиз v1.2.0 на GitHub",
-        safetyNote: "Основные темы .muxthm вообще не трогают RetroArch и\u00a0Pickles. Синхронизация RetroArch в\u00a0Companion включается по желанию, по умолчанию не меняет menu_driver и\u00a0не трогает переопределения ядер, а\u00a0Uninstall & Restore возвращает все 33 управляемых ключа и\u00a0резервные копии."
+        safetyNote: "Основные темы .muxthm вообще не трогают RetroArch, настройки box art и\u00a0Pickles. Синхронизация RetroArch в\u00a0Companion включается по желанию и\u00a0не меняет menu_driver и\u00a0ядра, выравнивание box art не включает выключенные обложки, а\u00a0Uninstall & Restore возвращает исходные значения box art, все 33 ключа RetroArch и\u00a0резервные копии."
       },
       faq: {
         title: "Частые вопросы",
         items: [
-          { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: в\u00a0них уже есть все 5 разрешений, 6 акцентов, компактная шкала громкости, непрозрачные HUD-оверлеи, рамка под обложки и\u00a0штатные скрипты rgbconf.sh." },
+          { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: они открывают Content Explorer классическим списком во\u00a0всех 5 разрешениях, включают 6 акцентов, компактную шкалу громкости, непрозрачные HUD-оверлеи, рамку под обложки и\u00a0штатные скрипты rgbconf.sh." },
           { q: "Поддерживает ли NeoRetro оформление самого RetroArch (Ozone, XMB и\u00a0RGUI)?", a: "Да, через отдельный модуль в\u00a0NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme или шаг 7/7 в\u00a0режиме Custom). Каждый движок сохраняет свою родную компоновку, текущий menu_driver по умолчанию сохраняется, переопределения ядер не трогаются, темы переключаются вместе с\u00a0Днем/Ночью, а\u00a0Disable & Restore Original RetroArch или Uninstall & Restore возвращают исходные значения всех 33 ключей." },
           { q: "Подходит ли NeoRetro для TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480) и\u00a0TrimUI Smart Pro (1280×720)?", a: "Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и\u00a0оверлеи 0..9 без растягивания макета 4:3. На живом железе тема проверена на Anbernic RG 40XX H (640×480), а\u00a0все 5 разрешений проверены переключением экрана по инструкции muOS FAQ #48." },
           { q: "Работает ли тема с\u00a0Pickles в\u00a0muOS 2606.0 Andromeda?", a: "Да. Pickles автоматически подхватывает цвета, шрифты и\u00a0списки активной темы, а\u00a010-шаговые непрозрачные оверлеи NeoRetro рисуются поверх игр и\u00a0в\u00a0Pickles, и\u00a0в\u00a0RetroArch." },
-          { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает классический список, гибридный режим (карусель консолей в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. Модуль отслеживает только свои файлы .nogrid, а\u00a0Uninstall & Restore возвращает все измененные файлы из резервных копий." },
+          { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. Самостоятельные темы по умолчанию открывают список (muxplore.ini). При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает список, гибридный режим (карусель консолей с\u00a0NAVIGATION_TYPE = 0 в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. При обновлении с\u00a0v1.2.0 Hybrid или Full Carousel обновите темы вместе с\u00a0Companion и\u00a0запустите Explore View Mode заново." },
           { q: "Поддерживает ли тема русский и\u00a0другие языки интерфейса muOS?", a: "Да. Начиная с\u00a0v1.1.1, верхний баннер главного меню оставляет место под штатный перевод CURRENT_ITEM_LABEL из Weblate, не запекая английские заголовки в\u00a0фоновую картинку." },
-          { q: "Не конфликтует ли Companion с\u00a0RGB Suite, Scrappy, Artie и\u00a0Boxart Buddy?", a: "Нет. Ночное затемнение подсветки проверяет параметр RGB_EXTERNAL и\u00a0в\u00a0режиме External не трогает стики, оставляя их за RGB Suite. Встроенная рамка в\u00a0Explore подходит для обычных обложек из Scrappy, Artie, Boxart Buddy и\u00a0Skraper без обработки." },
+          { q: "Не конфликтует ли Companion с\u00a0RGB Suite, Scrappy, Artie и\u00a0Boxart Buddy?", a: "Нет. Ночное затемнение подсветки проверяет параметр RGB_EXTERNAL и\u00a0в\u00a0режиме External оставляет стики за RGB Suite. Setup и\u00a0Frame System Boxart выравнивают настройки box art под Fullscreen + Behind и\u00a0Middle Right без отступов (не трогая отключенный box art), поэтому полноэкранные карточки точно попадают в\u00a0рамку, обычные обложки остаются справа, а\u00a0Uninstall & Restore возвращает прежние значения." },
           { q: "В каком формате анимация главного меню?", a: "Ролик muxlaunch.mp4 длится 6 секунд (MPEG-4 в родном разрешении, 10 кадров/с, около 49 КБ при 640×480). В комплекте есть статичный кадр muxlaunch.png. На остальных экранах фон статичный." }
         ]
       },

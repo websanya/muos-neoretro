@@ -91,20 +91,21 @@ def build_json_ld(data: dict, lang: str) -> str:
         sw_desc = (
             "Темная и светлая темы (.muxthm) для muOS (MustardOS) 2606.0 Andromeda+ "
             "с отдельной версткой под 5 родных разрешений (640x480, 720x480, 720x720, 1024x768, 1280x720), "
-            "горизонтальной каруселью Explore на 3 карточки, непрозрачными оверлеями поверх Pickles и RetroArch "
+            "классическим списком Explore из коробки, непрозрачными оверлеями поверх Pickles и RetroArch "
             "и дополнительным пакетом Companion без SSH."
         )
         sw_features = [
             "Отдельная верстка под 5 родных разрешений muOS: 640x480, 720x480, 720x720, 1024x768, 1280x720",
             "Темная и светлая темы, 6 акцентов с синхронными конфигами RGB-подсветки стиков rgbconf.sh",
             "Непрозрачные HUD-оверлеи 0..9 (alpha=255) для громкости, яркости и батареи поверх Pickles и RetroArch",
-            "Три режима Explore: классический список, гибрид (карусель консолей + списки игр) и полная карусель",
+            "Классический список Explore из коробки (muxplore.ini) и переключатель на гибрид или горизонтальную карусель (NAVIGATION_TYPE = 0) через Companion",
             "Фоновый ролик MPEG-4 в родном разрешении, 10 кадров/с",
         ]
         comp_desc = (
             "Дополнительный пакет NeoRetro-Companion.muxzip для Task Toolkit без SSH: "
-            "графика под 12 моделей консолей, 33 карточки систем через core.cfg, служба коллажей на inotify, "
-            "переключатель режимов Explore, синхронизация тем RetroArch (Ozone, XMB, RGUI), "
+            "графика под 12 моделей консолей, 33 карточки систем через core.cfg, "
+            "выравнивание box art (Fullscreen + Behind, Middle Right, без отступов, без включения отключенного box art), "
+            "служба коллажей на inotify, переключатель режимов Explore, синхронизация тем RetroArch (Ozone, XMB, RGUI), "
             "расписание День/Ночь и полный откат Uninstall & Restore."
         )
         v1_name = "NeoRetro: 21-секундная заставка на 7 консолей"
@@ -116,19 +117,20 @@ def build_json_ld(data: dict, lang: str) -> str:
         sw_desc = (
             "Dark and Light .muxthm theme pair for muOS (MustardOS) 2606.0 Andromeda+ "
             "with native layouts for 640x480, 720x480, 720x720, 1024x768, and 1280x720 handhelds, "
-            "a 3-slot horizontal Explore carousel, opaque Pickles and RetroArch HUD overlays, "
+            "classic List Explore out of the box, opaque Pickles and RetroArch HUD overlays, "
             "and an optional no-SSH Python/POSIX Companion pack."
         )
         sw_features = [
             "Dedicated layouts for 5 native muOS resolutions: 640x480, 720x480, 720x720, 1024x768, 1280x720",
             "Dark and Light themes with 6 accent alternates and matching rgbconf.sh stick LED configs",
             "Opaque 0..9 in-game volume, brightness, and battery HUD overlays for Pickles and RetroArch",
-            "3-slot horizontal Explore carousel, Hybrid mode, and classic dual-column list switching",
+            "Classic List Explore out of the box (muxplore.ini) with Hybrid and 3-slot horizontal carousel (NAVIGATION_TYPE = 0) via Companion",
             "Native-resolution MPEG-4 main-menu loop at 10 fps",
         ]
         comp_desc = (
             "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) adding 12-handheld artwork matching, "
-            "33 console spec cards via core.cfg, 0% idle inotify collection collages, Explore View Mode switching, "
+            "33 console spec cards via core.cfg, automatic box art alignment (Fullscreen + Behind, Middle Right, padding off, keeping disabled box art off), "
+            "0% idle inotify collection collages, Explore View Mode switching, "
             "opt-in RetroArch theme sync (Ozone, XMB, RGUI), Day/Night scheduler, and full Uninstall & Restore rollback."
         )
         v1_name = "NeoRetro 21-second 7-console screensaver loop"
@@ -1080,7 +1082,8 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - Standalone themes: contain standard muOS theme files and `rgb/` (`rgbconf.sh`) configs only; zero daemons or Python scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, 3 accents: Rose, Cyan, Amber) and Light (`#F4EDE0` paper, 3 accents: Terracotta, Jade, Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
-- Explore layouts: classic dual-column list (`gridmodecontent=0`), Hybrid (3-slot horizontal console carousel + game lists via tracked `.nogrid`), and Full Carousel
+- Explore layouts: standalone `.muxthm` themes open Content Explorer in classic dual-column list view (`scheme/muxplore.ini`, `gridmodecontent=0`); optional Companion (`Explore View Mode`) switches to Hybrid (3-slot horizontal `NAVIGATION_TYPE = 0` console carousel via `scheme/muxplore_carousel.ini` + game lists via tracked `.nogrid`) or Full Carousel. Upgrading from `v1.2.0` Hybrid or Full Carousel requires updating both themes and Companion, then re-running `NeoRetro - Explore View Mode`.
+- Box art alignment (`companion/boxart_geometry.py`): Companion Setup and `NeoRetro - Frame System Boxart` set muOS box art to `Fullscreen + Behind`, `Middle Right`, padding off (raising scale under 100% to 100%, keeping disabled box art off) so full-screen cards sit inside the frame.
 - RetroArch Theme Sync (`v1.2.0`, opt-in inside Companion): styles `Ozone`, `XMB`, and `RGUI` across Dark/Light and all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps; bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` presets, 30 native-res Bayer-dithered `XMB` silk-wave wallpapers (PSP `1.5x` layout on compact screens), and runtime-probed `Ozone` themes (8-key `ozone_omarchy.cfg` where supported or built-in `Dracula` / `Nord` / `Gruvbox Dark` / `Solarized Light` on RetroArch 1.22.2)
 - Localization: Weblate-friendly `muxlaunch` upper showcase using live LVGL `CURRENT_ITEM_LABEL` with zero baked English headings
 - Main-menu background: native-resolution MPEG-4, 10 fps, about 49 KB at `640x480`, with a static PNG fallback. Other backgrounds are static.
@@ -1097,7 +1100,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 ## Non-goals & compatibility limits
 - Targets muOS 2606.0 Andromeda+ only (not GarlicOS, OnionOS, Knulli, or older muOS releases lacking `BAR_WIDTH` / Andromeda overlays)
 - Standalone `.muxthm` themes never touch RetroArch configs, core overrides, or Pickles settings; Companion's RetroArch sync is opt-in, preserves `menu_driver` by default along with core overrides, remaps, and Pickles, and Companion checks `RGB_EXTERNAL` to yield to RGB Suite in External mode
-- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores all backed-up files and all 33 managed RetroArch keys (`retroarch_orig.json`)
+- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores original box art settings (`boxart`, `boxartalign`, `boxartscale`, `boxartpadding`), backed-up files, and all 33 managed RetroArch keys (`retroarch_orig.json`)
 
 ## Pages & Markdown mirrors
 - [Landing & Interactive Simulator (EN)]({BASE_URL}) ([Markdown mirror]({BASE_URL}index.md))

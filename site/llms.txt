@@ -10,7 +10,8 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - Standalone themes: contain standard muOS theme files and `rgb/` (`rgbconf.sh`) configs only; zero daemons or Python scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, 3 accents: Rose, Cyan, Amber) and Light (`#F4EDE0` paper, 3 accents: Terracotta, Jade, Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
-- Explore layouts: classic dual-column list (`gridmodecontent=0`), Hybrid (3-slot horizontal console carousel + game lists via tracked `.nogrid`), and Full Carousel
+- Explore layouts: standalone `.muxthm` themes open Content Explorer in classic dual-column list view (`scheme/muxplore.ini`, `gridmodecontent=0`); optional Companion (`Explore View Mode`) switches to Hybrid (3-slot horizontal `NAVIGATION_TYPE = 0` console carousel via `scheme/muxplore_carousel.ini` + game lists via tracked `.nogrid`) or Full Carousel. Upgrading from `v1.2.0` Hybrid or Full Carousel requires updating both themes and Companion, then re-running `NeoRetro - Explore View Mode`.
+- Box art alignment (`companion/boxart_geometry.py`): Companion Setup and `NeoRetro - Frame System Boxart` set muOS box art to `Fullscreen + Behind`, `Middle Right`, padding off (raising scale under 100% to 100%, keeping disabled box art off) so full-screen cards sit inside the frame.
 - RetroArch Theme Sync (`v1.2.0`, opt-in inside Companion): styles `Ozone`, `XMB`, and `RGUI` across Dark/Light and all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps; bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` presets, 30 native-res Bayer-dithered `XMB` silk-wave wallpapers (PSP `1.5x` layout on compact screens), and runtime-probed `Ozone` themes (8-key `ozone_omarchy.cfg` where supported or built-in `Dracula` / `Nord` / `Gruvbox Dark` / `Solarized Light` on RetroArch 1.22.2)
 - Localization: Weblate-friendly `muxlaunch` upper showcase using live LVGL `CURRENT_ITEM_LABEL` with zero baked English headings
 - Main-menu background: native-resolution MPEG-4, 10 fps, about 49 KB at `640x480`, with a static PNG fallback. Other backgrounds are static.
@@ -27,7 +28,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 ## Non-goals & compatibility limits
 - Targets muOS 2606.0 Andromeda+ only (not GarlicOS, OnionOS, Knulli, or older muOS releases lacking `BAR_WIDTH` / Andromeda overlays)
 - Standalone `.muxthm` themes never touch RetroArch configs, core overrides, or Pickles settings; Companion's RetroArch sync is opt-in, preserves `menu_driver` by default along with core overrides, remaps, and Pickles, and Companion checks `RGB_EXTERNAL` to yield to RGB Suite in External mode
-- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores all backed-up files and all 33 managed RetroArch keys (`retroarch_orig.json`)
+- `NeoRetro - Uninstall & Restore` stops watchers, deletes NeoRetro-created `.nogrid` markers, and restores original box art settings (`boxart`, `boxartalign`, `boxartscale`, `boxartpadding`), backed-up files, and all 33 managed RetroArch keys (`retroarch_orig.json`)
 
 ## Pages & Markdown mirrors
 - [Landing & Interactive Simulator (EN)](https://websanya.github.io/muos-neoretro/) ([Markdown mirror](https://websanya.github.io/muos-neoretro/index.md))
