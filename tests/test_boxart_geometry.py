@@ -3,16 +3,20 @@
 
 from __future__ import annotations
 
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "companion"))
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 import boxart_geometry as bg  # noqa: E402
+import nrv_state  # noqa: E402
 from layout_spec import SPECS  # noqa: E402
 
 # config/visual defaults in MustardOS/internal at tag 2606.0_Andromeda
@@ -21,8 +25,6 @@ STOCK_PAD_DIV_INDEX = 3
 PAD_DIVS = (50, 100, 200, 400, 600, 800)
 # common/config/config.c fallbacks when a config/visual file is missing
 FALLBACK = {"boxart": 0, "boxartalign": 0, "boxartscale": 100, "boxartpadding": 15}
-# boxart values muOS 2606.0 hides box art for: the menu's Disabled (4), hand edits, and the 8
-# that module/muxplore.c, muxcollect.c, muxhistory.c, muxsearch.c, and muxactivity.c still check
 OFF_MODES = (4, 5, 8, 99)
 
 
@@ -33,13 +35,7 @@ def box_art_shown(layout: dict[str, int | None]) -> bool:
 
 
 def place_image(spec, img_w: int, img_h: int, layout: dict[str, int | None], pad_div_index: int) -> tuple[int, int, int, int]:
-    """Return (x, y, width, height) of box art as muOS 2606.0 draws it on screen.
-
-    Mirrors adjust_box_art(), resolve_box_art_geometry(), and resolve_box_art_padding() in
-    module/muxshare.c, update_image_inner() in common/ui/image.c, and LVGL 8 alignment of the
-    padded LV_SIZE_CONTENT image inside ui_pnl_box. NeoRetro sets IMAGE_LIST_PAD_* to 0, so only
-    the user padding applies.
-    """
+    """Return (x, y, width, height) of box art as muOS 2606.0 draws it on screen."""
     cfg = {key: FALLBACK[key] if layout.get(key) is None else layout[key] for key in FALLBACK}
     fullscreen = cfg["boxart"] in (bg.MODE_FULLSCREEN_BEHIND, bg.MODE_FULLSCREEN_FRONT)
     panel_y = 0 if fullscreen else spec.hdr_h + 2
@@ -86,6 +82,7 @@ class MuosPlacementTest(unittest.TestCase):
             {"boxart": 1, "boxartalign": 8, "boxartscale": 100, "boxartpadding": 15},
             {"boxart": 3, "boxartalign": 1, "boxartscale": 0, "boxartpadding": 0},
             {"boxart": 2, "boxartalign": 9, "boxartscale": 75, "boxartpadding": 100},
+            {"boxart": 2, "boxartalign": 9, "boxartscale": 135, "boxartpadding": 0},
             {"boxart": None, "boxartalign": None, "boxartscale": None, "boxartpadding": None},
         ]
         for spec in SPECS.values():
@@ -130,12 +127,18 @@ class PlanChangesTest(unittest.TestCase):
             with self.subTest(boxart=mode):
                 self.assertFalse(bg.box_art_off(mode))
 
-    def test_downscaling_is_lifted_to_fit(self) -> None:
-        layout = {"boxart": 2, "boxartalign": 9, "boxartscale": 45, "boxartpadding": 15}
-        self.assertEqual(bg.plan_changes(layout), {"boxartscale": 100})
+    def test_downscaling_and_overscaling_clamped_to_fit(self) -> None:
+        for bad_scale in (45, 75, 120, 150):
+            with self.subTest(boxartscale=bad_scale):
+                layout = {"boxart": 2, "boxartalign": 9, "boxartscale": bad_scale, "boxartpadding": 15}
+                self.assertEqual(bg.plan_changes(layout), {"boxartscale": 100})
+        for good_scale in (0, 100):
+            with self.subTest(boxartscale=good_scale):
+                layout = {"boxart": 2, "boxartalign": 9, "boxartscale": good_scale, "boxartpadding": 15}
+                self.assertEqual(bg.plan_changes(layout), {})
 
 
-class ApplyTest(unittest.TestCase):
+class StateAndApplyRestoreTest(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -147,6 +150,75 @@ class ApplyTest(unittest.TestCase):
 
     def read(self, path: Path) -> str:
         return path.read_text(encoding="utf-8")
+
+    def test_read_value_state_distinguishes_all_five_states(self) -> None:
+        self.assertEqual(bg.read_value_state(self.visual, "boxart"), ("ok", 1))
+        self.assertEqual(bg.read_value_state(self.visual, "nonexistent"), ("missing", None))
+
+        (self.visual / "bad").write_text("not-an-int", encoding="utf-8")
+        self.assertEqual(bg.read_value_state(self.visual, "bad"), ("invalid", None))
+
+        (self.visual / "empty").write_text("  \n", encoding="utf-8")
+        self.assertEqual(bg.read_value_state(self.visual, "empty"), ("invalid", None))
+
+        outside = self.visual.parent / "outside"
+        outside.write_text("1", encoding="utf-8")
+        (self.visual / "sym").symlink_to(outside)
+        self.assertEqual(bg.read_value_state(self.visual, "sym"), ("symlink", None))
+
+        (self.visual / "adir").mkdir()
+        self.assertEqual(bg.read_value_state(self.visual, "adir"), ("unreadable", None))
+
+    def test_unknown_boxart_state_refuses_to_modify_and_never_claims_fits(self) -> None:
+        for kind in ("invalid", "symlink", "unreadable"):
+            with self.subTest(kind=kind):
+                # Reset visual dir
+                for p in list(self.visual.iterdir()):
+                    if p.is_symlink() or p.is_file():
+                        p.unlink()
+                    else:
+                        p.rmdir()
+                for key, value in STOCK.items():
+                    (self.visual / key).write_text(str(value), encoding="utf-8")
+
+                boxart_p = self.visual / "boxart"
+                boxart_p.unlink()
+                if kind == "invalid":
+                    boxart_p.write_text("corrupt", encoding="utf-8")
+                elif kind == "symlink":
+                    ext = self.visual.parent / f"ext_{kind}"
+                    ext.write_text("1", encoding="utf-8")
+                    boxart_p.symlink_to(ext)
+                elif kind == "unreadable":
+                    boxart_p.mkdir()
+
+                res = bg.apply_detailed(self.visual, self.backup)
+                self.assertFalse(res["ok"])
+                self.assertEqual(res["status"], "unknown_boxart")
+                self.assertEqual(res["applied"], {})
+                # Other settings were not touched
+                self.assertEqual(self.read(self.visual / "boxartpadding"), "15")
+
+                buf = io.StringIO()
+                with mock.patch.object(bg, "VISUAL_DIR", self.visual), mock.patch.object(bg, "BK_DIR", self.backup):
+                    with redirect_stdout(buf):
+                        rc = bg.main(["--apply"])
+                self.assertEqual(rc, 1)
+                self.assertNotIn("already fits", buf.getvalue().lower())
+                self.assertIn("skipped", buf.getvalue().lower())
+
+    def test_apply_refuses_target_write_when_backup_is_symlink(self) -> None:
+        self.backup.mkdir(parents=True)
+        outside = self.visual.parent / "outside_bk"
+        outside.write_text("evil", encoding="utf-8")
+        (self.backup / "boxartpadding.orig").symlink_to(outside)
+
+        res = bg.apply_detailed(self.visual, self.backup)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["skipped"].get("boxartpadding"), "backup_failed")
+        # Target must NOT be modified when backup failed!
+        self.assertEqual(self.read(self.visual / "boxartpadding"), "15")
+        self.assertEqual(self.read(outside), "evil")
 
     def test_apply_keeps_first_backup_for_uninstall(self) -> None:
         self.assertEqual(bg.apply(self.visual, self.backup), {"boxart": 2, "boxartalign": 8, "boxartpadding": 0})
@@ -176,6 +248,41 @@ class ApplyTest(unittest.TestCase):
 
         self.assertEqual(bg.apply(self.visual, self.backup), {"boxart": 2, "boxartalign": 8})
         self.assertEqual(self.read(outside), "15")
+
+    def test_three_way_restore_deletes_absent_and_preserves_user_edits(self) -> None:
+        # Remove boxartalign so it starts absent
+        (self.visual / "boxartalign").unlink()
+
+        applied = bg.apply(self.visual, self.backup)
+        self.assertEqual(applied, {"boxart": 2, "boxartalign": 8, "boxartpadding": 0})
+        self.assertTrue((self.backup / "boxartalign.absent").is_file())
+        ov = nrv_state.get_visual_override(self.backup, "boxartalign")
+        self.assertEqual(ov, {"orig": nrv_state.ABSENT_SENTINEL, "applied": 8})
+
+        # Simulate user manually changing boxartpadding to 5 afterward
+        (self.visual / "boxartpadding").write_text("5", encoding="utf-8")
+
+        rest = bg.restore(self.visual, self.backup)
+        self.assertTrue(rest["ok"])
+        # boxart reverted to 1
+        self.assertEqual(self.read(self.visual / "boxart"), "1")
+        self.assertEqual(rest["restored"], {"boxart": 1})
+        # boxartalign was absent originally -> deleted!
+        self.assertFalse((self.visual / "boxartalign").exists())
+        self.assertEqual(rest["removed"], ["boxartalign"])
+        # boxartpadding was edited by user -> preserved!
+        self.assertEqual(self.read(self.visual / "boxartpadding"), "5")
+        self.assertEqual(rest["preserved"], {"boxartpadding": 5})
+
+    def test_restore_handles_legacy_orig_without_state_json(self) -> None:
+        self.backup.mkdir(parents=True)
+        (self.backup / "boxart.orig").write_text("1", encoding="utf-8")
+        (self.visual / "boxart").write_text("2", encoding="utf-8")
+
+        rest = bg.restore(self.visual, self.backup)
+        self.assertTrue(rest["ok"])
+        self.assertEqual(self.read(self.visual / "boxart"), "1")
+        self.assertFalse((self.backup / "boxart.orig").exists())
 
 
 if __name__ == "__main__":

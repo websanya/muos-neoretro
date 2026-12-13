@@ -11,23 +11,28 @@ When the current values misplace the cards, Companion switches to Fullscreen + B
 Right, and padding off. Cards then land 1:1, and unframed covers stay on the right, clear of the
 header and footer (Centre would put them behind the list). Box art that is off stays off.
 
-  boxart_geometry.py --check   print the current values and the planned changes
-  boxart_geometry.py --apply   back up and change only the values that misplace the cards
-
-Uninstall & Restore puts the backed-up values (BK_DIR/<key>.orig) back.
+  boxart_geometry.py --check    print current states/values and planned changes
+  boxart_geometry.py --apply    back up and change only the values that misplace the cards
+  boxart_geometry.py --restore  3-way restore backed-up values (preserves later user edits)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
-import tempfile
+import sys
 from pathlib import Path
+from typing import Any
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import nrv_state  # noqa: E402
 
 VISUAL_DIR = Path("/opt/muos/config/visual")
-BK_DIR = Path("/run/muos/storage/backup/neoretro-companion")
+BK_DIR = nrv_state.BK_DIR
 
 # Stored values follow the muOS 2606.0 Content > Box Art option order (module/muxcustom.c).
 MODE_FULLSCREEN_BEHIND = 2
@@ -38,17 +43,45 @@ ALIGN_MIDDLE_CENTRE = 9
 PADDING_OFF = 0
 SCALE_FIT = 100
 
-KEYS = ("boxart", "boxartalign", "boxartscale", "boxartpadding")
+KEYS: tuple[str, ...] = ("boxart", "boxartalign", "boxartscale", "boxartpadding")
+ALL_VISUAL_KEYS: tuple[str, ...] = (
+    "boxart",
+    "boxartalign",
+    "boxartscale",
+    "boxartpadding",
+    "boxarthide",
+    "boxartplaceholder",
+    "gridmodecontent",
+    "boxarttransition",
+    "savescreenshot",
+)
+UNKNOWN_STATES = ("symlink", "unreadable", "invalid")
+
+
+def read_value_state(visual_dir: Path, key: str) -> tuple[str, int | None]:
+    """Read a muOS visual integer setting, distinguishing missing vs symlink/unreadable/invalid."""
+    path = visual_dir / key
+    try:
+        if path.is_symlink():
+            return ("symlink", None)
+        if not path.exists():
+            return ("missing", None)
+        if not path.is_file():
+            return ("unreadable", None)
+        raw = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ("unreadable", None)
+    if not raw:
+        return ("invalid", None)
+    try:
+        return ("ok", int(raw))
+    except ValueError:
+        return ("invalid", None)
 
 
 def read_value(visual_dir: Path, key: str) -> int | None:
-    path = visual_dir / key
-    if path.is_symlink() or not path.is_file():
-        return None
-    try:
-        return int(path.read_text(encoding="utf-8").strip())
-    except (OSError, ValueError):
-        return None
+    state, val = read_value_state(visual_dir, key)
+    return val if state == "ok" else None
 
 
 def box_art_off(mode: int | None) -> bool:
@@ -69,8 +102,9 @@ def plan_changes(current: dict[str, int | None]) -> dict[str, int]:
 
     changes: dict[str, int] = {}
     scale = current.get("boxartscale")
-    if scale is not None and 0 < scale < SCALE_FIT:
-        # 0 (Disabled) draws at native size and 100 fits the screen; both keep cards at 1:1
+    if scale is not None and scale > 0 and scale != SCALE_FIT:
+        # 0 (Disabled) draws at native size and 100 fits the screen; both keep cards at 1:1.
+        # Both downscaling (<100) and overscaling (>100) break 1:1 card alignment.
         changes["boxartscale"] = SCALE_FIT
 
     fullscreen = mode in (MODE_FULLSCREEN_BEHIND, MODE_FULLSCREEN_FRONT)
@@ -88,55 +122,300 @@ def plan_changes(current: dict[str, int | None]) -> dict[str, int]:
     return changes
 
 
-def _atomic_write(path: Path, text: str) -> None:
-    fd, tmp = tempfile.mkstemp(prefix=".nrvtmp_", dir=str(path.parent))
+def _backup_visual_key(target: Path, state: str, val: int | None, bk_dir: Path, key: str) -> bool:
+    """Ensure original state (value or absence) is safely backed up once before writing target.
+
+    Returns False if backup path is a symlink or cannot be safely written (caller MUST NOT modify target).
+    """
+    orig_file = bk_dir / f"{key}.orig"
+    absent_file = bk_dir / f"{key}.absent"
+    if orig_file.is_symlink() or absent_file.is_symlink() or bk_dir.is_symlink():
+        return False
+    if orig_file.exists() or absent_file.exists():
+        return True
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fp:
-            fp.write(text)
-        os.replace(tmp, path)
+        bk_dir.mkdir(parents=True, exist_ok=True)
+        if state == "ok" and target.is_file() and not target.is_symlink():
+            shutil.copy2(target, orig_file)
+            return True
+        if state == "missing":
+            nrv_state.atomic_write_text(absent_file, "absent\n")
+            return True
+        return False
     except OSError:
-        Path(tmp).unlink(missing_ok=True)
-        raise
+        return False
+
+
+def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict[str, Any]:
+    """Inspect visual settings, back up safely, and apply needed boxart geometry changes."""
+    if visual_dir.is_symlink() or not visual_dir.is_dir():
+        return {"ok": False, "status": "missing_dir", "applied": {}, "skipped": {}, "states": {}}
+
+    states = {key: read_value_state(visual_dir, key) for key in KEYS}
+    boxart_state, boxart_val = states["boxart"]
+    if boxart_state in UNKNOWN_STATES:
+        return {
+            "ok": False,
+            "status": "unknown_boxart",
+            "reason": f"visual/boxart is {boxart_state}; settings left unchanged",
+            "applied": {},
+            "skipped": {"boxart": boxart_state},
+            "states": {k: st for k, (st, _v) in states.items()},
+        }
+
+    current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
+    if box_art_off(boxart_val):
+        return {
+            "ok": True,
+            "status": "boxart_off",
+            "applied": {},
+            "skipped": {},
+            "states": {k: st for k, (st, _v) in states.items()},
+        }
+
+    planned = plan_changes(current)
+    if not planned:
+        return {
+            "ok": True,
+            "status": "already_fits",
+            "applied": {},
+            "skipped": {},
+            "states": {k: st for k, (st, _v) in states.items()},
+        }
+
+    if bk_dir.is_symlink():
+        return {
+            "ok": False,
+            "status": "unsafe_backup_dir",
+            "reason": f"Refusing to use symlinked backup dir: {bk_dir}",
+            "applied": {},
+            "skipped": {k: "unsafe_backup_dir" for k in planned},
+            "states": {k: st for k, (st, _v) in states.items()},
+        }
+
+    applied: dict[str, int] = {}
+    skipped: dict[str, str] = {}
+    with nrv_state.companion_lock(bk_dir / nrv_state.LOCK_NAME):
+        # Re-read under lock to avoid TOCTOU races with concurrent Companion tasks
+        states = {key: read_value_state(visual_dir, key) for key in KEYS}
+        boxart_state, boxart_val = states["boxart"]
+        if boxart_state in UNKNOWN_STATES:
+            return {
+                "ok": False,
+                "status": "unknown_boxart",
+                "reason": f"visual/boxart is {boxart_state}; settings left unchanged",
+                "applied": {},
+                "skipped": {"boxart": boxart_state},
+                "states": {k: st for k, (st, _v) in states.items()},
+            }
+        current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
+        planned = plan_changes(current)
+
+        for key, value in planned.items():
+            st, orig_val = states[key]
+            target = visual_dir / key
+            if st in ("symlink", "unreadable") or target.is_symlink():
+                skipped[key] = st
+                continue
+            if not _backup_visual_key(target, st, orig_val, bk_dir, key):
+                skipped[key] = "backup_failed"
+                continue
+            try:
+                nrv_state.atomic_write_text(target, str(value))
+            except OSError as exc:
+                skipped[key] = f"write_failed:{exc}"
+                continue
+            orig_marker: int | str = orig_val if (st == "ok" and orig_val is not None) else nrv_state.ABSENT_SENTINEL
+            nrv_state.record_visual_override(bk_dir, key, orig_marker, value)
+            applied[key] = value
+
+    status = "applied" if applied else ("skipped" if skipped else "already_fits")
+    return {
+        "ok": len(skipped) == 0,
+        "status": status,
+        "applied": applied,
+        "skipped": skipped,
+        "states": {k: st for k, (st, _v) in states.items()},
+    }
 
 
 def apply(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict[str, int]:
+    """Back up and apply needed boxart geometry changes; returns `{key: applied_value}`."""
+    res = apply_detailed(visual_dir, bk_dir)
+    return dict(res.get("applied", {}))
+
+
+def restore(
+    visual_dir: Path = VISUAL_DIR,
+    bk_dir: Path = BK_DIR,
+    keys: tuple[str, ...] = ALL_VISUAL_KEYS,
+    force: bool = False,
+) -> dict[str, Any]:
+    """3-way restore of Companion visual overrides.
+
+    For each key recorded in `state.json` (`visual_overrides`):
+      - If current value still equals `applied` (or missing, or `force=True`):
+        restore `orig` (or delete target if `orig == "__ABSENT__"`).
+      - If user edited the value after Companion applied it: preserve user's edit.
+    Also falls back cleanly to legacy `<key>.orig` / `<key>.absent` files when `state.json`
+    does not contain an entry for that key.
+    """
     if visual_dir.is_symlink() or not visual_dir.is_dir():
-        return {}
-    current = {key: read_value(visual_dir, key) for key in KEYS}
-    applied: dict[str, int] = {}
-    for key, value in plan_changes(current).items():
-        target = visual_dir / key
-        if target.is_symlink():
-            continue
-        backup = bk_dir / f"{key}.orig"
-        if target.is_file() and not backup.exists() and not backup.is_symlink():
-            bk_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(target, backup)
-        _atomic_write(target, str(value))
-        applied[key] = value
-    return applied
+        return {"ok": False, "reason": f"visual dir unavailable: {visual_dir}", "restored": {}, "removed": [], "preserved": {}, "errors": {}}
+    if bk_dir.is_symlink() or not bk_dir.is_dir():
+        return {"ok": True, "restored": {}, "removed": [], "preserved": {}, "errors": {}}
+
+    restored: dict[str, int] = {}
+    removed: list[str] = []
+    preserved: dict[str, int] = {}
+    errors: dict[str, str] = {}
+
+    with nrv_state.companion_lock(bk_dir / nrv_state.LOCK_NAME):
+        state = nrv_state.load_state(bk_dir)
+        overrides = state.get("visual_overrides", {})
+
+        for key in keys:
+            entry = overrides.get(key) if isinstance(overrides, dict) else None
+            orig_file = bk_dir / f"{key}.orig"
+            absent_file = bk_dir / f"{key}.absent"
+            has_legacy_orig = orig_file.is_file() and not orig_file.is_symlink()
+            has_legacy_absent = absent_file.is_file() and not absent_file.is_symlink()
+
+            if entry is None and not has_legacy_orig and not has_legacy_absent:
+                continue
+
+            target = visual_dir / key
+            cur_state, cur_val = read_value_state(visual_dir, key)
+            if cur_state == "symlink" or target.is_symlink():
+                errors[key] = "target_symlink"
+                continue
+
+            # Determine original value and applied value (if tracked in state.json)
+            orig_val: int | str | None = None
+            applied_val: int | None = None
+            if isinstance(entry, dict) and "orig" in entry:
+                orig_val = entry["orig"]
+                if "applied" in entry:
+                    try:
+                        applied_val = int(entry["applied"])
+                    except (TypeError, ValueError):
+                        applied_val = None
+            elif has_legacy_orig:
+                try:
+                    orig_val = int(orig_file.read_text(encoding="utf-8").strip())
+                except (OSError, ValueError):
+                    errors[key] = "invalid_backup"
+                    continue
+            elif has_legacy_absent:
+                orig_val = nrv_state.ABSENT_SENTINEL
+
+            if orig_val is None:
+                continue
+
+            # 3-way check: preserve user's manual edit if current != applied
+            if not force and applied_val is not None and cur_state == "ok" and cur_val != applied_val:
+                assert cur_val is not None
+                preserved[key] = cur_val
+                nrv_state.clear_visual_override(bk_dir, key)
+                if has_legacy_orig:
+                    orig_file.unlink(missing_ok=True)
+                if has_legacy_absent:
+                    absent_file.unlink(missing_ok=True)
+                continue
+
+            try:
+                if orig_val == nrv_state.ABSENT_SENTINEL:
+                    target.unlink(missing_ok=True)
+                    removed.append(key)
+                else:
+                    nrv_state.atomic_write_text(target, str(int(orig_val)))
+                    restored[key] = int(orig_val)
+            except (OSError, ValueError) as exc:
+                errors[key] = str(exc)
+                continue
+
+            nrv_state.clear_visual_override(bk_dir, key)
+            if has_legacy_orig:
+                orig_file.unlink(missing_ok=True)
+            if has_legacy_absent:
+                absent_file.unlink(missing_ok=True)
+
+    return {
+        "ok": len(errors) == 0,
+        "restored": restored,
+        "removed": removed,
+        "preserved": preserved,
+        "errors": errors,
+    }
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Line up muOS box art settings with NeoRetro full-screen cards")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="print current values and planned changes")
     mode.add_argument("--apply", action="store_true", help="back up and change values that misplace the cards")
-    args = ap.parse_args()
+    mode.add_argument("--restore", action="store_true", help="3-way restore backed-up visual settings")
+    ap.add_argument("--force-restore", action="store_true", help="restore even if user modified setting afterward")
+    ap.add_argument("--json", action="store_true", help="emit JSON output")
+    args = ap.parse_args(argv)
 
     if args.check:
-        current = {key: read_value(VISUAL_DIR, key) for key in KEYS}
-        print(json.dumps({"current": current, "planned": plan_changes(current)}, sort_keys=True))
-        return
+        states = {key: read_value_state(VISUAL_DIR, key) for key in KEYS}
+        current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
+        planned = {} if states["boxart"][0] in UNKNOWN_STATES else plan_changes(current)
+        print(
+            json.dumps(
+                {
+                    "states": {k: st for k, (st, _v) in states.items()},
+                    "current": current,
+                    "planned": planned,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
 
-    applied = apply()
-    if applied:
-        print("Box art set for NeoRetro cards: " + ", ".join(f"{k}={v}" for k, v in applied.items()), flush=True)
-    elif box_art_off(read_value(VISUAL_DIR, "boxart")):
+    if args.restore:
+        res = restore(VISUAL_DIR, BK_DIR, force=args.force_restore)
+        if args.json:
+            print(json.dumps(res, sort_keys=True))
+            return 0 if res["ok"] else 1
+        parts: list[str] = []
+        if res["restored"]:
+            parts.append("restored " + ", ".join(f"{k}={v}" for k, v in sorted(res["restored"].items())))
+        if res["removed"]:
+            parts.append("removed newly created " + ", ".join(sorted(res["removed"])))
+        if res["preserved"]:
+            parts.append("kept user edits " + ", ".join(f"{k}={v}" for k, v in sorted(res["preserved"].items())))
+        if res["errors"]:
+            parts.append("errors " + ", ".join(f"{k}:{v}" for k, v in sorted(res["errors"].items())))
+        if parts:
+            print("Visual settings: " + "; ".join(parts), flush=True)
+        else:
+            print("Visual settings: nothing to restore", flush=True)
+        return 0 if res["ok"] else 1
+
+    res = apply_detailed(VISUAL_DIR, BK_DIR)
+    if args.json:
+        print(json.dumps(res, sort_keys=True))
+        return 0 if res["ok"] else 1
+    status = res["status"]
+    if status == "applied":
+        applied = res["applied"]
+        msg = "Box art set for NeoRetro cards: " + ", ".join(f"{k}={v}" for k, v in applied.items())
+        if res["skipped"]:
+            msg += " (skipped: " + ", ".join(f"{k}={v}" for k, v in res["skipped"].items()) + ")"
+        print(msg, flush=True)
+    elif status == "boxart_off":
         print("Box art is off, settings left as they are", flush=True)
-    else:
+    elif status == "already_fits":
         print("Box art already fits NeoRetro cards", flush=True)
+    elif status == "unknown_boxart":
+        print(f"Box art check skipped: {res.get('reason', 'unknown visual/boxart state')}", flush=True)
+    else:
+        print(f"Box art geometry not applied ({status}): {res.get('reason') or res.get('skipped')}", flush=True)
+    return 0 if res["ok"] else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
