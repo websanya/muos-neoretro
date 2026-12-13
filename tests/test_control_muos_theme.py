@@ -115,6 +115,33 @@ class DeviceDeployTest(unittest.TestCase):
             with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:") as tf:  # type: ignore[arg-type]
                 self.assertEqual(sorted(tf.getnames()), ["name.txt", "version.txt"])
 
+    def test_device_screenshot_uses_busybox_safe_mktemp_template(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            captured: dict[str, object] = {}
+
+            def fake_run(cmd: list[str], **kwargs: object) -> mock.MagicMock:
+                captured["cmd"] = cmd
+                res = mock.MagicMock()
+                res.returncode = 0
+                res.stdout = b"\x89PNG\r\n\x1a\nfake"
+                res.stderr = b""
+                return res
+
+            args = CLI.build_parser().parse_args(["device", "screenshot", "--host", "192.0.2.10", "--out", td])
+            fake_img = mock.MagicMock()
+            fake_img.__enter__.return_value = mock.MagicMock(width=640, height=480)
+            with (
+                mock.patch.object(CLI.shutil, "which", return_value="/usr/bin/ssh"),
+                mock.patch.object(CLI.subprocess, "run", side_effect=fake_run),
+                mock.patch.object(CLI.Image, "open", return_value=fake_img),
+            ):
+                rc = CLI.cmd_device(args)
+
+            self.assertEqual(rc, 0)
+            remote_cmd = str(captured["cmd"][-1])  # type: ignore[index]
+            self.assertIn("mktemp /tmp/muos-verify-XXXXXX)", remote_cmd)
+            self.assertNotIn("XXXXXX.png", remote_cmd)
+
 
 if __name__ == "__main__":
     unittest.main()

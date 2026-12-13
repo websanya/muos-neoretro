@@ -1711,8 +1711,8 @@ def cmd_device(args: argparse.Namespace) -> int:
         out_png = out_dir / "rg40xxh-live.png"
         if not args.from_saved:
             remote_cmd = (
-                "tmp=$(mktemp /tmp/muos-verify-XXXXXX.png) && "
-                "{ /opt/muos/frontend/mufbset -g \"$tmp\" >/dev/null 2>&1 && cat \"$tmp\"; rc=$?; rm -f -- \"$tmp\"; exit $rc; }"
+                "tmp=$(mktemp /tmp/muos-verify-XXXXXX) && png=\"${tmp}.png\" && "
+                "{ /opt/muos/frontend/mufbset -g \"$png\" >/dev/null 2>&1 && cat \"$png\"; rc=$?; rm -f -- \"$tmp\" \"$png\"; exit $rc; }"
             )
             cap = subprocess.run(
                 [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", target, remote_cmd],
