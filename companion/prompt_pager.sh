@@ -3,6 +3,7 @@
 # shellcheck disable=SC2034
 
 NRV_PROMPT_PICK=""
+NRV_PROMPT_STATUS="cancel"
 
 neoretro_prompt_page() {
     _nrv_id="$1"
@@ -10,6 +11,9 @@ neoretro_prompt_page() {
     _nrv_msg="$3"
     _nrv_raw="$4"
     _nrv_cancel="$5"
+
+    NRV_PROMPT_PICK="$_nrv_cancel"
+    NRV_PROMPT_STATUS="cancel"
 
     case "$-" in
         *f*) _nrv_had_f=1 ;;
@@ -29,7 +33,6 @@ neoretro_prompt_page() {
     done
 
     if [ "$_nrv_total" -eq 0 ]; then
-        NRV_PROMPT_PICK="$_nrv_cancel"
         return 0
     fi
 
@@ -52,8 +55,17 @@ neoretro_prompt_page() {
         [ -n "$_nrv_i3" ] && _nrv_opts="${_nrv_opts}|${_nrv_i3}"
         _nrv_opts="${_nrv_opts}|${_nrv_cancel}"
         _nrv_ans=$(TASK_PROMPT "$_nrv_id" "choice" "$_nrv_title" "$_nrv_msg" "$_nrv_opts" "$_nrv_i1") || _nrv_ans="$_nrv_cancel"
-        [ -n "$_nrv_ans" ] || _nrv_ans="$_nrv_cancel"
-        NRV_PROMPT_PICK="$_nrv_ans"
+        if [ "$_nrv_ans" = "$_nrv_cancel" ]; then
+            NRV_PROMPT_PICK="$_nrv_cancel"
+            NRV_PROMPT_STATUS="cancel"
+        elif [ "$_nrv_ans" = "$_nrv_i1" ] || { [ -n "$_nrv_i2" ] && [ "$_nrv_ans" = "$_nrv_i2" ]; } || { [ -n "$_nrv_i3" ] && [ "$_nrv_ans" = "$_nrv_i3" ]; }; then
+            NRV_PROMPT_PICK="$_nrv_ans"
+            NRV_PROMPT_STATUS="ok"
+        else
+            # Unknown or stale output not belonging to this page -> safe Cancel
+            NRV_PROMPT_PICK="$_nrv_cancel"
+            NRV_PROMPT_STATUS="cancel"
+        fi
         return 0
     fi
 
@@ -75,20 +87,43 @@ neoretro_prompt_page() {
                 break
             fi
         done
-        _nrv_next="Next ($_nrv_page/$_nrv_pages)"
+
+        if [ "$_nrv_page" -eq "$_nrv_pages" ]; then
+            _nrv_next="First page"
+            if [ "$_nrv_next" = "$_nrv_i1" ] || [ "$_nrv_next" = "$_nrv_i2" ] || [ "$_nrv_next" = "$_nrv_cancel" ]; then
+                _nrv_next="First page (1/$_nrv_pages)"
+            fi
+        else
+            _nrv_next="Next"
+            if [ "$_nrv_next" = "$_nrv_i1" ] || [ "$_nrv_next" = "$_nrv_i2" ] || [ "$_nrv_next" = "$_nrv_cancel" ]; then
+                _nrv_next="Next ($_nrv_page/$_nrv_pages)"
+            fi
+        fi
+
         if [ -n "$_nrv_i2" ]; then
             _nrv_opts="${_nrv_i1}|${_nrv_i2}|${_nrv_next}|${_nrv_cancel}"
         else
             _nrv_opts="${_nrv_i1}|${_nrv_next}|${_nrv_cancel}"
         fi
         _nrv_ans=$(TASK_PROMPT "${_nrv_id}_p${_nrv_page}" "choice" "${_nrv_title} (${_nrv_page}/${_nrv_pages})" "$_nrv_msg" "$_nrv_opts" "$_nrv_i1") || _nrv_ans="$_nrv_cancel"
+
         if [ "$_nrv_ans" = "$_nrv_next" ]; then
             _nrv_page=$((_nrv_page + 1))
             [ "$_nrv_page" -gt "$_nrv_pages" ] && _nrv_page=1
             continue
+        elif [ "$_nrv_ans" = "$_nrv_cancel" ]; then
+            NRV_PROMPT_PICK="$_nrv_cancel"
+            NRV_PROMPT_STATUS="cancel"
+            return 0
+        elif [ "$_nrv_ans" = "$_nrv_i1" ] || { [ -n "$_nrv_i2" ] && [ "$_nrv_ans" = "$_nrv_i2" ]; }; then
+            NRV_PROMPT_PICK="$_nrv_ans"
+            NRV_PROMPT_STATUS="ok"
+            return 0
+        else
+            # Unknown or stale output not belonging to this page -> safe Cancel
+            NRV_PROMPT_PICK="$_nrv_cancel"
+            NRV_PROMPT_STATUS="cancel"
+            return 0
         fi
-        [ -n "$_nrv_ans" ] || _nrv_ans="$_nrv_cancel"
-        NRV_PROMPT_PICK="$_nrv_ans"
-        return 0
     done
 }
