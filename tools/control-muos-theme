@@ -230,6 +230,19 @@ def slugify(name: str) -> str:
     return s or "muos-theme"
 
 
+def safe_remote_theme_dir_name(raw_name: str) -> str | None:
+    """Return a validated muOS theme folder name preserving spaces (matching name.txt)."""
+    name = raw_name.strip()
+    if (
+        not name
+        or name in (".", "..")
+        or name.startswith((".", "-"))
+        or not re.fullmatch(r"[A-Za-z0-9 ._()\-]+", name)
+    ):
+        return None
+    return name
+
+
 def hex_to_rgb(h: str) -> tuple[int, int, int]:
     h = h.strip().lstrip("#")
     if len(h) != 6:
@@ -1632,11 +1645,11 @@ def cmd_device(args: argparse.Namespace) -> int:
         if not remote_base.startswith("/") or len(rb_parts) < 3 or ".." in rb_parts:
             print(f"Refusing unsafe remote base path: {remote_base!r}", file=sys.stderr)
             return 1
-        slug = slugify((theme_dir / "name.txt").read_text(encoding="utf-8").strip())
-        if not slug or slug in (".", "..") or "/" in slug:
-            print(f"Refusing unsafe theme slug: {slug!r}", file=sys.stderr)
+        remote_name = safe_remote_theme_dir_name((theme_dir / "name.txt").read_text(encoding="utf-8"))
+        if not remote_name:
+            print(f"Refusing unsafe theme folder name from {theme_dir / 'name.txt'}", file=sys.stderr)
             return 1
-        remote_slug = f"{remote_base.rstrip('/')}/{slug}"
+        remote_slug = f"{remote_base.rstrip('/')}/{remote_name}"
         local_files = sorted(
             str(p.relative_to(theme_dir))
             for p in theme_dir.rglob("*")
@@ -1669,9 +1682,9 @@ def cmd_device(args: argparse.Namespace) -> int:
             )
             return 0
 
-        # Pure POSIX tar-over-SSH deploy (muOS rootfs does not ship rsync)
+        # Pure POSIX uncompressed tar-over-SSH deploy (BusyBox tar on muOS lacks -z, and PNG/MP4 are already compressed)
         buf = io.BytesIO()
-        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        with tarfile.open(fileobj=buf, mode="w") as tf:
             for rel in local_files:
                 tf.add(theme_dir / rel, arcname=rel)
         tar_bytes = buf.getvalue()
@@ -1679,7 +1692,7 @@ def cmd_device(args: argparse.Namespace) -> int:
         remote_cmd = (
             f"rm -rf -- {shlex.quote(remote_slug)} && "
             f"mkdir -p -- {shlex.quote(remote_slug)} && "
-            f"tar -xzf - -C {shlex.quote(remote_slug)}"
+            f"tar -xf - -C {shlex.quote(remote_slug)}"
         )
         proc = subprocess.run(
             [ssh_bin, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", target, remote_cmd],
