@@ -49,6 +49,7 @@ ALIAS_TO_AID: dict[str, str] = {
     "arcade": "arcade", "mame": "arcade", "cps1": "arcade", "cps2": "arcade", "cps3": "arcade",
     "fbneo": "fbneo", "fba": "fbneo", "finalburnneo": "fbneo",
     "neogeo": "neogeo", "snkneogeo": "neogeo",
+    "neocd": "neocd", "neogeocd": "neocd", "snkneogeocd": "neocd", "ngcd": "neocd",
     "ngp": "ngp", "ngpc": "ngp", "snkneogeopocketcolor": "ngp",
     "pce": "pce", "tg16": "pce", "pcengine": "pce", "necpcengine": "pce",
     "pcecd": "pcecd", "necpcenginecd": "pcecd",
@@ -159,6 +160,7 @@ def match_and_install() -> int:
         ("GB", "gb"), ("GBC", "gbc"), ("GBA", "gba"), ("MD", "md"),
         ("PS", "ps"), ("PSP", "psp"), ("N64", "n64"), ("NDS", "nds"),
         ("DC", "dc"), ("ARCADE", "arcade"), ("NEOGEO", "neogeo"),
+        ("NEOCD", "neocd"), ("NEO CD", "neocd"), ("SNK Neo Geo CD", "neocd"),
         ("PORTS", "ports"), ("PortMaster", "ports"), ("PICO8", "pico8"),
     ):
         matched.setdefault(std_name, aid)

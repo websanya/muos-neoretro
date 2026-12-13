@@ -57,6 +57,7 @@ PLATFORMS = [
     ("arcade", "ARCADE CABINETS", "JAMMA", "1980s", "B84B6E", "Multi-Board 68K / Z80 / SH", "240p RGB CRT Raster", "Yamaha FM + ADPCM Stereo", "cart", ["ARCADE", "MAME", "Arcade"]),
     ("fbneo", "FINALBURN NEO", "CPS / MVS", "1990s", "C25042", "Capcom CPS-1/2/3 & Cave", "384x224 Arcade 60Hz", "QSound / YM2151 Stereo", "cart", ["FBNEO", "FinalBurn Neo"]),
     ("neogeo", "SNK NEO GEO", "MVS / AES", "1990", "B57D1E", "Motorola 68000 @ 12 MHz", "320x224 • 4096 On-Screen", "YM2610 15-ch FM + ADPCM", "cart", ["NEOGEO", "SNK Neo Geo"]),
+    ("neocd", "SNK NEO GEO CD", "CD-T01", "1994", "B57D1E", "Motorola 68000 @ 12 MHz", "320x224 • 4096 On-Screen", "YM2610 15-ch FM + CD-DA", "jewel", ["NEOCD", "NEO CD", "NEOGEOCD", "SNK Neo Geo CD"]),
     ("ngp", "NEO GEO POCKET COLOR", "NEOP-A1", "1999", "2E7DA3", "Toshiba TLCS-900H @ 6.14 MHz", "160x152 TFT • 146 Colors", "T6W28 Stereo PSG + DAC", "cart", ["NGP", "NGPC", "SNK Neo Geo Pocket - Color"]),
     ("pce", "NEC PC ENGINE", "PI-TG001", "1987", "C46528", "Hudson HuC6280 @ 7.16 MHz", "HuC6270 • 256-512px • 482c", "6-ch Stereo Wavetable PSG", "cart", ["PCE", "TG16", "NEC PC Engine"]),
     ("pcecd", "PC ENGINE CD-ROM2", "IFU-30", "1988", "B35334", "HuC6280 7.16 MHz + SuperCD", "512-Color Arcade Sprites", "6-ch PSG + ADPCM + CD-DA", "jewel", ["PCECD", "NEC PC Engine CD"]),

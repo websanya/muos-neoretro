@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Dedicated SNK Neo Geo CD (`neocd`, `neo cd`, `SNK Neo Geo CD`, `ngcd`) console artwork (`assets/consoles/console_neocd.png`), 5-resolution Dark and Light folder cards, carousel pedestal tag (`16-BIT CD • 1994`), and Companion folder matching.
 - Shared pure-stdlib state, locking, atomic I/O, exact active-theme checks, and PNG `tEXt`/IHDR metadata helper (`companion/nrv_state.py`) with unified `state.json` and `flock` serialization across Companion tasks and init scripts.
 - New `NeoRetro - Status & Repair` Task Toolkit script (`<= 4` options) reporting active theme, Explore mode, managed vs unknown `.nogrid` markers, unmounted SD entries, visual drift, and RetroArch sync status, with opt-in repair and confirmed cleanup of unknown `.nogrid` files.
 - Extracted all Companion Task Toolkit and boot init shell scripts from `tools/build-companion.py` into standalone lintable `.sh` files under `companion/scripts/`, plus pure-stdlib unit tests covering `nrv_state`, `boxart_geometry`, `retroarch_theme_sync`, `carousel_grid_builder`, `prompt_pager.sh`, and 5-resolution layout invariants.

@@ -423,6 +423,14 @@ class ExploreCarouselTest(unittest.TestCase):
             self.assertEqual(len(render_calls), 6)
             self.assertEqual(render_calls[-1][0], str(cover))
 
+    def test_neocd_aliases_resolve_in_carousel_and_matcher(self) -> None:
+        import smart_folder_matcher as sfm
+
+        for name in ("neo cd", "NEOCD", "NEO CD", "Neo Geo CD", "SNK Neo Geo CD", "neogeocd", "NGCD"):
+            self.assertEqual(cgb.resolve_aid(name), "neocd", name)
+            self.assertEqual(sfm.resolve_aid(name), "neocd", name)
+        self.assertIn("neocd", cgb.CONSOLE_TAGS)
+
 
 if __name__ == "__main__":
     unittest.main()
