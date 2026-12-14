@@ -7,13 +7,20 @@
   "use strict";
 
   /* __SITE_DATA_START__ */
+  const RELEASE = {
+    version: "1.2.1",
+    tag: "v1.2.1",
+    date: "2026-12-14",
+    published: "2026-12-04"
+  };
+
   const ECOSYSTEM_LINKS = {
     observerUrl: "https://websanya.github.io/muos-observer/",
     repoUrl: "https://github.com/websanya/muos-neoretro",
-    releaseUrl: "https://github.com/websanya/muos-neoretro/releases/tag/v1.2.0",
-    darkUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Dark.muxthm",
-    lightUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Light.muxthm",
-    companionUrl: "https://github.com/websanya/muos-neoretro/releases/download/v1.2.0/NeoRetro-Companion.muxzip",
+    releaseUrl: "https://github.com/websanya/muos-neoretro/releases/tag/" + RELEASE.tag,
+    darkUrl: "https://github.com/websanya/muos-neoretro/releases/download/" + RELEASE.tag + "/NeoRetro-Dark.muxthm",
+    lightUrl: "https://github.com/websanya/muos-neoretro/releases/download/" + RELEASE.tag + "/NeoRetro-Light.muxthm",
+    companionUrl: "https://github.com/websanya/muos-neoretro/releases/download/" + RELEASE.tag + "/NeoRetro-Companion.muxzip",
     docsReadmeUrl: "https://github.com/websanya/muos-neoretro/blob/main/README.md",
     docsChangelogUrl: "https://github.com/websanya/muos-neoretro/blob/main/CHANGELOG.md",
     docsContribUrl: "https://github.com/websanya/muos-neoretro/blob/main/CONTRIBUTING.md",
@@ -228,7 +235,7 @@
       label: "Content",
       ruLabel: "Контент",
       icon: "assets/icons/icon_explore.webp",
-      code: "01 / 08  •  v1.2.0",
+      code: "01 / 08  •  " + RELEASE.tag,
       title: "Explore Content",
       ruTitle: "Обзор контента",
       path: "MUOS/info/catalogue",
@@ -239,18 +246,18 @@
       label: "Collection",
       ruLabel: "Коллекции",
       icon: "assets/icons/icon_collection.webp",
-      code: "02 / 08  •  v1.2.0",
+      code: "02 / 08  •  " + RELEASE.tag,
       title: "Collection",
       ruTitle: "Коллекции",
       path: "MUOS/info/collection",
-      chips: ["2×2 • 2×1 • 1×1", "inotify", "PNG"]
+      chips: ["2×2 • 2×1 • 1×1", "Auto collage", "PNG"]
     },
     {
       id: "history",
       label: "History",
       ruLabel: "История",
       icon: "assets/icons/icon_history.webp",
-      code: "03 / 08  •  v1.2.0",
+      code: "03 / 08  •  " + RELEASE.tag,
       title: "History",
       ruTitle: "История",
       path: "MUOS/info/history",
@@ -261,18 +268,18 @@
       label: "Apps",
       ruLabel: "Прилож.",
       icon: "assets/icons/icon_apps.webp",
-      code: "04 / 08  •  v1.2.0",
+      code: "04 / 08  •  " + RELEASE.tag,
       title: "Applications",
       ruTitle: "Приложения",
       path: "MUOS/application",
-      chips: ["PortMaster", "POSIX sh", "Python 3.11"]
+      chips: ["8 Tasks", "No SSH", "1,094 icons"]
     },
     {
       id: "info",
       label: "Info",
       ruLabel: "Инфо",
       icon: "assets/icons/icon_info.webp",
-      code: "05 / 08  •  v1.2.0",
+      code: "05 / 08  •  " + RELEASE.tag,
       title: "Information",
       ruTitle: "Информация",
       path: "/opt/muos/device",
@@ -283,7 +290,7 @@
       label: "Config",
       ruLabel: "Настройки",
       icon: "assets/icons/icon_config.webp",
-      code: "06 / 08  •  v1.2.0",
+      code: "06 / 08  •  " + RELEASE.tag,
       title: "Configuration",
       ruTitle: "Конфигурация",
       path: "/opt/muos/config",
@@ -294,7 +301,7 @@
       label: "Reboot",
       ruLabel: "Перезагр.",
       icon: "assets/icons/icon_reboot.webp",
-      code: "07 / 08  •  v1.2.0",
+      code: "07 / 08  •  " + RELEASE.tag,
       title: "Reboot",
       ruTitle: "Перезагрузка",
       path: "/sbin/reboot",
@@ -305,7 +312,7 @@
       label: "Shutdown",
       ruLabel: "Выкл.",
       icon: "assets/icons/icon_shutdown.webp",
-      code: "08 / 08  •  v1.2.0",
+      code: "08 / 08  •  " + RELEASE.tag,
       title: "Shutdown",
       ruTitle: "Выключение",
       path: "/sbin/poweroff",
@@ -316,13 +323,54 @@
   const I18N = {
     en: {
       meta: {
-        title: "NeoRetro for muOS | Dark & Light Theme (Anbernic, TrimUI)",
-        description: "Dark and Light themes for muOS 2606.0 Andromeda across 5 native resolutions: Explore carousel, opaque HUDs, and optional Companion with RetroArch themes."
+        title: "NeoRetro for muOS | Dark & Light Themes (Anbernic, TrimUI)",
+        description: "Dark and Light themes for muOS Andromeda across 5 screen sizes: 82 console cards, 1,094 custom icons, opaque HUDs, and optional Companion with RetroArch."
+      },
+      a11y: {
+        skip: "Skip to main content",
+        projectMeta: "Project metadata",
+        home: "NeoRetro home",
+        primaryNav: "Primary navigation",
+        language: "Language",
+        theme: "Theme",
+        github: "GitHub repository",
+        keySpecs: "Key highlights",
+        demoSection: "Interactive NeoRetro handheld preview",
+        displayMode: "Display mode",
+        previewTheme: "Preview theme",
+        fullscreenTitle: "Toggle fullscreen (F)",
+        screenView: "Screen view",
+        accentPalette: "Accent palette",
+        volumeRocker: "Top-edge volume rocker",
+        volDown: "Volume or HUD Down (-)",
+        volUp: "Volume or HUD Up (=)",
+        dpadUp: "D-Pad Up",
+        dpadDown: "D-Pad Down",
+        dpadLeft: "D-Pad Left",
+        dpadRight: "D-Pad Right",
+        btnMenu: "Menu",
+        btnX: "Button X",
+        btnY: "Button Y",
+        btnA: "Button A",
+        btnB: "Button B",
+        btnSelect: "Select",
+        btnStart: "Start",
+        onScreenControls: "On-screen handheld controls",
+        hudIndicator: "HUD indicator type",
+        exploreModes: "Explore view modes",
+        videoShowcase: "Video showcase",
+        resTable: "Supported native muOS resolutions",
+        installBar: "Archive Manager",
+        installTag: "No SSH",
+        docLinks: "Documentation links",
+        lightboxPreview: "Preview",
+        prevImage: "Previous image",
+        nextImage: "Next image"
       },
       ecosystemStrip: {
         label: "Telemetry",
         linkText: "muos-observer for muOS",
-        releaseBadge: "v1.2.0",
+        releaseBadge: RELEASE.tag,
         licenseBadge: "MIT / GPL-3.0",
         resBadge: "5 native resolutions"
       },
@@ -335,20 +383,20 @@
       hero: {
         kicker: "muOS 2606.0 Andromeda+ • 5 resolutions",
         headline: "NeoRetro Dark & Light themes for muOS Andromeda.",
-        subhead: "Two standalone .muxthm themes built natively across all 5 muOS (MustardOS) resolutions from 640×480 to 1280×720 for Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, and TrimUI Brick and Smart Pro. Both open Explore as a classic list with opaque Pickles and RetroArch HUDs, while the optional no-SSH Companion pack adds the 3-slot Explore carousel and opt-in RetroArch Ozone, XMB, and RGUI theme sync.",
-        facts: ["6 accents + stick RGB", "10 fps MPEG-4 menu loop", "RetroArch Ozone/XMB/RGUI"],
-        ctaPrimary: "Download v1.2.0",
-        ctaSecondary: "Video",
+        subhead: "Dark and Light themes built for all 5 muOS Andromeda screen sizes, with 82 console cards, 1,094 custom icons, and opaque in-game HUDs. Both work standalone out of the box, or add the no-SSH Companion pack for carousel view, box art framing, and RetroArch themes.",
+        facts: ["82 console cards", "1,094 menu icons", "6 accents + stick RGB"],
+        ctaPrimary: "Download " + RELEASE.tag,
+        ctaSecondary: "Watch video",
         ctaRepo: "View on GitHub",
         buildLabel: "Build and validate all 5 resolutions locally",
         copyButton: "Copy",
         copiedButton: "Copied",
-        buildNote: "Builds dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm, and dist/NeoRetro-Companion.muxzip, and validates with --strict-rgb."
+        buildNote: "Builds dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm, and dist/NeoRetro-Companion.muxzip, then runs strict archive and RGB validation."
       },
       demo: {
         eyebrow: "Handheld preview",
-        title: "Try NeoRetro screens in your browser",
-        subhead: "Switch between 8 screens, cycle all 6 accent and stick RGB pairs, watch the 21s screensaver, and test the volume bar and 0..9 in-game HUDs.",
+        title: "Try NeoRetro menus in your browser",
+        subhead: "Browse 8 muOS screens, switch all 6 accent and stick RGB pairs, watch the 21s screensaver, and test the volume bar and 0..9 HUDs. This browser preview walks through menus and overlays without running games.",
         screenLabel: "Screen",
         accentLabel: "Accent & Stick RGB",
         views: {
@@ -358,9 +406,9 @@
         fullscreenEnter: "Fullscreen",
         fullscreenExit: "Exit",
         screens: {
+          list: "Explore List",
           carousel: "Carousel",
           main: "Main Menu",
-          list: "Explore List",
           collection: "Collections",
           pickles: "Pickles",
           wizard: "Setup",
@@ -377,72 +425,36 @@
           bright: "Brightness",
           battery: "Battery"
         },
-        hudStepFmt: "step {step}/9 • alpha=255",
-        hint: "D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.",
+        hudStepFmt: "step {step}/9 • opaque",
+        hint: "D-Pad ▲/▼ browses systems with specs • A opens games • X switches to Carousel • B / Backspace returns to Main Menu • F toggles fullscreen. Menu and HUD preview only.",
         hints: {
+          list: "D-Pad ▲/▼ browses systems with specs • A opens games • X switches to Carousel • B / Backspace returns to Main Menu • F toggles fullscreen. Menu and HUD preview only.",
+          listGames: "D-Pad ▲/▼ picks a title • ◀/▶ jumps systems • A opens the in-game HUD preview • Y toggles Favorites • X switches Pickles / RetroArch • B / Backspace goes back.",
           carousel: "D-Pad ◀/▶ switches systems • A (or center card) opens that system's games • X switches to Explore List • B / Backspace returns to Main Menu • F toggles fullscreen.",
-          carouselGames: "Full Carousel (Games): D-Pad ◀/▶ browses covers • A launches with HUD • X switches to List • B / Backspace returns to Systems • F toggles fullscreen.",
-          main: "Live muxlaunch.mp4 background: D-Pad ▲/▼/◀/▶ moves across all 8 tiles • A opens item • Config cycles accents • Vol−/Vol+ opens compact bar • F toggles fullscreen.",
-          list: "D-Pad ▲/▼ scrolls systems with specs • A opens games • X switches to Carousel • B / Backspace returns to Main Menu • F toggles fullscreen.",
-          listGames: "D-Pad ▲/▼ picks a game • ◀/▶ jumps systems • A launches into gameplay HUD • Y toggles Favorites • X switches runner or Carousel • B / Backspace goes back.",
-          collection: "D-Pad ▲/▼ browses collections • A opens games • X (or ◀/▶) cycles 2×2 / 2-Tile / 1-Tile collage • Y toggles a custom set • B / Backspace goes back.",
-          pickles: "D-Pad ▲/▼ navigates Pickles Pause • A applies (Resume returns to game, Content Switch opens Explore) • B / Backspace or M resumes.",
-          wizard: "Companion Setup: D-Pad ▲/▼ moves selection • A picks Lite / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B / Backspace goes back.",
-          hud: "Opaque 0..9 in-game HUDs: Vol−/Vol+ or D-Pad ▲/▼ steps 0..9 • ◀/▶ or X cycles Volume / Brightness / Battery • M or A opens Pickles Pause • B / Backspace exits.",
+          carouselGames: "Full Carousel games view • D-Pad ◀/▶ browses covers • A opens the in-game HUD preview • X switches to List • B / Backspace returns to Systems • F toggles fullscreen.",
+          main: "Animated main menu loop • D-Pad moves across all 8 tiles • A opens item • Config cycles accents • Vol−/Vol+ shows the compact bar • F toggles fullscreen.",
+          collection: "D-Pad ▲/▼ browses collections • A opens games • X (or ◀/▶) cycles 2×2 / 2-Tile / 1-Tile collage • Y toggles a sample set • B / Backspace goes back.",
+          pickles: "D-Pad ▲/▼ navigates Pickles Pause • A applies (Resume returns to HUD preview, Content Switch opens Explore) • B / Backspace or M resumes.",
+          wizard: "Companion Setup preview • D-Pad ▲/▼ picks a row • A selects Art Only / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B / Backspace goes back.",
+          hud: "Opaque 0..9 in-game HUDs • Vol−/Vol+ or D-Pad ▲/▼ steps 0..9 • ◀/▶ or X cycles Volume / Brightness / Battery • M or A opens Pickles Pause • B / Backspace returns.",
           screensaver: "Playing the 21s NeoRetro screensaver loop. Press any console button or click the screen to wake (Esc exits fullscreen)."
         }
       },
       exploreModes: {
-        eyebrow: "New in v1.1.0",
+        eyebrow: "Explore layouts",
         title: "Three Explore layouts you can switch on the handheld",
-        subhead: "Standalone .muxthm themes open Content Explorer as a classic dual-column list (muxplore.ini). With optional Companion, run NeoRetro - Explore View Mode to switch to Hybrid or the 3-slot horizontal carousel (NAVIGATION_TYPE = 0). If you already run v1.2.0 Hybrid or Full Carousel, update both themes and Companion and run NeoRetro - Explore View Mode again.",
+        subhead: "Standalone .muxthm themes open Content Explorer in Classic List view right away. Add the optional Companion pack and run Explore View Mode to switch between List, Hybrid, and Full Carousel on your device.",
         tabs: [
-          { audience: "Recommended", label: "Hybrid Mode" },
-          { audience: "Cover art first", label: "Full Carousel" },
-          { audience: "Standalone default", label: "Classic List" }
+          { id: "list", audience: "Standalone default", label: "Classic List" },
+          { id: "hybrid", audience: "Requires Companion", label: "Hybrid Mode" },
+          { id: "carousel", audience: "Requires Companion", label: "Full Carousel" }
         ],
         panels: {
-          hybrid: {
-            audience: "Recommended",
-            tag: "gridmodecontent=1 + .nogrid",
-            title: "Console carousel + fast game lists",
-            summary: "Browse consoles horizontally in a 3-slot carousel with release-year tags, then press A to drop into a dual-column game list using tracked .nogrid markers.",
-            bullets: [
-              "Builds compact side cards (<name>.png) and framed center cards (<name>_focused.png) with BIT • YEAR tags.",
-              "Swaps scheme/muxplore.ini to the NAVIGATION_TYPE = 0 carousel layout alongside a warm cream backdrop on Light or soft radial glow on Dark.",
-              "Tracks only NeoRetro-created .nogrid markers so your own folder settings stay untouched."
-            ],
-            shotsDark: [
-              { src: "assets/screens/dark_carousel.webp", cap: "1. Root: Console Carousel" },
-              { src: "assets/screens/dark_hybrid.webp", cap: "2. Inside System: Fast List" }
-            ],
-            shotsLight: [
-              { src: "assets/screens/light_carousel.webp", cap: "1. Root: Console Carousel" },
-              { src: "assets/screens/light_list.webp", cap: "2. Inside System: Fast List" }
-            ]
-          },
-          carousel: {
-            audience: "Cover art first",
-            tag: "gridmodecontent=1 (All folders)",
-            title: "Horizontal carousel for consoles and games",
-            summary: "Scroll horizontally through both systems and scraped box art in the 3-slot carousel while keeping true NES, DOS, GBA, and PS1 cover proportions.",
-            bullets: [
-              "Auto-crops pre-framed NeoRetro cards or uses raw covers from Scrappy, Artie, and Boxart Buddy directly.",
-              "Fades side cards into the Light or Dark backdrop so the center card stands out.",
-              "Keeps grid_dark and grid_light in sync whenever you switch between Dark and Light."
-            ],
-            shotsDark: [
-              { src: "assets/screens/dark_games_carousel.webp", cap: "Full Carousel: Games (Dark)" }
-            ],
-            shotsLight: [
-              { src: "assets/screens/light_games_carousel.webp", cap: "Full Carousel: Games (Light)" }
-            ]
-          },
           list: {
             audience: "Standalone default",
-            tag: "gridmodecontent=0",
+            tag: "Theme only",
             title: "Dual-column list with a built-in cover frame",
-            summary: "Default layout for standalone .muxthm themes (scheme/muxplore.ini), with no Companion scripts required. Standard scraped box art sits inside the right-hand frame baked into the wallpaper.",
+            summary: "Default layout for standalone .muxthm themes with no Companion scripts required. Standard scraped box art sits neatly inside the right-hand frame baked into the wallpaper.",
             bullets: [
               "Fast scrolling through large ROM folders with 8 to 11 visible rows depending on screen height.",
               "Works with raw Scrappy, Artie, Boxart Buddy, and Skraper covers as well as NeoRetro framed cards.",
@@ -454,26 +466,70 @@
             shotsLight: [
               { src: "assets/screens/light_list.webp", cap: "Classic Dual-Column List (Light)" }
             ]
+          },
+          hybrid: {
+            audience: "Requires Companion",
+            tag: "Consoles carousel + game list",
+            title: "Console carousel with fast game lists inside",
+            summary: "Browse consoles horizontally in a 3-slot carousel with release-year badges, then press A to drop into a fast dual-column game list inside each system folder.",
+            bullets: [
+              "Generates compact side cards and framed center cards with release-year tags for all 82 official muOS platforms.",
+              "Matches the carousel backdrop to Light warm paper or Dark soft radial glow automatically.",
+              "Tracks only NeoRetro folder markers so your own per-folder settings stay untouched."
+            ],
+            shotsDark: [
+              { src: "assets/screens/dark_carousel.webp", cap: "1. Root Console Carousel" },
+              { src: "assets/screens/dark_hybrid.webp", cap: "2. Inside System Fast List" }
+            ],
+            shotsLight: [
+              { src: "assets/screens/light_carousel.webp", cap: "1. Root Console Carousel" },
+              { src: "assets/screens/light_list.webp", cap: "2. Inside System Fast List" }
+            ]
+          },
+          carousel: {
+            audience: "Requires Companion",
+            tag: "Carousel everywhere",
+            title: "Horizontal carousel for both consoles and games",
+            summary: "Scroll horizontally through systems and scraped box art in the 3-slot carousel while preserving original NES, DOS, GBA, and PlayStation cover proportions.",
+            bullets: [
+              "Auto-crops pre-framed NeoRetro cards or uses raw covers from Scrappy, Artie, and Boxart Buddy directly.",
+              "Softens side cards into the Light or Dark backdrop so the centered cover stands out.",
+              "Keeps Dark and Light carousel art in sync whenever you toggle themes."
+            ],
+            shotsDark: [
+              { src: "assets/screens/dark_games_carousel.webp", cap: "Full Carousel Games (Dark)" }
+            ],
+            shotsLight: [
+              { src: "assets/screens/light_games_carousel.webp", cap: "Full Carousel Games (Light)" }
+            ]
           }
         }
       },
       efficiency: {
         eyebrow: "On Anbernic RG 40XX H",
         title: "Video loops tuned for H700 software decoding",
-        subhead: "I switched the main-menu loop from H.264 High at 24 fps to native-resolution MPEG-4 at 10 fps.",
+        subhead: "Both loops ship in native-resolution MPEG-4 so the handheld plays them smoothly without upscaling or wasting battery on menus.",
         widgetEyebrow: "Video clips",
+        bench: {
+          launchLabel: "Main menu loop (6s)",
+          launchVal: "10 fps",
+          launchDelta: "~49 KB MPEG-4",
+          saverLabel: "Screensaver (21s)",
+          saverVal: "12 fps",
+          saverDelta: "7 consoles"
+        },
         points: [
           {
-            title: "Video at the screen’s native resolution",
-            body: "Each archive includes MPEG-4 video sized for each screen, so LVGL can display it without upscaling."
+            title: "Sized to each screen's native resolution",
+            body: "Each archive bundles MPEG-4 clips matched to every supported display so LVGL renders frames 1-to-1 with zero scaling."
           },
           {
-            title: "21s screensaver with fade-outs and dithering",
-            body: "Each of the 7 consoles fades in, holds, and fades out before the next appears so silhouettes never ghost. Stationary 4×4 Bayer dithering removes dark-mode MPEG-4 gradient banding."
+            title: "21s screensaver with clean fade-outs and dithering",
+            body: "Each of the 7 consoles fades in, holds, and fades out before the next appears so silhouettes never overlap. Stationary 4×4 Bayer dithering removes dark-mode gradient banding."
           },
           {
-            title: "No background video on other screens",
-            body: "Animated backgrounds stay off (ANIMATED_BACKGROUND = 0) everywhere except the Main Menu (muxlaunch.mp4, ~49 KB at 640×480, with a static muxlaunch.png fallback). Explore, Collections, Config, and Pickles run zero video decoders."
+            title: "Static backgrounds everywhere outside the Main Menu",
+            body: "Only the Main Menu plays the 6-second loop (with a static fallback image). Explore, Collections, Config, and Pickles stay static with zero active video decoders."
           }
         ],
         clips: {
@@ -482,15 +538,15 @@
           walkthrough: "60s on RG 40XX H"
         },
         clipCaptions: {
-          screensaver: "21-second 7-console screensaver with out-in transitions and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 for H700).",
-          ambient: "6-second 10fps Main Menu background loop (~49 KB MPEG-4 on device, with a static muxlaunch.png fallback).",
+          screensaver: "21-second 7-console screensaver with clean fade-outs and 4×4 Bayer dithering (re-encoded to H.264 for browser playback; the theme ships native MPEG-4 for H700).",
+          ambient: "6-second 10 fps Main Menu background loop (~49 KB MPEG-4 on device, with a static fallback frame).",
           walkthrough: "Unedited 60-second recording from an Anbernic RG 40XX H running muOS 2606.0 Andromeda (Dark & Light navigation, Pickles, and overlays)."
         }
       },
       resolutions: {
         eyebrow: "Per-resolution layouts",
         title: "One layout spec across all 5 native muOS resolutions",
-        subhead: "Every resolution gets its own margins, grid cells, compact bars, font scaling, and HUD overlays so nothing stretches across aspect ratios.",
+        subhead: "Every screen size gets its own margins, tile grid, compact bars, font scale, and HUD overlays so nothing stretches across aspect ratios.",
         cols: { res: "Resolution", aspect: "Aspect", devices: "Supported muOS handhelds", geometry: "Layout geometry" },
         rows: [
           ["640×480", "4:3", "Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX", "12px margin, 8px gutter, 148×95 tiles, 320×40 bar, 8-row lists"],
@@ -507,63 +563,63 @@
         subhead: "Toggle Light or Dark in the header to compare 640×480 screenshots captured on muOS 2606.0 Andromeda.",
         items: [
           {
-            badge: "v1.1.0",
+            badge: "Carousel",
             title: "Horizontal console carousel",
-            desc: "3-slot carousel with a framed center card, BIT • YEAR tag, and centered title.",
+            desc: "3-slot carousel with a framed center card, release-year badge, and centered title.",
             dark: "assets/screens/dark_carousel.webp",
             light: "assets/screens/light_carousel.webp"
           },
           {
             badge: "320×40 bar",
             title: "Compact menu bar",
-            desc: "Uses Andromeda's BAR_WIDTH setting for a centered 320×40 bar, fixing the full-width stretched bar.",
+            desc: "Centered 320×40 volume and brightness bar instead of the full-width stretched strip.",
             dark: "assets/screens/dark_bar.webp",
             light: "assets/screens/light_bar.webp"
           },
           {
             badge: "Andromeda",
             title: "Native Pickles pause menu",
-            desc: "Pickles inherits NeoRetro colors, borders, fonts, and footer hints automatically.",
+            desc: "Pickles inherits NeoRetro colors, borders, 1,094 custom icons, fonts, and footer hints automatically.",
             dark: "assets/screens/dark_pickles.webp",
             light: "assets/screens/light_pickles.webp"
           },
           {
-            badge: "alpha = 255",
-            title: "Opaque in-game HUD overlay",
-            desc: "Solid dark (#161224) and warm beige (#EAE0D0 with 1px hairline border) capsules block gameplay bleed-through.",
+            badge: "Opaque HUD",
+            title: "Solid in-game HUD overlay",
+            desc: "Fully opaque dark plum and warm beige capsules block bright gameplay bleed-through.",
             dark: "assets/screens/dark_hud_gameplay.webp",
             light: "assets/screens/light_hud_gameplay.webp"
           },
           {
             badge: "0% idle CPU",
-            title: "Live collection collages",
-            desc: "The inotify watcher rebuilds 1 to 4 tile collages in ~1-1.5s when collections change.",
+            title: "Auto collection collages",
+            desc: "Background watcher rebuilds 1 to 4 tile collages in about a second whenever you edit a collection.",
             dark: "assets/screens/dark_collection.webp",
             light: "assets/screens/light_collection.webp"
           },
           {
             badge: "Task Toolkit",
-            title: "Lite / Full / Custom setup",
-            desc: "Pick art-only Lite with no daemons, Full, or toggle modules individually on-device.",
+            title: "Art Only / Full / Custom setup",
+            desc: "Pick static art with no background tasks, Full Setup, or toggle individual modules right on your handheld.",
             dark: "assets/screens/dark_wizard.webp",
             light: "assets/screens/wizard.webp"
           },
           {
-            badge: "v1.2.0",
+            badge: "RetroArch",
             title: "RetroArch Ozone",
-            desc: "IBM Plex Sans with 1.12x handheld footer scaling, Dracula on Dark, and warm Solarized Light paper (or exact ozone_omarchy.cfg on newer builds).",
+            desc: "IBM Plex Sans with handheld-friendly footer scaling, Dracula on Dark, and warm Solarized Light paper.",
             dark: "assets/screens/dark_ra_ozone.webp",
             light: "assets/screens/light_ra_ozone.webp"
           },
           {
-            badge: "v1.2.0",
+            badge: "RetroArch",
             title: "RetroArch XMB",
-            desc: "PSP 1.5x handheld scale, automatic wireframe line-art icons, and native-res Bayer-dithered silk-wave wallpapers.",
+            desc: "PSP 1.5x handheld scale, crisp monochrome line-art icons, and native-res silk-wave wallpapers.",
             dark: "assets/screens/dark_ra_xmb.webp",
             light: "assets/screens/light_ra_xmb.webp"
           },
           {
-            badge: "v1.2.0",
+            badge: "RetroArch",
             title: "RetroArch RGUI",
             desc: "Split header and cursor accents, 1-tile checker border, extended ASCII, and warm letterpress shadows on Light.",
             dark: "assets/screens/dark_ra_rgui.webp",
@@ -573,57 +629,57 @@
       },
       companion: {
         eyebrow: "Optional NeoRetro-Companion.muxzip",
-        title: "On-device setup, RetroArch theme sync, and clean uninstall without SSH",
-        subhead: "Written in POSIX sh and muOS's built-in Python 3.11 stdlib with ImageMagick. Choose Lite (art only, no daemons), Full, or Custom.",
+        title: "On-device setup, 82 console cards, and clean uninstall without SSH",
+        subhead: "Includes 8 plain-English Task Toolkit scripts built on muOS's built-in Python and ImageMagick. Choose Art Only (no background tasks), Full Setup, or Custom.",
         cards: [
-          { tag: "Lite / Full / Custom", title: "On-device setup menu", body: "Runs inside muOS Task Toolkit. Pick Lite for static art with no background scripts, Full for everything, or toggle each module on its own." },
-          { tag: "v1.2.0 · 3 drivers", title: "RetroArch theme sync", body: "Opt-in Dark and Light themes for Ozone, XMB, and RGUI across all 3 accent pairs. Keeps your active menu_driver by default and leaves core overrides and remaps untouched." },
-          { tag: "12 handhelds · 33 systems", title: "Device, console & box art", body: "Reads /opt/muos/device/config/ for boot logos and splashes and matches 33 console cards via core.cfg. Setup and Frame System Boxart align box art (Fullscreen + Behind, Middle Right, padding off) while keeping disabled box art off." },
-          { tag: "0% idle CPU", title: "Live collection watcher", body: "Sleeps on blocking Linux inotify + select(), pauses during Pickles or RetroArch gameplay, and rebuilds 1 to 4 tile collages in ~1-1.5s." },
-          { tag: "RGB Suite safe", title: "Day/Night & stick RGB", body: "Switches Dark and Light themes, boxart/grid folders, muxplore walls and schemes, accent pairs, and RetroArch (when enabled) on schedule or manually. Yields to RGB Suite in External mode." },
-          { tag: "Backup first", title: "Reversible uninstall", body: "Companion backs up every touched file before making changes. Uninstall & Restore stops daemons, deletes managed .nogrid markers, and restores original box art settings, backed-up files, and all 33 managed RetroArch keys." }
+          { tag: "8 Task Toolkit tools", title: "Plain-English handheld setup", body: "Run Setup & Personalize, Explore View Mode, Toggle Dark & Light with live progress, Customize Collection, Frame System Boxart, Status & Repair, RetroArch Theme, or Uninstall & Restore right on the device." },
+          { tag: "82 platforms · 12 handhelds", title: "100% official console & device art", body: "Matches boot logos and splashes to your exact handheld and covers all 82 official muOS platforms (from Famicom and Neo Geo CD to Wii and PICO-8) with clean box art framing." },
+          { tag: "1,094 custom icons", title: "Consistent monochrome menu glyphs", body: "Every Settings menu, Task Toolkit script, Archive Manager entry, and Apps list item uses custom vector-drawn NeoRetro glyphs instead of blank or mismatched stock icons." },
+          { tag: "3 RetroArch styles", title: "Opt-in RetroArch theme sync", body: "Matches Ozone, XMB, or RGUI to your NeoRetro Dark or Light palette and accent pair. Keeps your current RetroArch driver by default and never touches core overrides or remaps." },
+          { tag: "0% idle CPU · RGB Suite safe", title: "Auto collages & Day/Night switch", body: "Rebuilds 1 to 4 tile collection collages only when folders change and pauses during gameplay. Day/Night switching updates themes, box art, and RetroArch while yielding to RGB Suite in External mode." },
+          { tag: "Backup first", title: "One-click reversible uninstall", body: "Every touched file is backed up before any change. Uninstall & Restore stops background tasks, clears managed carousel markers, and puts back your original box art settings and all 33 managed RetroArch keys." }
         ]
       },
       install: {
         title: "Install on muOS Andromeda in 3 steps",
-        subhead: "Both .muxthm themes work standalone in classic List Explore. Add NeoRetro-Companion.muxzip if you want device artwork, the 3-slot Explore carousel, box art alignment, RetroArch theme sync, or Day/Night switching.",
+        subhead: "Both .muxthm themes work standalone in Classic List view. Add NeoRetro-Companion.muxzip if you want device artwork, all 82 console cards, Explore carousel view, box art framing, RetroArch themes, or Day/Night switching.",
         steps: [
-          { num: "01", title: "Copy archives to ARCHIVE/", body: "Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (and optionally NeoRetro-Companion.muxzip) to SD1/ARCHIVE/ or SD2/ARCHIVE/." },
-          { num: "02", title: "Install in Archive Manager", body: "Open Applications -> Archive Manager on your handheld to install the theme files, then select NeoRetro under Configuration -> Customisation -> Theme Picker." },
-          { num: "03", title: "Optional: run Companion setup", body: "If you installed Companion, open Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Adjust layouts anytime via Explore View Mode or RetroArch Theme." }
+          { num: "01", title: "Copy archives to ARCHIVE/", body: "Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (plus optional NeoRetro-Companion.muxzip) into SD1/ARCHIVE/ or SD2/ARCHIVE/." },
+          { num: "02", title: "Install in Archive Manager", body: "Open Applications -> Archive Manager on your handheld to install the archives, then pick NeoRetro under Configuration -> Customisation -> Theme Picker." },
+          { num: "03", title: "Run Companion setup (optional)", body: "If you added Companion, open Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Switch Explore layouts or RetroArch styles anytime from Task Toolkit." }
         ],
         dlTitle: "Release downloads",
         dlDarkNote: "(5 res, Dark + Cyan + Amber)",
         dlLightNote: "(5 res, Light + Jade + Cobalt)",
-        dlCompNote: "(optional Task Toolkit pack)",
-        dlCta: "Open v1.2.0 release on GitHub",
-        safetyNote: "Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and preserves your menu_driver and core overrides, box art setup keeps disabled box art off, and Uninstall & Restore reverts original box art values, backups, and all 33 managed RetroArch keys."
+        dlCompNote: "(optional 8-task toolkit pack)",
+        dlCta: "Open " + RELEASE.tag + " release on GitHub",
+        safetyNote: "Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and keeps your driver and core overrides intact, box art framing leaves disabled box art off, and Uninstall & Restore reverts your originals and all 33 managed RetroArch keys."
       },
       faq: {
         title: "Common questions",
         items: [
-          { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme files and rgbconf.sh. They open Content Explorer as a classic List across all 5 resolutions, with 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames." },
-          { q: "Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?", a: "Yes, via the opt-in RetroArch Theme Sync module inside NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme, or Custom setup step 7/7). It keeps each driver's native RetroArch layout, keeps your current menu_driver by default (with optional driver switching) and never touches core overrides, follows Day/Night switches, and restores the original values of all 33 managed keys via Disable & Restore Original RetroArch or Uninstall & Restore." },
-          { q: "Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?", a: "Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked via muOS FAQ #48 resolution switching." },
+          { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme assets, 1,094 custom glyphs, and stick RGB configs. They open Content Explorer in Classic List view across all 5 resolutions with 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames." },
+          { q: "Does NeoRetro cover all systems in muOS, including Neo Geo CD and uncommon consoles?", a: "Yes. Starting in v1.2.1, NeoRetro Companion ships custom artwork and hardware spec cards for all 82 official muOS platforms (100% of folder.json), including Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8, and ScummVM." },
+          { q: "Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?", a: "Yes, via the opt-in RetroArch Theme task in NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme, or Custom setup). It keeps your current menu_driver by default, leaves core overrides and remaps untouched, follows Day/Night switches, and restores the original values of all 33 managed keys via Disable & Restore Original RetroArch or Uninstall & Restore." },
+          { q: "Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?", a: "Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked on-device via muOS FAQ #48 resolution switching." },
           { q: "Does NeoRetro work with Pickles in muOS 2606.0 Andromeda?", a: "Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro's opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch." },
-          { q: "Can I switch between the horizontal Explore carousel and classic game lists?", a: "Yes. Standalone themes default to List view (muxplore.ini). With NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick List, Hybrid (3-slot NAVIGATION_TYPE = 0 console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Explore View Mode." },
-          { q: "Does NeoRetro work with non-English muOS interface languages?", a: "Yes. Since v1.1.1, the upper Main Menu showcase leaves the title area open for LVGL's translated CURRENT_ITEM_LABEL from Weblate instead of baking English headings into the background PNG." },
-          { q: "Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?", a: "No. Night RGB dimming checks RGB_EXTERNAL and yields to RGB Suite in External mode. Companion Setup and Frame System Boxart align muOS box art to Fullscreen + Behind, Middle Right, padding off (leaving disabled box art off) so full-screen cards sit inside the frame while raw covers stay on the right, and Uninstall & Restore puts your originals back." },
-          { q: "What format is the main-menu animation?", a: "muxlaunch.mp4 is a six-second native-resolution MPEG-4 loop at 10 fps, about 49 KB at 640×480. A static muxlaunch.png fallback is included. Other screens use static backgrounds." }
+          { q: "Can I switch between the horizontal Explore carousel and classic game lists?", a: "Yes. Standalone themes default to Classic List view. With NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Explore View Mode." },
+          { q: "Does NeoRetro work with non-English muOS interface languages?", a: "Yes. The upper Main Menu showcase leaves the title area open for muOS's native Weblate translations instead of baking English headings into the background artwork." },
+          { q: "Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?", a: "No. Night RGB dimming yields to RGB Suite whenever External mode is active. Setup and Frame System Boxart align box art to Fullscreen + Behind, Middle Right, padding off (leaving disabled box art off) so full-screen cards sit inside the frame while raw covers stay on the right, and Uninstall & Restore puts your originals back." }
         ]
       },
       footer: {
         ecosystemCard: {
           kicker: "Related project",
           title: "muos-observer for muOS",
-          body: "muos-observer tracks your playtime and sleep battery drain in SQLite, builds Gaming Wrapped summaries, and exports Prometheus, Grafana, and Zabbix metrics in the same NeoRetro style. The dashboard and summary cards use the same NeoRetro palettes.",
+          body: "Tracks your playtime, sleep battery drain (Battery Lab), and Gaming Wrapped summaries in SQLite, with Home Assistant MQTT, Prometheus, Grafana, and Zabbix exports styled in the same NeoRetro palettes.",
           cta: "Open muos-observer"
         },
-        repoTitle: "NeoRetro v1.2.0",
+        repoTitle: "NeoRetro " + RELEASE.tag,
         repoBody: "Open source under MIT / GPL-3.0. Built with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1) for muOS 2606.0 Andromeda+.",
         links: {
           github: "GitHub repository",
-          release: "Release v1.2.0",
+          release: "Release " + RELEASE.tag,
           readme: "Documentation",
           changelog: "Changelog",
           contributing: "Contributing",
@@ -637,13 +693,54 @@
     },
     ru: {
       meta: {
-        title: "NeoRetro для muOS: темная и\u00a0светлая темы (Anbernic, TrimUI)",
-        description: "Темная и\u00a0светлая темы для muOS 2606.0 Andromeda в\u00a05 разрешениях: карусель Explore, оверлеи Pickles и\u00a0Companion с\u00a0темами RetroArch (Ozone, XMB, RGUI)."
+        title: "NeoRetro для muOS, темная и\u00a0светлая темы (Anbernic, TrimUI)",
+        description: "Темная и\u00a0светлая темы для muOS Andromeda в\u00a05 разрешениях: 82 карточки консолей, 1\u00a0094 иконки меню, непрозрачные HUD и\u00a0Companion с\u00a0темами RetroArch."
+      },
+      a11y: {
+        skip: "Перейти к основному содержимому",
+        projectMeta: "Метаданные проекта",
+        home: "На главную NeoRetro",
+        primaryNav: "Основная навигация",
+        language: "Выбор языка",
+        theme: "Оформление сайта",
+        github: "Репозиторий на GitHub",
+        keySpecs: "Ключевые особенности",
+        demoSection: "Интерактивное превью темы NeoRetro на консоли",
+        displayMode: "Режим отображения",
+        previewTheme: "Тема превью",
+        fullscreenTitle: "На весь экран (F)",
+        screenView: "Выбор экрана",
+        accentPalette: "Палитра акцентов",
+        volumeRocker: "Качелька громкости на верхнем торце",
+        volDown: "Тише или HUD ниже (-)",
+        volUp: "Громче или HUD выше (=)",
+        dpadUp: "Крестовина вверх",
+        dpadDown: "Крестовина вниз",
+        dpadLeft: "Крестовина влево",
+        dpadRight: "Крестовина вправо",
+        btnMenu: "Кнопка меню",
+        btnX: "Кнопка X",
+        btnY: "Кнопка Y",
+        btnA: "Кнопка A",
+        btnB: "Кнопка B",
+        btnSelect: "Кнопка Select",
+        btnStart: "Кнопка Start",
+        onScreenControls: "Экранные кнопки консоли",
+        hudIndicator: "Тип HUD-индикатора",
+        exploreModes: "Режимы просмотра Explore",
+        videoShowcase: "Выбор видеоролика",
+        resTable: "Поддерживаемые родные разрешения muOS",
+        installBar: "Archive Manager",
+        installTag: "Без SSH",
+        docLinks: "Ссылки на документацию",
+        lightboxPreview: "Просмотр",
+        prevImage: "Предыдущий снимок",
+        nextImage: "Следующий снимок"
       },
       ecosystemStrip: {
         label: "Телеметрия для muOS",
         linkText: "muos-observer для muOS",
-        releaseBadge: "v1.2.0",
+        releaseBadge: RELEASE.tag,
         licenseBadge: "MIT / GPL-3.0",
         resBadge: "5 разрешений"
       },
@@ -656,20 +753,20 @@
       hero: {
         kicker: "muOS 2606.0 Andromeda+, 5 родных разрешений",
         headline: "Темы NeoRetro Dark и\u00a0Light для muOS Andromeda.",
-        subhead: "Две самостоятельные темы .muxthm для muOS (MustardOS) 2606.0 Andromeda+ с\u00a0отдельной версткой под все 5 разрешений от 640×480 до 1280×720 (Anbernic RG40XX, RG35XX, RG34XX, RG CubeXX, TrimUI Brick и\u00a0Smart Pro). Сами темы открывают Explore классическим списком и\u00a0дают непрозрачные оверлеи поверх Pickles и\u00a0RetroArch, а\u00a0дополнительный пакет Companion без SSH включает карусель Explore и\u00a0синхронизацию тем RetroArch по желанию (Ozone, XMB, RGUI).",
-        facts: ["6 акцентов + RGB стиков", "Фон меню MPEG-4, 10 кадров/с", "RetroArch Ozone/XMB/RGUI"],
-        ctaPrimary: "Скачать v1.2.0",
-        ctaSecondary: "Видео",
+        subhead: "Темная и\u00a0светлая темы для всех 5 размеров экрана muOS Andromeda: 82 карточки консолей, 1\u00a0094 свои иконки меню и\u00a0непрозрачные оверлеи поверх игр. Темы работают сами по себе, а\u00a0пакет Companion без SSH добавляет карусель Explore, рамки для обложек и\u00a0оформление RetroArch.",
+        facts: ["82 карточки консолей", "1\u00a0094 иконки меню", "6 акцентов + RGB стиков"],
+        ctaPrimary: "Скачать " + RELEASE.tag,
+        ctaSecondary: "Смотреть видео",
         ctaRepo: "Открыть на GitHub",
         buildLabel: "Собрать все 5 разрешений из исходников и\u00a0проверить локально",
         copyButton: "Копировать",
         copiedButton: "Скопировано",
-        buildNote: "Команда собирает dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm и\u00a0dist/NeoRetro-Companion.muxzip и\u00a0проверяет архивы с\u00a0--strict-rgb."
+        buildNote: "Команда собирает dist/NeoRetro-Dark.muxthm, dist/NeoRetro-Light.muxthm и\u00a0dist/NeoRetro-Companion.muxzip и\u00a0прогоняет проверку архивов и\u00a0RGB."
       },
       demo: {
         eyebrow: "Интерактивное демо",
-        title: "Попробуйте NeoRetro прямо в\u00a0браузере",
-        subhead: "Внутри 8 экранов консоли: карусель систем, 6 акцентов с\u00a0RGB-подсветкой стиков, 21-секундная заставка, компактная шкала громкости и\u00a0непрозрачные оверлеи 0..9 поверх игры.",
+        title: "Попробуйте меню NeoRetro прямо в\u00a0браузере",
+        subhead: "Внутри 8 экранов консоли: списки и\u00a0карусель, 6 акцентов с\u00a0RGB-подсветкой стиков, 21-секундная заставка, компактная шкала громкости и\u00a0непрозрачные оверлеи 0..9. Это превью меню и\u00a0оверлеев без запуска самих игр.",
         screenLabel: "Экран",
         accentLabel: "Акцент и\u00a0RGB стиков",
         views: {
@@ -679,9 +776,9 @@
         fullscreenEnter: "На весь экран",
         fullscreenExit: "Выйти",
         screens: {
+          list: "Список",
           carousel: "Карусель",
           main: "Меню",
-          list: "Список",
           collection: "Коллекции",
           pickles: "Pickles",
           wizard: "Настройка",
@@ -698,72 +795,36 @@
           bright: "Яркость",
           battery: "Батарея"
         },
-        hudStepFmt: "шаг {step}/9 • alpha=255",
-        hint: "◀/▶ на крестовине листает консоли • A (или карточка в\u00a0центре) открывает игры • X открывает список • B / Backspace возвращает в\u00a0меню • F разворачивает на весь экран.",
+        hudStepFmt: "шаг {step}/9 • непрозрачный",
+        hint: "▲/▼ листает системы с\u00a0характеристиками • A открывает игры • X переводит в\u00a0карусель • B / Backspace возвращает в\u00a0главное меню • F на весь экран. Превью меню и\u00a0HUD без запуска игр.",
         hints: {
-          carousel: "◀/▶ на крестовине листает консоли • A (или карточка в\u00a0центре) открывает игры • X открывает список • B / Backspace возвращает в\u00a0меню • F разворачивает на весь экран.",
-          carouselGames: "Полная карусель игр: ◀/▶ листает обложки • A запускает игру с\u00a0HUD • X переводит в\u00a0список • B / Backspace возвращает к\u00a0системам • F на весь экран.",
-          main: "Живой фон muxlaunch.mp4: крестовина двигает фокус по 8 плиткам • A открывает раздел • Config меняет акцент • Vol−/Vol+ вызывает шкалу • F на весь экран.",
-          list: "▲/▼ листает системы с\u00a0характеристиками • A открывает игры • X переводит в\u00a0карусель • B / Backspace возвращает в\u00a0главное меню • F на весь экран.",
-          listGames: "▲/▼ выбирает игру • ◀/▶ переключает систему • A запускает игру с\u00a0HUD • Y добавляет в\u00a0«Избранное» • X меняет эмулятор или карусель • B / Backspace назад.",
+          list: "▲/▼ листает системы с\u00a0характеристиками • A открывает игры • X переводит в\u00a0карусель • B / Backspace возвращает в\u00a0главное меню • F на весь экран. Превью меню и\u00a0HUD без запуска игр.",
+          listGames: "▲/▼ выбирает игру • ◀/▶ переключает систему • A открывает превью HUD • Y добавляет в\u00a0«Избранное» • X меняет Pickles и\u00a0RetroArch • B / Backspace назад.",
+          carousel: "◀/▶ на крестовине листает консоли • A (или карточка в\u00a0центре) открывает игры • X открывает список • B / Backspace возвращает в\u00a0меню • F на весь экран.",
+          carouselGames: "Полная карусель игр • ◀/▶ листает обложки • A открывает превью HUD • X переводит в\u00a0список • B / Backspace возвращает к\u00a0системам • F на весь экран.",
+          main: "Живой фон главного меню • крестовина двигает фокус по 8 плиткам • A открывает раздел • Config меняет акцент • Vol−/Vol+ вызывает шкалу • F на весь экран.",
           collection: "▲/▼ листает коллекции • A открывает игры • X (или ◀/▶) меняет сетку коллажа (2×2 / 2 плитки / 1 плитка) • Y добавляет или удаляет подборку • B / Backspace назад.",
-          pickles: "▲/▼ листает меню паузы Pickles • A применяет (Resume возвращает в\u00a0игру, Content Switch открывает Explore) • B / Backspace или M закрывает паузу.",
-          wizard: "Мастер настройки Companion: ▲/▼ выбирает пункт • A включает Lite / Full / Custom или модуль • ◀/▶ переключает [ON]/[OFF] в\u00a0Custom • B / Backspace назад.",
-          hud: "Непрозрачные оверлеи 0..9 поверх игры: Vol−/Vol+ или ▲/▼ меняет уровень • ◀/▶ или X переключает громкость, яркость и\u00a0батарею • M или A открывает Pickles • B / Backspace выход.",
+          pickles: "▲/▼ листает меню паузы Pickles • A применяет (Resume возвращает к\u00a0HUD, Content Switch открывает Explore) • B / Backspace или M закрывает паузу.",
+          wizard: "Мастер настройки Companion • ▲/▼ выбирает пункт • A включает Art Only / Full / Custom или модуль • ◀/▶ переключает [ON]/[OFF] в\u00a0Custom • B / Backspace назад.",
+          hud: "Непрозрачные оверлеи 0..9 поверх игры • Vol−/Vol+ или ▲/▼ меняет уровень • ◀/▶ или X переключает громкость, яркость и\u00a0батарею • M или A открывает Pickles • B / Backspace назад.",
           screensaver: "Идет 21-секундная заставка NeoRetro. Нажмите любую кнопку консоли или кликните по экрану, чтобы выйти (Esc закрывает фулскрин)."
         }
       },
       exploreModes: {
-        eyebrow: "Новое в\u00a0v1.1.0",
-        title: "Три режима Explore: меняйте вид прямо на консоли",
-        subhead: "Самостоятельные темы .muxthm открывают Content Explorer классическим двухколоночным списком (muxplore.ini). С\u00a0пакетом Companion задача NeoRetro - Explore View Mode переключает гибридный режим и\u00a0горизонтальную карусель на 3 карточки (NAVIGATION_TYPE = 0). Если вы уже пользуетесь Hybrid или Full Carousel из v1.2.0, обновите обе темы и\u00a0Companion, затем снова запустите Explore View Mode.",
+        eyebrow: "Режимы Explore",
+        title: "Три режима списка игр прямо на консоли",
+        subhead: "Самостоятельные темы .muxthm сразу открывают Content Explorer классическим списком. С\u00a0дополнительным пакетом Companion задача Explore View Mode переключает список, гибрид и\u00a0полную карусель.",
         tabs: [
-          { audience: "Универсальный", label: "Гибрид" },
-          { audience: "Упор на обложки", label: "Полная карусель" },
-          { audience: "Без Companion", label: "Классический список" }
+          { id: "list", audience: "Без Companion", label: "Классический список" },
+          { id: "hybrid", audience: "Нужен Companion", label: "Гибрид" },
+          { id: "carousel", audience: "Нужен Companion", label: "Полная карусель" }
         ],
         panels: {
-          hybrid: {
-            audience: "Универсальный",
-            tag: "gridmodecontent=1 + .nogrid",
-            title: "Карусель консолей + быстрый список игр",
-            summary: "Листайте консоли по горизонтали на витрине из 3 карточек с\u00a0годом выхода, а\u00a0кнопкой A открывайте двухколоночный список игр. Внутри папок вид переключают служебные файлы .nogrid.",
-            bullets: [
-              "Для каждой системы создается пара картинок: компактная боковая <name>.png и\u00a0центральная <name>_focused.png с\u00a0разрядностью и\u00a0годом выпуска.",
-              "Переключает scheme/muxplore.ini на раскладку карусели с\u00a0NAVIGATION_TYPE = 0 и\u00a0ставит светлый фон или приглушенное темное свечение.",
-              "NeoRetro трогает только свои файлы .nogrid и\u00a0не меняет папки, которые вы настроили вручную."
-            ],
-            shotsDark: [
-              { src: "assets/screens/dark_carousel.webp", cap: "1. Корень: карусель консолей" },
-              { src: "assets/screens/dark_hybrid.webp", cap: "2. Внутри системы: быстрый список" }
-            ],
-            shotsLight: [
-              { src: "assets/screens/light_carousel.webp", cap: "1. Корень: карусель консолей" },
-              { src: "assets/screens/light_list.webp", cap: "2. Внутри системы: быстрый список" }
-            ]
-          },
-          carousel: {
-            audience: "Упор на обложки",
-            tag: "gridmodecontent=1 (все папки)",
-            title: "Горизонтальная карусель для консолей и\u00a0игр",
-            summary: "Листайте в\u00a0одной карусели и\u00a0консоли, и\u00a0игры. Центральная карточка сохраняет родные пропорции коробок NES, DOS, GBA и\u00a0PlayStation.",
-            bullets: [
-              "Скрипт аккуратно обрезает готовые карточки NeoRetro или берет обычные обложки из Scrappy, Artie и\u00a0Boxart Buddy.",
-              "Боковые карточки приглушены, чтобы центральная игра сразу выделялась.",
-              "Когда вы меняете темную и\u00a0светлую тему, каталоги grid_dark и\u00a0grid_light переключаются сами."
-            ],
-            shotsDark: [
-              { src: "assets/screens/dark_games_carousel.webp", cap: "Полная карусель: игры (Dark)" }
-            ],
-            shotsLight: [
-              { src: "assets/screens/light_games_carousel.webp", cap: "Полная карусель: игры (Light)" }
-            ]
-          },
           list: {
             audience: "Без Companion",
-            tag: "gridmodecontent=0",
+            tag: "Только тема",
             title: "Двухколоночный список и\u00a0рамка под обложки",
-            summary: "Режим по умолчанию для самостоятельных архивов .muxthm (scheme/muxplore.ini), работает без Companion. Обычные обложки из скраперов ровно вписываются в\u00a0рамку в\u00a0правой части экрана.",
+            summary: "Режим по умолчанию для самостоятельных архивов .muxthm, работает без Companion. Обычные обложки из скраперов ровно вписываются в\u00a0рамку в\u00a0правой части экрана.",
             bullets: [
               "Большие библиотеки ROM прокручиваются мгновенно: на экране помещается от 8 до 11 строк.",
               "Подходят и\u00a0обычные обложки из Scrappy, Artie, Boxart Buddy и\u00a0Skraper, и\u00a0оформленные карточки NeoRetro.",
@@ -775,26 +836,70 @@
             shotsLight: [
               { src: "assets/screens/light_list.webp", cap: "Классический список (Light)" }
             ]
+          },
+          hybrid: {
+            audience: "Нужен Companion",
+            tag: "Карусель систем + список игр",
+            title: "Карусель консолей и\u00a0быстрый список игр внутри",
+            summary: "Листайте консоли по горизонтали на витрине из 3 карточек с\u00a0годом выхода, а\u00a0кнопкой A открывайте быстрый двухколоночный список игр внутри каждой системы.",
+            bullets: [
+              "Готовит компактные боковые карточки и\u00a0центральную рамку с\u00a0годом выпуска для всех 82 официальных систем muOS.",
+              "Автоматически подбирает светлый бумажный фон или мягкое темное свечение под текущую тему.",
+              "Трогает только служебные метки NeoRetro и\u00a0не сбивает папки, которые вы настроили вручную."
+            ],
+            shotsDark: [
+              { src: "assets/screens/dark_carousel.webp", cap: "1. Корень: карусель консолей" },
+              { src: "assets/screens/dark_hybrid.webp", cap: "2. Внутри системы: быстрый список" }
+            ],
+            shotsLight: [
+              { src: "assets/screens/light_carousel.webp", cap: "1. Корень: карусель консолей" },
+              { src: "assets/screens/light_list.webp", cap: "2. Внутри системы: быстрый список" }
+            ]
+          },
+          carousel: {
+            audience: "Нужен Companion",
+            tag: "Карусель везде",
+            title: "Горизонтальная карусель для консолей и\u00a0игр",
+            summary: "Листайте в\u00a0одной карусели и\u00a0консоли, и\u00a0игры. Центральная карточка сохраняет родные пропорции коробок NES, DOS, GBA и\u00a0PlayStation.",
+            bullets: [
+              "Скрипт аккуратно обрезает готовые карточки NeoRetro или берет обычные обложки из Scrappy, Artie и\u00a0Boxart Buddy.",
+              "Боковые карточки приглушены, чтобы центральная игра сразу выделялась.",
+              "При переключении темной и\u00a0светлой тем графика карусели меняется сама."
+            ],
+            shotsDark: [
+              { src: "assets/screens/dark_games_carousel.webp", cap: "Полная карусель игр (Dark)" }
+            ],
+            shotsLight: [
+              { src: "assets/screens/light_games_carousel.webp", cap: "Полная карусель игр (Light)" }
+            ]
           }
         }
       },
       efficiency: {
         eyebrow: "На Anbernic RG 40XX H",
         title: "Анимация настроена под программный декодер H700",
-        subhead: "Я перевел фон главного меню с H.264 High при 24 кадрах/с на MPEG-4 в родном разрешении при 10 кадрах/с.",
+        subhead: "Оба ролика собраны в\u00a0MPEG-4 под родное разрешение экрана, чтобы консоль проигрывала их плавно, без растягивания и\u00a0лишней нагрузки на батарею.",
         widgetEyebrow: "Видеоролики",
+        bench: {
+          launchLabel: "Фон меню (6с)",
+          launchVal: "10 fps",
+          launchDelta: "~49 КБ MPEG-4",
+          saverLabel: "Заставка (21с)",
+          saverVal: "12 fps",
+          saverDelta: "7 консолей"
+        },
         points: [
           {
-            title: "Ролики в родном разрешении экрана",
-            body: "В архиве есть ролик под каждое разрешение, поэтому LVGL может вывести его без масштабирования."
+            title: "Ролики в\u00a0родном разрешении экрана",
+            body: "В\u00a0архиве лежит отдельный ролик под каждый экран, поэтому LVGL выводит кадры 1-в-1 без масштабирования."
           },
           {
-            title: "Заставка 21 сек: переходы out-in и\u00a0дизеринг Bayer",
+            title: "Заставка 21 сек с\u00a0плавным затуханием и\u00a0дизерингом",
             body: "Каждая из 7 консолей появляется, задерживается и\u00a0исчезает до старта следующей, поэтому силуэты не накладываются друг на друга. Стационарный дизеринг 4×4 Bayer убирает полосы на темном фоне."
           },
           {
-            title: "ANIMATED_BACKGROUND = 0 на всех остальных экранах",
-            body: "Анимация крутится только на главном экране: ролик muxlaunch.mp4 (~49 КБ для 640×480) с\u00a0запасной картинкой muxlaunch.png. В\u00a0Explore, коллекциях, настройках и\u00a0Pickles видеодекодер не запускается."
+            title: "Статичный фон везде, кроме главного меню",
+            body: "Анимация работает только на главном экране (6-секундный цикл с\u00a0запасным статичным кадром). В\u00a0Explore, коллекциях, настройках и\u00a0Pickles видеодекодер не запускается."
           }
         ],
         clips: {
@@ -803,8 +908,8 @@
           walkthrough: "60с с\u00a0RG 40XX H"
         },
         clipCaptions: {
-          screensaver: "21-секундная галерея из 7 консолей с\u00a0переходами out-in и\u00a0дизерингом 4×4 Bayer. Для браузера ролик пережат в\u00a0H.264, а\u00a0в\u00a0теме лежит MPEG-4 под чип H700.",
-          ambient: "6-секундный фоновый цикл 10fps для главного меню (~49 КБ в\u00a0MPEG-4 на консоли, с\u00a0запасной картинкой muxlaunch.png).",
+          screensaver: "21-секундная галерея из 7 консолей с\u00a0плавными переходами и\u00a0дизерингом 4×4 Bayer. Для браузера ролик пережат в\u00a0H.264, а\u00a0в\u00a0теме лежит MPEG-4 под чип H700.",
+          ambient: "6-секундный фоновый цикл 10 fps для главного меню (~49 КБ в\u00a0MPEG-4 на консоли, с\u00a0запасным статичным кадром).",
           walkthrough: "Запись без склеек (60 секунд) с\u00a0реальной Anbernic RG 40XX H на muOS 2606.0 Andromeda: навигация в\u00a0обеих темах, Pickles и\u00a0оверлеи."
         }
       },
@@ -828,7 +933,7 @@
         subhead: "Переключите светлую или темную тему в\u00a0шапке сайта, чтобы увидеть снимки 640×480 с\u00a0muOS 2606.0 Andromeda.",
         items: [
           {
-            badge: "v1.1.0",
+            badge: "Карусель",
             title: "Горизонтальная карусель консолей",
             desc: "Витрина на 3 карточки с\u00a0плашкой разрядности, годом выпуска и\u00a0подписью по центру.",
             dark: "assets/screens/dark_carousel.webp",
@@ -837,54 +942,54 @@
           {
             badge: "шкала 320×40",
             title: "Компактная шкала в\u00a0меню",
-            desc: "Аккуратный виджет BAR_WIDTH по центру экрана вместо полосы на всю ширину.",
+            desc: "Аккуратный виджет громкости и\u00a0яркости по центру экрана вместо полосы на всю ширину.",
             dark: "assets/screens/dark_bar.webp",
             light: "assets/screens/light_bar.webp"
           },
           {
             badge: "Andromeda",
             title: "Меню паузы Pickles",
-            desc: "Pickles сам подхватывает панели, рамки, шрифты и\u00a0нижние подсказки темы.",
+            desc: "Pickles сам подхватывает панели, рамки, 1\u00a0094 иконки темы, шрифты и\u00a0нижние подсказки.",
             dark: "assets/screens/dark_pickles.webp",
             light: "assets/screens/light_pickles.webp"
           },
           {
-            badge: "alpha = 255",
-            title: "Непрозрачный HUD поверх игры",
-            desc: "Сплошной темный фон (Dark) и\u00a0светло-бежевый с\u00a0контуром 1px (Light) полностью перекрывают игру сзади.",
+            badge: "Непрозрачный HUD",
+            title: "Сплошной HUD поверх игры",
+            desc: "Темная слива в\u00a0Dark и\u00a0теплый беж с\u00a0тонкой рамкой в\u00a0Light полностью перекрывают яркую игру сзади.",
             dark: "assets/screens/dark_hud_gameplay.webp",
             light: "assets/screens/light_hud_gameplay.webp"
           },
           {
             badge: "0% CPU в\u00a0простое",
             title: "Живые коллажи коллекций",
-            desc: "Служба на inotify за ~1–1.5 сек пересобирает коллаж из 1–4 обложек, как только меняется коллекция.",
+            desc: "Фоновая служба примерно за секунду пересобирает коллаж из 1–4 обложек, как только меняется коллекция.",
             dark: "assets/screens/dark_collection.webp",
             light: "assets/screens/light_collection.webp"
           },
           {
             badge: "Task Toolkit",
-            title: "Мастер Lite / Full / Custom",
-            desc: "Прямо на консоли выберите профиль Lite без фоновых служб, полный Full или отметьте модули по одному.",
+            title: "Мастер настройки Companion",
+            desc: "Прямо на консоли выберите только графику без фоновых задач, полную установку или отдельные модули.",
             dark: "assets/screens/dark_wizard.webp",
             light: "assets/screens/wizard.webp"
           },
           {
-            badge: "v1.2.0",
+            badge: "RetroArch",
             title: "RetroArch Ozone",
-            desc: "Шрифт IBM Plex Sans, масштаб футера 1.12x на компактных экранах, Dracula в\u00a0Dark и\u00a0теплый Solarized Light (или точный ozone_omarchy.cfg на свежих сборках).",
+            desc: "Шрифт IBM Plex Sans, читаемый футер на компактных экранах, Dracula в\u00a0Dark и\u00a0теплый Solarized Light.",
             dark: "assets/screens/dark_ra_ozone.webp",
             light: "assets/screens/light_ra_ozone.webp"
           },
           {
-            badge: "v1.2.0",
+            badge: "RetroArch",
             title: "RetroArch XMB",
-            desc: "Портативный масштаб PSP 1.5x, контурные иконки automatic и\u00a0шелковые обои XMB с\u00a0дизерингом Bayer под 5 разрешений.",
+            desc: "Портативный масштаб PSP 1.5x, четкие контурные иконки и\u00a0шелковые обои под все 5 разрешений.",
             dark: "assets/screens/dark_ra_xmb.webp",
             light: "assets/screens/light_ra_xmb.webp"
           },
           {
-            badge: "v1.2.0",
+            badge: "RetroArch",
             title: "RetroArch RGUI",
             desc: "Раздельные акценты заголовка и\u00a0курсора, рамка в\u00a01 тайл, расширенный ASCII и\u00a0мягкая печатная тень в\u00a0Light.",
             dark: "assets/screens/dark_ra_rgui.webp",
@@ -894,57 +999,57 @@
       },
       companion: {
         eyebrow: "Дополнительный пакет NeoRetro-Companion.muxzip",
-        title: "Настройка на консоли, темы RetroArch и\u00a0безопасный откат без SSH",
-        subhead: "Работает на POSIX sh, встроенном Python 3.11 (только стандартная библиотека) и\u00a0ImageMagick. Выбирайте профиль Lite (только графика), Full или Custom.",
+        title: "Настройка на консоли, 82 карточки систем и\u00a0откат без SSH",
+        subhead: "Внутри 8 понятных задач для Task Toolkit на встроенном Python и\u00a0ImageMagick. Выбирайте только графику без фоновых служб, полную настройку или выборочные модули.",
         cards: [
-          { tag: "Lite / Full / Custom", title: "Интерактивный мастер настройки", body: "Запускается прямо в\u00a0muOS Task Toolkit. Профиль Lite ставит только графику без фоновых служб, Full включает все модули, а\u00a0в\u00a0Custom вы отмечаете нужное вручную." },
-          { tag: "v1.2.0 · 3 движка", title: "Синхронизация тем RetroArch", body: "Темы Dark и\u00a0Light для Ozone, XMB и\u00a0RGUI во всех 3 парах акцентов. Синхронизация включается по желанию, по умолчанию сохраняет menu_driver и\u00a0не трогает переопределения ядер и\u00a0ремапы." },
-          { tag: "12 консолей · 33 системы", title: "Графика консоли, карточки и\u00a0box art", body: "Подбирает bootlogo и\u00a0заставки по /opt/muos/device/config/ и\u00a0привязывает 33 карточки систем через core.cfg. Setup и\u00a0Frame System Boxart выравнивают настройки box art (Fullscreen + Behind, Middle Right, без отступов), не включая отключенные обложки." },
-          { tag: "0% CPU в\u00a0простое", title: "Служба коллажей (inotify)", body: "Спит без нагрузки на процессор (inotify + select()), замирает на время игры в\u00a0Pickles и\u00a0RetroArch и\u00a0собирает коллаж из 1–4 обложек за ~1–1.5 сек." },
-          { tag: "Совместим с\u00a0RGB Suite", title: "Смена День/Ночь и\u00a0ночной RGB", body: "Переключает темную и\u00a0светлую темы вместе с\u00a0каталогами обложек, обоями и\u00a0схемой muxplore, акцентами и\u00a0RetroArch (если включен) по расписанию или вручную. В\u00a0режиме External не трогает RGB Suite." },
-          { tag: "Откат в\u00a01 запуск", title: "Удаление с\u00a0возвратом копий", body: "Companion перед любой правкой сохраняет резервную копию. Uninstall & Restore останавливает службы, удаляет созданные NeoRetro метки .nogrid и\u00a0возвращает исходные настройки box art, копии файлов и\u00a0все 33 управляемых ключа RetroArch." }
+          { tag: "8 задач Task Toolkit", title: "Понятная настройка на консоли", body: "Прямо в\u00a0Task Toolkit доступны Setup & Personalize, Explore View Mode, Toggle Dark & Light с\u00a0пошаговым прогрессом, Customize Collection, Frame System Boxart, Status & Repair, RetroArch Theme и\u00a0Uninstall & Restore." },
+          { tag: "82 системы · 12 консолей", title: "100% официальных систем и\u00a0арта", body: "Подбирает экран загрузки под вашу модель консоли и\u00a0закрывает все 82 официальные платформы muOS (от Famicom и\u00a0Neo Geo CD до Wii и\u00a0PICO-8) с\u00a0ровными рамками под обложки." },
+          { tag: "1\u00a0094 свои иконки", title: "Единые монохромные иконки меню", body: "Все пункты Settings, Task Toolkit, Archive Manager и\u00a0Apps получили отрисованные векторные иконки в\u00a0стиле NeoRetro вместо пустых мест и\u00a0разрозненной графики." },
+          { tag: "3 стиля RetroArch", title: "Темы RetroArch по желанию", body: "Красит Ozone, XMB или RGUI в\u00a0текущую палитру Dark или Light и\u00a0акцент. По умолчанию сохраняет ваш движок меню и\u00a0не трогает переопределения ядер и\u00a0ремапы." },
+          { tag: "0% CPU · RGB Suite safe", title: "Коллажи и\u00a0смена День/Ночь", body: "Пересобирает коллажи коллекций из 1–4 обложек только при изменениях и\u00a0замирает во\u00a0время игры. Смена День/Ночь переключает тему, обложки и\u00a0RetroArch, уступая RGB Suite в\u00a0режиме External." },
+          { tag: "Сначала бэкап", title: "Чистый откат в\u00a0один запуск", body: "Перед любой правкой создается резервная копия. Uninstall & Restore останавливает фоновые задачи, убирает метки карусели и\u00a0возвращает исходные настройки обложек и\u00a0все 33 ключа RetroArch." }
         ]
       },
       install: {
         title: "Установка на muOS Andromeda за 3 шага",
-        subhead: "Обе темы .muxthm работают сами по себе и\u00a0открывают Explore списком. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, карусель Explore, выравнивание box art, темы RetroArch или смена День/Ночь.",
+        subhead: "Обе темы .muxthm работают сами по себе и\u00a0открывают Explore списком. Пакет NeoRetro-Companion.muxzip ставьте по желанию, если нужна графика под вашу модель, все 82 карточки систем, карусель Explore, рамки для обложек, темы RetroArch или смена День/Ночь.",
         steps: [
           { num: "01", title: "Скопируйте архивы в\u00a0ARCHIVE/", body: "Скачайте NeoRetro-Dark.muxthm и/или NeoRetro-Light.muxthm (а\u00a0при желании и\u00a0NeoRetro-Companion.muxzip) в\u00a0папку SD1/ARCHIVE/ или SD2/ARCHIVE/." },
           { num: "02", title: "Установите через Archive Manager", body: "Откройте Applications -> Archive Manager на консоли, установите архивы и\u00a0выберите тему в\u00a0Configuration -> Customisation -> Theme Picker." },
-          { num: "03", title: "По желанию: мастер, Explore и\u00a0RetroArch", body: "Если ставили Companion, откройте Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Позже вид можно менять через Explore View Mode и\u00a0RetroArch Theme." }
+          { num: "03", title: "Запустите мастер Companion (по желанию)", body: "Если ставили Companion, откройте Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Позже вид Explore и\u00a0тему RetroArch можно менять в\u00a0любой момент." }
         ],
         dlTitle: "Файлы релиза",
         dlDarkNote: "(5 разрешений, Dark + Cyan + Amber)",
         dlLightNote: "(5 разрешений, Light + Jade + Cobalt)",
-        dlCompNote: "(дополнительный пакет для Task Toolkit)",
-        dlCta: "Открыть релиз v1.2.0 на GitHub",
-        safetyNote: "Основные темы .muxthm вообще не трогают RetroArch, настройки box art и\u00a0Pickles. Синхронизация RetroArch в\u00a0Companion включается по желанию и\u00a0не меняет menu_driver и\u00a0ядра, выравнивание box art не включает выключенные обложки, а\u00a0Uninstall & Restore возвращает исходные значения box art, все 33 ключа RetroArch и\u00a0резервные копии."
+        dlCompNote: "(дополнительный пакет из 8 задач)",
+        dlCta: "Открыть релиз " + RELEASE.tag + " на GitHub",
+        safetyNote: "Основные темы .muxthm вообще не трогают RetroArch, настройки обложек и\u00a0Pickles. Синхронизация RetroArch в\u00a0Companion включается по желанию и\u00a0сохраняет ваш движок и\u00a0настройки ядер, выравнивание обложек не включает выключенные обложки, а\u00a0Uninstall & Restore возвращает исходные файлы и\u00a0все 33 ключа RetroArch."
       },
       faq: {
         title: "Частые вопросы",
         items: [
-          { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: они открывают Content Explorer классическим списком во\u00a0всех 5 разрешениях, включают 6 акцентов, компактную шкалу громкости, непрозрачные HUD-оверлеи, рамку под обложки и\u00a0штатные скрипты rgbconf.sh." },
-          { q: "Поддерживает ли NeoRetro оформление самого RetroArch (Ozone, XMB и\u00a0RGUI)?", a: "Да, через отдельный модуль в\u00a0NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme или шаг 7/7 в\u00a0режиме Custom). Каждый движок сохраняет свою родную компоновку, текущий menu_driver по умолчанию сохраняется, переопределения ядер не трогаются, темы переключаются вместе с\u00a0Днем/Ночью, а\u00a0Disable & Restore Original RetroArch или Uninstall & Restore возвращают исходные значения всех 33 ключей." },
+          { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: внутри стандартные файлы тем, 1\u00a0094 иконки меню и\u00a0конфиги подсветки стиков. Они открывают Content Explorer классическим списком во\u00a0всех 5 разрешениях, с\u00a06 акцентами, компактной шкалой, непрозрачными оверлеями и\u00a0встроенной рамкой под обложки." },
+          { q: "Есть ли карточки для всех систем muOS, включая Neo Geo CD и\u00a0редкие консоли?", a: "Да. Начиная с\u00a0v1.2.1 в\u00a0NeoRetro Companion включены иллюстрации и\u00a0карточки характеристик для всех 82 официальных платформ muOS (100% каталога folder.json), включая Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8 и\u00a0ScummVM." },
+          { q: "Поддерживает ли NeoRetro оформление самого RetroArch (Ozone, XMB и\u00a0RGUI)?", a: "Да, через отдельный пункт в\u00a0NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme или Custom setup). По умолчанию сохраняется ваш текущий menu_driver, переопределения ядер и\u00a0ремапы не трогаются, темы переключаются вместе с\u00a0Днем/Ночью, а\u00a0Disable & Restore Original RetroArch или Uninstall & Restore возвращают исходные значения всех 33 ключей." },
           { q: "Подходит ли NeoRetro для TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480) и\u00a0TrimUI Smart Pro (1280×720)?", a: "Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и\u00a0оверлеи 0..9 без растягивания макета 4:3. На живом железе тема проверена на Anbernic RG 40XX H (640×480), а\u00a0все 5 разрешений проверены переключением экрана по инструкции muOS FAQ #48." },
-          { q: "Работает ли тема с\u00a0Pickles в\u00a0muOS 2606.0 Andromeda?", a: "Да. Pickles автоматически подхватывает цвета, шрифты и\u00a0списки активной темы, а\u00a010-шаговые непрозрачные оверлеи NeoRetro рисуются поверх игр и\u00a0в\u00a0Pickles, и\u00a0в\u00a0RetroArch." },
-          { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. Самостоятельные темы по умолчанию открывают список (muxplore.ini). При установке пакета NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает список, гибридный режим (карусель консолей с\u00a0NAVIGATION_TYPE = 0 в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. При обновлении с\u00a0v1.2.0 Hybrid или Full Carousel обновите темы вместе с\u00a0Companion и\u00a0запустите Explore View Mode заново." },
-          { q: "Поддерживает ли тема русский и\u00a0другие языки интерфейса muOS?", a: "Да. Начиная с\u00a0v1.1.1, верхний баннер главного меню оставляет место под штатный перевод CURRENT_ITEM_LABEL из Weblate, не запекая английские заголовки в\u00a0фоновую картинку." },
-          { q: "Не конфликтует ли Companion с\u00a0RGB Suite, Scrappy, Artie и\u00a0Boxart Buddy?", a: "Нет. Ночное затемнение подсветки проверяет параметр RGB_EXTERNAL и\u00a0в\u00a0режиме External оставляет стики за RGB Suite. Setup и\u00a0Frame System Boxart выравнивают настройки box art под Fullscreen + Behind и\u00a0Middle Right без отступов (не трогая отключенный box art), поэтому полноэкранные карточки точно попадают в\u00a0рамку, обычные обложки остаются справа, а\u00a0Uninstall & Restore возвращает прежние значения." },
-          { q: "В каком формате анимация главного меню?", a: "Ролик muxlaunch.mp4 длится 6 секунд (MPEG-4 в родном разрешении, 10 кадров/с, около 49 КБ при 640×480). В комплекте есть статичный кадр muxlaunch.png. На остальных экранах фон статичный." }
+          { q: "Работает ли тема с\u00a0Pickles в\u00a0muOS 2606.0 Andromeda?", a: "Да. Pickles автоматически подхватывает цвета, шрифты, иконки и\u00a0списки активной темы, а\u00a010-шаговые непрозрачные оверлеи NeoRetro рисуются поверх игр и\u00a0в\u00a0Pickles, и\u00a0в\u00a0RetroArch." },
+          { q: "Можно ли переключаться между горизонтальной каруселью Explore и\u00a0обычными списками игр?", a: "Да. Самостоятельные темы по умолчанию открывают список. С\u00a0установленным NeoRetro Companion задача NeoRetro - Explore View Mode в\u00a0Task Toolkit переключает список, гибридный режим (карусель консолей в\u00a0корне и\u00a0быстрые списки игр внутри папок) и\u00a0полную карусель. При обновлении с\u00a0v1.2.0 Hybrid или Full Carousel обновите темы вместе с\u00a0Companion и\u00a0запустите Explore View Mode заново." },
+          { q: "Поддерживает ли тема русский и\u00a0другие языки интерфейса muOS?", a: "Да. Верхний баннер главного меню оставляет место под штатные переводы интерфейса muOS из Weblate и\u00a0не запекает английские заголовки в\u00a0фоновую картинку." },
+          { q: "Не конфликтует ли Companion с\u00a0RGB Suite, Scrappy, Artie и\u00a0Boxart Buddy?", a: "Нет. Ночное затемнение подсветки уступает RGB Suite в\u00a0режиме External. Setup и\u00a0Frame System Boxart выравнивают обложки под Fullscreen + Behind и\u00a0Middle Right без отступов (не включая выключенный box art), поэтому полноэкранные карточки точно попадают в\u00a0рамку, обычные обложки остаются справа, а\u00a0Uninstall & Restore возвращает прежние значения." }
         ]
       },
       footer: {
         ecosystemCard: {
           kicker: "Соседний проект",
           title: "muos-observer для muOS",
-          body: "Считает часы в\u00a0играх, собирает карточки Gaming Wrapped и\u00a0записывает разряд батареи во\u00a0сне. Хранит данные в\u00a0SQLite и\u00a0экспортирует метрики для Prometheus, Grafana и\u00a0Zabbix в\u00a0том же стиле, что и\u00a0NeoRetro. В интерфейсе и на карточках используются палитры NeoRetro.",
+          body: "Считает время в\u00a0играх, разряд батареи во\u00a0сне (Battery Lab) и\u00a0собирает карточки Gaming Wrapped в\u00a0SQLite. Отдает данные в\u00a0Home Assistant по MQTT, Prometheus, Grafana и\u00a0Zabbix в\u00a0тех же палитрах NeoRetro.",
           cta: "Открыть muos-observer"
         },
-        repoTitle: "NeoRetro v1.2.0",
+        repoTitle: "NeoRetro " + RELEASE.tag,
         repoBody: "Открытый код под лицензией MIT / GPL-3.0. Сделано для muOS 2606.0 Andromeda+ со шрифтами IBM Plex Sans и\u00a0JetBrains Mono (SIL OFL 1.1).",
         links: {
           github: "Репозиторий на GitHub",
-          release: "Релиз v1.2.0",
+          release: "Релиз " + RELEASE.tag,
           readme: "Документация (RU)",
           changelog: "История изменений",
           contributing: "Разработчикам",
@@ -970,13 +1075,13 @@
   let currentLang = document.documentElement.lang === "ru" ? "ru" : "en";
   let showcaseVideoObserver = null;
   let currentThemePref = document.documentElement.getAttribute("data-theme-pref") || "system";
-  let currentScreen = "carousel";
-  let lastNonSaverScreen = "carousel";
+  let currentScreen = "list";
+  let lastNonSaverScreen = "list";
   let currentAccent = "primary";
-  let currentExploreTab = "hybrid";
+  let currentExploreTab = "list";
   let currentHudKind = "volume";
   let currentVideoClip = "screensaver";
-  let demoView = "chassis"; // "chassis" | "screen"
+  let demoView = "auto"; // "auto" | "chassis" | "screen"
   let demoViewUserChosen = false;
   let isDemoFullscreen = false;
   let carouselMode = "systems"; // "systems" | "games"
@@ -993,6 +1098,7 @@
   let mainIdx = 0; // Start on Content
   let listView = "systems"; // "systems" | "games" | "history"
   let gameIdx = 0;
+  let returnContext = { screen: "list", listView: "games", carouselMode: "systems", collView: "root" };
   let activeGame = { sysId: "gba", id: "gba-apo", title: "Apotris v4.0", core: "mGBA", ext: "GBA", year: "2024", genre: "Block Puzzle" };
   let historyIds = ["gba-apo", "doom-p1", "fc-mm", "sfc-sbg", "md-tw", "dos-ot"];
   let collections = [
@@ -1012,14 +1118,14 @@
   let picklesScale = "Integer";
   let activeRunner = "Pickles";
   let wizardStep = "profile"; // "profile" | "exploreMode" | "custom"
-  let wizardIdx = 1; // Default highlight: Full (All Modules)
+  let wizardIdx = 1; // Default highlight: Full Setup (Recommended)
   let wizardProfile = "Full";
-  let wizardExplorePref = "hybrid";
+  let wizardExplorePref = "list";
   let wizardModules = [
     { id: "dev", name: "Device & Folder Art", on: true },
     { id: "car", name: "Explore Carousel", on: true },
-    { id: "ra", name: "RetroArch Theme Sync", on: true },
-    { id: "col", name: "Live Collection Daemon", on: false },
+    { id: "ra", name: "RetroArch Theme Sync", on: false },
+    { id: "col", name: "Auto Collection Collages", on: false },
     { id: "dn", name: "Day/Night Switcher", on: false }
   ];
   let volStep = 6;
@@ -1065,6 +1171,12 @@
   }
 
   function launchGame(gameObj, sysObj) {
+    returnContext = {
+      screen: currentScreen === "hud" || currentScreen === "pickles" ? returnContext.screen : currentScreen,
+      listView: listView,
+      carouselMode: carouselMode,
+      collView: collView
+    };
     activeGame = {
       sysId: sysObj.id,
       id: gameObj.id,
@@ -1080,6 +1192,20 @@
     if (historyIds.length > 8) historyIds.pop();
     setScreen("hud");
     showToast(activeRunner + " • " + gameObj.title);
+  }
+
+  function returnFromGame() {
+    const ctx = returnContext || { screen: "list", listView: "games", carouselMode: "systems", collView: "root" };
+    if (ctx.screen === "carousel") {
+      carouselMode = ctx.carouselMode || "games";
+      setScreen("carousel");
+    } else if (ctx.screen === "collection") {
+      collView = ctx.collView || "items";
+      setScreen("collection");
+    } else {
+      listView = ctx.listView || "games";
+      setScreen("list");
+    }
   }
 
   function showToast(msg) {
@@ -1186,15 +1312,17 @@
   }
 
   function setDemoView(view, userInitiated) {
-    if (!hasOwn(VALID_VIEWS, view)) return;
+    if (!hasOwn(VALID_VIEWS, view) && view !== "auto") return;
     demoView = view;
     if (userInitiated) demoViewUserChosen = true;
+    const isNarrow = Boolean(window.matchMedia && window.matchMedia("(max-width: 640px)").matches);
+    const effective = view === "auto" ? (isNarrow ? "screen" : "chassis") : view;
     const wrap = document.getElementById("handheld-wrap");
     const shell = document.getElementById("handheld-shell");
     if (wrap) wrap.setAttribute("data-view", view);
     if (shell) shell.setAttribute("data-view", view);
     document.querySelectorAll("[data-demo-view]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-demo-view") === view));
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-demo-view") === effective));
     });
   }
 
@@ -1208,6 +1336,14 @@
     if (kbd) kbd.textContent = isDemoFullscreen ? "Esc" : "F";
   }
 
+  function setDemoBackgroundInert(flag) {
+    document.querySelectorAll(
+      ".skip-link, .ecosystem-strip, .site-header, .site-footer, #main-content > section:not(#top), #top > .container > :not(#live-demo)"
+    ).forEach((node) => {
+      node.inert = flag;
+    });
+  }
+
   function setDemoFullscreen(on) {
     const card = document.getElementById("live-demo");
     const shell = document.getElementById("handheld-shell");
@@ -1218,6 +1354,7 @@
     isDemoFullscreen = next;
     card.classList.toggle("is-fullscreen", isDemoFullscreen);
     document.body.classList.toggle("demo-fs-lock", isDemoFullscreen);
+    setDemoBackgroundInert(isDemoFullscreen);
     updateFullscreenChrome();
     if (isDemoFullscreen) {
       if (shell) shell.focus({ preventScroll: true });
@@ -1250,6 +1387,18 @@
     } catch (e) {}
   }
 
+  function syncLangLinks() {
+    const hash = window.location.hash || "";
+    const themeQuery = (currentThemePref === "light" || currentThemePref === "dark")
+      ? ("?theme=" + encodeURIComponent(currentThemePref))
+      : "";
+    document.querySelectorAll("nav.segmented a[hreflang]").forEach((a) => {
+      const base = a.getAttribute("data-base-href") || a.getAttribute("href");
+      if (!a.getAttribute("data-base-href")) a.setAttribute("data-base-href", base);
+      a.setAttribute("href", base + themeQuery + hash);
+    });
+  }
+
   function applyTheme(pref, persist) {
     const safePref = hasOwn(VALID_THEMES, pref) ? pref : "system";
     currentThemePref = safePref;
@@ -1269,46 +1418,11 @@
       try { localStorage.setItem("muos-neoretro-theme", safePref); } catch (e) {}
       clearUrlParam("theme");
     }
+    syncLangLinks();
     renderHandheldScreen(true);
     renderExploreTab();
     renderShowcaseVideo();
     renderCapturesGrid();
-  }
-
-  function applyLang(lang, persist) {
-    currentLang = lang === "ru" ? "ru" : "en";
-    document.documentElement.setAttribute("lang", currentLang);
-    const dict = I18N[currentLang];
-    if (dict.meta) {
-      document.title = dict.meta.title;
-      const md = document.querySelector('meta[name="description"]');
-      if (md) md.setAttribute("content", dict.meta.description);
-    }
-    document.querySelectorAll("[data-i18n]").forEach((node) => {
-      const val = getNested(dict, node.getAttribute("data-i18n"));
-      if (typeof val === "string") node.textContent = val;
-    });
-    document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang-btn") === currentLang));
-    });
-    const mergedLinks = Object.assign({}, ECOSYSTEM_LINKS, LOCALIZED_DOC_LINKS[currentLang]);
-    document.querySelectorAll("[data-eco-link]").forEach((a) => {
-      const k = a.getAttribute("data-eco-link");
-      if (k && hasOwn(mergedLinks, k)) a.setAttribute("href", mergedLinks[k]);
-    });
-    if (persist) {
-      try { localStorage.setItem("muos-neoretro-lang", currentLang); } catch (e) {}
-      clearUrlParam("lang");
-    }
-    updateFullscreenChrome();
-    renderExploreTab();
-    renderShowcaseVideo();
-    renderResTable();
-    renderCapturesGrid();
-    renderCompanionCards();
-    renderInstallSteps();
-    renderFaq();
-    renderHandheldScreen(false);
   }
 
   function hdrBluetoothSvg(color) {
@@ -1557,17 +1671,61 @@
     return svgEl("svg", { "class": "hh-vol-icon", viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" }, parts);
   }
 
+  function updateDemoReadout() {
+    const readout = document.getElementById("demo-readout");
+    if (!readout) return;
+    const screens = I18N[currentLang].demo.screens;
+    const scrName = screens[currentScreen] || currentScreen;
+    let detail = "";
+    if (currentScreen === "list") {
+      if (listView === "systems") {
+        detail = CONSOLES[consoleIdx] ? CONSOLES[consoleIdx].name : "";
+      } else if (listView === "history") {
+        const items = historyIds.map(findGameById).filter(Boolean);
+        detail = (currentLang === "ru" ? "История" : "History") + (items[gameIdx] ? " • " + items[gameIdx].title : "");
+      } else {
+        const sys = CONSOLES[consoleIdx];
+        const g = sys && sys.games[gameIdx];
+        detail = (sys ? sys.short : "") + (g ? " • " + g.title : "");
+      }
+    } else if (currentScreen === "carousel") {
+      const sys = CONSOLES[consoleIdx];
+      if (carouselMode === "games" && sys && sys.games[gameIdx]) {
+        detail = sys.short + " • " + sys.games[gameIdx].title;
+      } else if (sys) {
+        detail = sys.name;
+      }
+    } else if (currentScreen === "main") {
+      detail = mainItemTitle(MAIN_MENU_ITEMS[mainIdx]);
+    } else if (currentScreen === "collection") {
+      const c = collections[collIdx];
+      detail = c ? c.name : "";
+    } else if (currentScreen === "pickles") {
+      detail = activeGame ? activeGame.title : "";
+    } else if (currentScreen === "wizard") {
+      detail = getWizardConfig().title;
+    } else if (currentScreen === "hud") {
+      const kindLbl = I18N[currentLang].demo.hudKinds[currentHudKind] || currentHudKind;
+      detail = kindLbl + " " + volStep + "/9";
+    } else if (currentScreen === "screensaver") {
+      detail = "21s • 7 consoles";
+    }
+    readout.textContent = detail ? (scrName + " • " + detail) : scrName;
+  }
+
   function updateDemoHint() {
     const hint = document.getElementById("demo-hint");
-    if (!hint) return;
-    const hints = I18N[currentLang].demo.hints;
-    if (currentScreen === "carousel" && carouselMode === "games") {
-      hint.textContent = hints.carouselGames || hints.carousel;
-    } else if (currentScreen === "list" && listView !== "systems") {
-      hint.textContent = hints.listGames;
-    } else {
-      hint.textContent = hints[currentScreen] || I18N[currentLang].demo.hint;
+    if (hint) {
+      const hints = I18N[currentLang].demo.hints;
+      if (currentScreen === "carousel" && carouselMode === "games") {
+        hint.textContent = hints.carouselGames || hints.carousel;
+      } else if (currentScreen === "list" && listView !== "systems") {
+        hint.textContent = hints.listGames;
+      } else {
+        hint.textContent = hints[currentScreen] || I18N[currentLang].demo.hint;
+      }
     }
+    updateDemoReadout();
   }
 
   const SHAKE_CLASSES = ["sim-shake-up", "sim-shake-down", "sim-shake-left", "sim-shake-right"];
@@ -1592,6 +1750,7 @@
   }
 
   function playNavShake(container, targetEl, dir) {
+    if (prefersReducedMotion()) return;
     if (container) {
       container.querySelectorAll(".sim-shake-up, .sim-shake-down, .sim-shake-left, .sim-shake-right").forEach((n) => {
         n.classList.remove("sim-shake-up", "sim-shake-down", "sim-shake-left", "sim-shake-right");
@@ -1696,16 +1855,21 @@
     pendingShakeDir = null;
 
     const item = MAIN_MENU_ITEMS[mainIdx];
+    const posterSrc = isLight ? "assets/screens/light_main.webp" : "assets/screens/dark_main.webp";
     const vidSrc = isLight ? "assets/video/muxlaunch_light.mp4" : "assets/video/muxlaunch_dark.mp4";
-    const bgVideo = el("video", {
-      className: "sim-main-video",
-      autoplay: true,
-      muted: true,
-      loop: true,
-      playsinline: true,
-      poster: isLight ? "assets/screens/light_main.webp" : "assets/screens/dark_main.webp"
-    }, el("source", { src: vidSrc, type: "video/mp4" }));
-    bgVideo.muted = true;
+    let bgMedia;
+    if (prefersReducedMotion()) {
+      bgMedia = el("img", { className: "sim-main-video", src: posterSrc, alt: "" });
+    } else {
+      bgMedia = el("video", {
+        className: "sim-main-video",
+        muted: true,
+        loop: true,
+        playsinline: true,
+        poster: posterSrc
+      }, el("source", { src: vidSrc, type: "video/mp4" }));
+      bgMedia.muted = true;
+    }
 
     const dots = MAIN_MENU_ITEMS.map((_it, idx) =>
       el("span", { className: "sim-hero-dot" + (idx === mainIdx ? " is-active" : "") })
@@ -1736,7 +1900,7 @@
     });
 
     const screen = el("div", { className: "sim-os sim-main-os sim-screen-enter" },
-      bgVideo,
+      bgMedia,
       simHeaderEl(currentLang === "ru" ? "Главное меню" : "Main Menu", isLight),
       el("div", { className: "sim-hero-card" },
         el("div", { className: "sim-hero-bay" },
@@ -1761,8 +1925,8 @@
       simFooterEl([{ key: "A", label: currentLang === "ru" ? "Выбрать" : "Select" }], isLight)
     );
     host.replaceChildren(screen);
-    if (!prefersReducedMotion()) {
-      bgVideo.play().catch(() => {});
+    if (!prefersReducedMotion() && bgMedia.tagName === "VIDEO") {
+      bgMedia.play().catch(() => {});
     }
     mountedScreen = "main";
     mountedTheme = mode;
@@ -2183,30 +2347,30 @@
         title: "NeoRetro Explore View Mode",
         sub: "Profile: " + wizardProfile + ". Pick how Explore displays consoles and games:",
         opts: [
-          { id: "hybrid", label: "Hybrid (Console Carousel + List)" },
-          { id: "carousel", label: "Full Carousel (Systems & Games)" },
-          { id: "list", label: "Classic Dual-Column List" },
-          { id: "back", label: "← Back to Profile" }
+          { id: "list", label: "List (Classic Dual-Pane)" },
+          { id: "hybrid", label: "Hybrid (Consoles Carousel + Games List)" },
+          { id: "carousel", label: "Full Carousel (Consoles + Games)" },
+          { id: "back", label: "← Back to Setup" }
         ]
       };
     }
     if (wizardStep === "custom") {
       return {
-        title: "Custom Companion Modules",
+        title: "Custom Setup Modules",
         sub: "Press A or ◀/▶ to toggle modules for RG 40XX H:",
         isCustom: true,
         opts: wizardModules.map((m) => ({ id: m.id, label: m.name, on: m.on })).concat([
-          { id: "continue", label: "Apply & Choose Explore Mode →" }
+          { id: "continue", label: "Apply Selected Modules →" }
         ])
       };
     }
     return {
-      title: "NeoRetro Companion Profile",
-      sub: "Detected ANBERNIC RG 40XX H (640x480). Choose setup profile (re-run anytime to change):",
+      title: "NeoRetro Setup & Personalize",
+      sub: "Detected ANBERNIC RG 40XX H (640x480). Choose setup mode (re-run anytime to change):",
       opts: [
-        { id: "lite", label: "Lite (Art Only, No Daemons)" },
-        { id: "full", label: "Full (All Modules)" },
-        { id: "custom", label: "Custom (Pick Modules)" },
+        { id: "lite", label: "Art Only (No Background Tasks)" },
+        { id: "full", label: "Full Setup (Recommended)" },
+        { id: "custom", label: "Custom Setup" },
         { id: "cancel", label: "Cancel" }
       ]
     };
@@ -2261,8 +2425,11 @@
     const toolkitRows = [
       ["NeoRetro - Setup & Personalize", true],
       ["NeoRetro - Explore View Mode", false],
-      ["NeoRetro - RetroArch Theme", false],
       ["NeoRetro - Toggle Dark & Light", false],
+      ["NeoRetro - RetroArch Theme", false],
+      ["NeoRetro - Customize Collection", false],
+      ["NeoRetro - Frame System Boxart", false],
+      ["NeoRetro - Status & Repair", false],
       ["NeoRetro - Uninstall & Restore", false]
     ].map((row) =>
       el("div", { className: "sim-list-row" + (row[1] ? " is-focused" : "") },
@@ -2348,12 +2515,11 @@
         renderHandheldScreen(false);
       });
 
-      centerNode = el("div", {
+      centerNode = el("button", {
+        type: "button",
         className: "sim-pedestal",
         id: "sim-pedestal-btn",
-        role: "button",
-        tabindex: "0",
-        "aria-label": "Play " + curG.title
+        "aria-label": (currentLang === "ru" ? "Открыть превью HUD для " : "Preview HUD for ") + curG.title
       },
         pedestalBracketsSvg(bracketCol),
         el("span", { className: "sim-ped-tag", text: tagText }),
@@ -2386,12 +2552,11 @@
         renderHandheldScreen(false);
       });
 
-      centerNode = el("div", {
+      centerNode = el("button", {
+        type: "button",
         className: "sim-pedestal",
         id: "sim-pedestal-btn",
-        role: "button",
-        tabindex: "0",
-        "aria-label": "Open " + cur.name
+        "aria-label": (currentLang === "ru" ? "Открыть " : "Open ") + cur.name
       },
         pedestalBracketsSvg(bracketCol),
         el("span", { className: "sim-ped-tag", text: tagText }),
@@ -2424,6 +2589,12 @@
     const hudBar = document.getElementById("hud-subbar");
     const volOverlay = document.getElementById("hh-vol-overlay");
     if (!host || !shell) return;
+    const focusWasInsideScreen = Boolean(document.activeElement && host.contains(document.activeElement));
+    const restoreFocusIfLost = () => {
+      if (focusWasInsideScreen && (!document.activeElement || !host.contains(document.activeElement))) {
+        shell.focus({ preventScroll: true });
+      }
+    };
     shell.setAttribute("data-accent", currentAccent);
     const mode = getResolvedTheme();
     const isLight = (mode === "light");
@@ -2440,36 +2611,42 @@
 
     if (currentScreen === "carousel") {
       renderCarouselScreen(host, isLight);
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "main") {
       renderMainMenuScreen(host, isLight, shouldMount);
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "list") {
       renderExploreListScreen(host, isLight, shouldMount);
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "collection") {
       renderCollectionScreen(host, isLight, shouldMount);
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "pickles") {
       renderPicklesScreen(host, isLight, shouldMount);
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "wizard") {
       renderWizardScreen(host, isLight, shouldMount);
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
@@ -2478,12 +2655,18 @@
       const safeKind = hasOwn(VALID_HUD_KINDS, currentHudKind) ? currentHudKind : "volume";
       const safeStep = Math.max(0, Math.min(9, Math.floor(Number(volStep) || 0)));
       const spriteSrc = "assets/hud/" + mode + "/" + safeKind + "_" + safeStep + ".png";
-      if (!shouldMount && host.querySelector(".hh-hud-sprite")) {
-        host.querySelector(".hh-hud-sprite").setAttribute("src", assetUrl(spriteSrc));
+      const kindLabel = I18N[currentLang].demo.hudKinds[safeKind] || safeKind;
+      const spriteAlt = currentLang === "ru"
+        ? ("Непрозрачный оверлей NeoRetro: " + kindLabel + ", шаг " + safeStep + " из 9")
+        : ("NeoRetro opaque " + kindLabel + " overlay, step " + safeStep + " of 9");
+      const existingSprite = host.querySelector(".hh-hud-sprite");
+      if (!shouldMount && existingSprite) {
+        existingSprite.setAttribute("src", assetUrl(spriteSrc));
+        existingSprite.setAttribute("alt", spriteAlt);
       } else {
         host.replaceChildren(
-          el("img", { className: "hh-real-shot", src: "assets/screens/gameplay_bg.webp", alt: "Retro gameplay backdrop" }),
-          el("img", { className: "hh-hud-sprite", src: spriteSrc, alt: "NeoRetro opaque " + safeKind + " overlay step " + safeStep })
+          el("img", { className: "hh-real-shot", src: "assets/screens/gameplay_bg.webp", alt: currentLang === "ru" ? "Фон ретро-игры" : "Retro gameplay backdrop" }),
+          el("img", { className: "hh-hud-sprite", src: spriteSrc, alt: spriteAlt })
         );
       }
       mountedScreen = "hud";
@@ -2496,12 +2679,14 @@
       document.querySelectorAll("[data-hud-kind]").forEach((b) => {
         b.setAttribute("aria-pressed", String(b.getAttribute("data-hud-kind") === safeKind));
       });
+      restoreFocusIfLost();
       updateDemoHint();
       return;
     }
 
     if (currentScreen === "screensaver") {
       const vidSrc = mode === "dark" ? "assets/video/screensaver_dark.mp4" : "assets/video/screensaver_light.mp4";
+      const posterSrc = mode === "dark" ? "assets/screens/dark_carousel.webp" : "assets/screens/light_carousel.webp";
       const wakeLabel = currentLang === "ru" ? "Нажмите любую кнопку" : "Press any button to wake";
       if (!shouldMount && host.querySelector("#sim-saver-wake")) {
         const hintNode = host.querySelector(".sim-screensaver-hint");
@@ -2509,25 +2694,35 @@
         updateDemoHint();
         return;
       }
-      const video = el("video", { className: "hh-real-video", autoplay: true, muted: true, loop: true, playsinline: true },
-        el("source", { src: vidSrc, type: "video/mp4" })
-      );
-      video.muted = true;
+      let mediaNode;
+      if (prefersReducedMotion()) {
+        mediaNode = el("img", {
+          className: "hh-real-shot",
+          src: posterSrc,
+          alt: currentLang === "ru" ? "Статичный кадр заставки NeoRetro" : "NeoRetro screensaver still frame"
+        });
+      } else {
+        mediaNode = el("video", { className: "hh-real-video", muted: true, loop: true, playsinline: true, poster: posterSrc },
+          el("source", { src: vidSrc, type: "video/mp4" })
+        );
+        mediaNode.muted = true;
+      }
       const hintEl = el("span", { className: "sim-screensaver-hint", text: wakeLabel });
       const wakeEl = el("div", { className: "sim-screensaver-wrap sim-screen-enter", id: "sim-saver-wake" },
-        video,
+        mediaNode,
         hintEl
       );
-      wakeEl.addEventListener("click", () => setScreen(lastNonSaverScreen || "carousel"));
+      wakeEl.addEventListener("click", () => setScreen(lastNonSaverScreen || "list"));
       host.replaceChildren(wakeEl);
-      if (!prefersReducedMotion()) {
-        video.play().catch(() => {});
+      if (!prefersReducedMotion() && mediaNode.tagName === "VIDEO") {
+        mediaNode.play().catch(() => {});
       }
       if (saverHintTimer) clearTimeout(saverHintTimer);
       saverHintTimer = setTimeout(() => { hintEl.classList.add("is-quiet"); }, 2400);
       mountedScreen = "screensaver";
       mountedTheme = mode;
       mountedSubMode = "screensaver";
+      restoreFocusIfLost();
       updateDemoHint();
     }
   }
@@ -2626,16 +2821,24 @@
         renderHandheldScreen(true);
         return;
       }
-      wizardProfile = opt.id === "lite" ? "Lite" : "Full";
+      wizardProfile = opt.id === "lite" ? "Art Only" : "Full Setup";
       wizardStep = "exploreMode";
-      wizardIdx = 0;
+      wizardIdx = 1;
       renderHandheldScreen(true);
       return;
     }
     if (wizardStep === "custom") {
       if (opt.id === "continue") {
+        const carMod = wizardModules.find((m) => m.id === "car");
+        if (carMod && !carMod.on) {
+          wizardExplorePref = "list";
+          listView = "systems";
+          setScreen("list");
+          showToast(currentLang === "ru" ? "Применено: Custom + Классический список" : "Custom + Classic List applied");
+          return;
+        }
         wizardStep = "exploreMode";
-        wizardIdx = 0;
+        wizardIdx = 1;
         renderHandheldScreen(true);
       } else {
         const mod = wizardModules.find((m) => m.id === opt.id);
@@ -2674,7 +2877,7 @@
 
   function handleInput(action) {
     if (currentScreen === "screensaver") {
-      setScreen(lastNonSaverScreen || "carousel");
+      setScreen(lastNonSaverScreen || "list");
       return;
     }
 
@@ -2699,8 +2902,13 @@
       } else if (currentScreen === "pickles") {
         setScreen("hud");
       } else if (currentScreen === "main") {
-        carouselMode = "systems";
-        setScreen("carousel");
+        if (wizardExplorePref === "list") {
+          listView = "systems";
+          setScreen("list");
+        } else {
+          carouselMode = "systems";
+          setScreen("carousel");
+        }
       } else {
         setScreen("main");
       }
@@ -2779,8 +2987,13 @@
       } else if (action === "a") {
         activateMainMenuItem();
       } else if (action === "b") {
-        carouselMode = "systems";
-        setScreen("carousel");
+        if (wizardExplorePref === "list") {
+          listView = "systems";
+          setScreen("list");
+        } else {
+          carouselMode = "systems";
+          setScreen("carousel");
+        }
       } else if (action === "x") {
         if (MAIN_MENU_ITEMS[mainIdx].id === "config") {
           applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
@@ -2853,6 +3066,9 @@
           if (isHistory) {
             listView = "systems";
             setScreen("main");
+          } else if (wizardExplorePref === "hybrid") {
+            carouselMode = "systems";
+            setScreen("carousel");
           } else {
             listView = "systems";
             renderHandheldScreen(true);
@@ -2999,7 +3215,7 @@
       } else if (action === "a") {
         setScreen("pickles");
       } else if (action === "b") {
-        setScreen("list");
+        returnFromGame();
       } else if (action === "y") {
         setScreen("screensaver");
       }
@@ -3008,7 +3224,7 @@
 
   function triggerVolume(delta) {
     if (currentScreen === "screensaver") {
-      setScreen(lastNonSaverScreen || "carousel");
+      setScreen(lastNonSaverScreen || "list");
     }
     volStep = Math.max(0, Math.min(9, volStep + delta));
     if (currentScreen === "hud") {
@@ -3110,38 +3326,32 @@
 
   function renderExploreTab() {
     const dict = I18N[currentLang].exploreModes;
-    const safeTab = hasOwn(VALID_EXPLORE_TABS, currentExploreTab) ? currentExploreTab : "hybrid";
-    const p = dict.panels[safeTab];
+    const safeTab = hasOwn(VALID_EXPLORE_TABS, currentExploreTab) ? currentExploreTab : "list";
     const mode = getResolvedTheme();
-    document.getElementById("exp-audience").textContent = p.audience;
-    document.getElementById("exp-tag").textContent = p.tag;
-    document.getElementById("exp-title").textContent = p.title;
-    document.getElementById("exp-summary").textContent = p.summary;
-    const ul = document.getElementById("exp-bullets");
-    ul.replaceChildren.apply(ul, p.bullets.map((b) => el("li", { text: b })));
 
-    const panelEl = document.getElementById("explore-panel");
-    if (panelEl) panelEl.setAttribute("aria-labelledby", "tab-" + safeTab);
-    const panelGrid = document.getElementById("exp-panel-grid");
-    const stage = document.getElementById("exp-shot-stage");
-    if (stage) {
-      const shots = mode === "dark" ? p.shotsDark : p.shotsLight;
-      const isDual = shots.length > 1;
-      const gallery = shots.map((s) => ({ src: s.src, title: p.title, caption: s.cap }));
-      if (panelGrid) panelGrid.classList.toggle("is-dual", isDual);
-      stage.classList.toggle("dual", isDual);
-      stage.replaceChildren.apply(stage, shots.map((s, idx) => {
-        const trigger = el("button", { type: "button", className: "lightbox-trigger", "aria-label": s.cap },
-          el("img", { src: s.src, alt: s.cap, width: "640", height: "480", loading: "lazy", decoding: "async" }),
-          zoomBadgeSvg()
-        );
-        trigger.addEventListener("click", () => openLightbox(gallery, idx, trigger));
-        return el("figure", { className: "explore-shot-card" },
-          trigger,
-          el("figcaption", { className: "explore-shot-cap", text: s.cap })
-        );
-      }));
-    }
+    ["list", "hybrid", "carousel"].forEach((tabKey) => {
+      const panelEl = document.getElementById("explore-panel-" + tabKey);
+      if (!panelEl) return;
+      panelEl.hidden = (tabKey !== safeTab);
+      const p = dict.panels[tabKey];
+      const stage = panelEl.querySelector(".explore-shot-stage");
+      if (stage && p) {
+        const shots = mode === "dark" ? p.shotsDark : p.shotsLight;
+        const gallery = shots.map((s) => ({ src: s.src, title: p.title, caption: s.cap }));
+        stage.replaceChildren.apply(stage, shots.map((s, idx) => {
+          const trigger = el("button", { type: "button", className: "lightbox-trigger", "aria-label": s.cap },
+            el("img", { src: s.src, alt: s.cap, width: "640", height: "480", loading: "lazy", decoding: "async" }),
+            zoomBadgeSvg()
+          );
+          trigger.addEventListener("click", () => openLightbox(gallery, idx, trigger));
+          return el("figure", { className: "explore-shot-card" },
+            trigger,
+            el("figcaption", { className: "explore-shot-cap", text: s.cap })
+          );
+        }));
+      }
+    });
+
     document.querySelectorAll("[data-explore-tab]").forEach((t) => {
       const sel = t.getAttribute("data-explore-tab") === safeTab;
       t.setAttribute("aria-selected", String(sel));
@@ -3154,6 +3364,20 @@
     const srcEl = document.getElementById("showcase-video-src");
     const capEl = document.getElementById("video-caption");
     if (!vid || !srcEl) return;
+    if (!vid.dataset.pauseTracked) {
+      vid.dataset.pauseTracked = "1";
+      vid.addEventListener("pause", () => {
+        if (vid.dataset.autoPaused === "1") {
+          vid.dataset.autoPaused = "0";
+        } else if (!vid.ended) {
+          vid.dataset.userPaused = "1";
+        }
+      });
+      vid.addEventListener("play", () => {
+        vid.dataset.userPaused = "0";
+        vid.dataset.autoPaused = "0";
+      });
+    }
     const mode = getResolvedTheme();
     const safeClip = hasOwn(VALID_VIDEO_CLIPS, currentVideoClip) ? currentVideoClip : "screensaver";
     const map = {
@@ -3182,6 +3406,7 @@
     const cfg = map[safeClip] || map.screensaver;
     vid.dataset.autoplayWanted = cfg.autoplay ? "1" : "0";
     if (srcEl.getAttribute("src") !== cfg.src || vid.getAttribute("poster") !== cfg.poster) {
+      vid.dataset.userPaused = "0";
       vid.loop = cfg.loop;
       vid.preload = cfg.preload;
       vid.setAttribute("poster", cfg.poster);
@@ -3200,10 +3425,11 @@
       showcaseVideoObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            if (vid.dataset.autoplayWanted === "1" && !prefersReducedMotion()) {
+            if (vid.dataset.autoplayWanted === "1" && vid.dataset.userPaused !== "1" && !prefersReducedMotion()) {
               vid.play().catch(() => {});
             }
           } else if (!vid.paused) {
+            vid.dataset.autoPaused = "1";
             vid.pause();
           }
         });
@@ -3369,9 +3595,6 @@
   }
 
   function bindEvents() {
-    document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
-      btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang-btn"), true));
-    });
     document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
       btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-btn"), true));
     });
@@ -3381,6 +3604,7 @@
     document.querySelectorAll("[data-demo-view]").forEach((btn) => {
       btn.addEventListener("click", () => setDemoView(btn.getAttribute("data-demo-view"), true));
     });
+    window.addEventListener("hashchange", syncLangLinks);
 
     const fsBtn = document.getElementById("btn-demo-fullscreen");
     if (fsBtn) {
@@ -3557,32 +3781,33 @@
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
         if (currentThemePref === "system") applyTheme("system", false);
       });
-      const narrowMq = window.matchMedia("(max-width: 639px)");
-      narrowMq.addEventListener("change", (ev) => {
-        if (!demoViewUserChosen) setDemoView(ev.matches ? "screen" : "chassis", false);
+      const narrowMq = window.matchMedia("(max-width: 640px)");
+      narrowMq.addEventListener("change", () => {
+        if (!demoViewUserChosen) setDemoView("auto", false);
       });
     }
   }
 
   function init() {
     const pageLang = document.documentElement.lang === "ru" ? "ru" : "en";
+    currentLang = pageLang;
     const params = new URLSearchParams(window.location.search);
     const urlLang = params.get("lang");
     if (urlLang === "ru" && pageLang !== "ru") {
-      window.location.replace("ru/" + (window.location.hash || ""));
+      const themeQ = params.get("theme") ? ("?theme=" + encodeURIComponent(params.get("theme"))) : "";
+      window.location.replace("ru/" + themeQ + (window.location.hash || ""));
       return;
     }
     if (urlLang === "en" && pageLang === "ru") {
-      window.location.replace("../" + (window.location.hash || ""));
+      const themeQ = params.get("theme") ? ("?theme=" + encodeURIComponent(params.get("theme"))) : "";
+      window.location.replace("../" + themeQ + (window.location.hash || ""));
       return;
     }
 
-    const initialView = (window.matchMedia && window.matchMedia("(max-width: 639px)").matches) ? "screen" : "chassis";
-    setDemoView(initialView, false);
-
+    setDemoView("auto", false);
+    updateFullscreenChrome();
     bindEvents();
     applyTheme(currentThemePref, false);
-    applyLang(pageLang, false);
     preloadDemoScreens();
   }
 

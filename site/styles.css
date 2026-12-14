@@ -86,6 +86,11 @@
   --accent: #e64d56;
   --accent-hover: #d33c46;
   --accent-ink: #fffdf7;
+  --action-bg: #af2637;
+  --action-hover: #971e2d;
+  --accent-text: #af2637;
+  --link-ink: #204dad;
+  --bench-delta-ink: #17675d;
   --accent-2: #2d68d8;
   --jade: #28a89a;
   --jade-bg: rgba(40, 168, 154, 0.14);
@@ -133,6 +138,11 @@
   --accent: #ff5c82;
   --accent-hover: #ff7394;
   --accent-ink: #141122;
+  --action-bg: #ff5c82;
+  --action-hover: #ff7394;
+  --accent-text: #ff5c82;
+  --link-ink: #4de2d8;
+  --bench-delta-ink: #4de2d8;
   --accent-2: #4de2d8;
   --jade: #4de2d8;
   --jade-bg: rgba(77, 226, 216, 0.14);
@@ -198,7 +208,7 @@ img {
 }
 
 a {
-  color: var(--accent-2);
+  color: var(--link-ink);
   text-decoration: none;
 }
 
@@ -297,7 +307,7 @@ button {
 }
 
 .eco-link:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
@@ -491,12 +501,12 @@ button {
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--action-bg);
   color: var(--accent-ink);
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--action-hover);
 }
 
 .btn-secondary {
@@ -531,7 +541,7 @@ button {
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent-2);
+  color: var(--link-ink);
   padding: 6px 2px;
 }
 
@@ -558,7 +568,7 @@ button {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .section-title {
@@ -909,7 +919,7 @@ body.lightbox-lock {
 }
 
 .demo-bar-btn[aria-pressed="true"] {
-  background: var(--accent);
+  background: var(--action-bg);
   color: var(--accent-ink);
   border-color: transparent;
 }
@@ -932,8 +942,8 @@ body.lightbox-lock {
 }
 
 .demo-fs-btn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--action-bg);
+  border-color: var(--action-bg);
   color: var(--accent-ink);
 }
 
@@ -1160,7 +1170,6 @@ body.lightbox-lock {
   width: 100%;
   aspect-ratio: 1200 / 612;
   user-select: none;
-  outline: none;
   /* Exact build-theme.py standalone Dark (Rose) OS + RGB tokens */
   --hh-bg: #141122;
   --hh-panel: #201b36;
@@ -1183,6 +1192,11 @@ body.lightbox-lock {
   --hh-rgb: #ff5c82;
   --hh-ring-op: 0.92;
   --hh-glow-rad: 12px;
+}
+
+.handheld-shell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .handheld-shell[data-view="screen"] {
@@ -1470,12 +1484,12 @@ body.lightbox-lock {
 }
 
 .pad-primary {
-  background: var(--accent);
+  background: var(--action-bg);
   color: var(--accent-ink);
 }
 
 .pad-primary:hover {
-  background: var(--accent-hover);
+  background: var(--action-hover);
   color: var(--accent-ink);
 }
 
@@ -1504,6 +1518,16 @@ body.lightbox-lock {
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-readout {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1636,25 +1660,6 @@ body.lightbox-lock {
 .sim-shake-right {
   animation: simNavShakeRight 230ms linear both;
   will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .sim-shake-up,
-  .sim-shake-down,
-  .sim-shake-left,
-  .sim-shake-right,
-  .sim-screen-enter,
-  .sim-stage.anim-next,
-  .sim-stage.anim-prev,
-  .sim-pedestal {
-    animation: none;
-  }
-  .lightbox-trigger:hover img {
-    transform: none;
-  }
 }
 
 .sim-screen-enter {
@@ -1841,6 +1846,9 @@ body.lightbox-lock {
   align-items: center;
   justify-content: center;
   padding: 4.5cqw 2cqw 2.5cqw;
+  font: inherit;
+  color: inherit;
+  appearance: none;
   cursor: pointer;
   transition: transform 140ms ease;
 }
@@ -3326,7 +3334,7 @@ body.lightbox-lock {
   margin-left: 6px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--jade);
+  color: var(--bench-delta-ink);
 }
 
 .video-stage {
@@ -3536,7 +3544,7 @@ body.lightbox-lock {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent-2);
+  color: var(--link-ink);
   white-space: nowrap;
 }
 
@@ -3732,7 +3740,7 @@ body.lightbox-lock {
 }
 
 .footer-links a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .footer-bottom {
@@ -3749,6 +3757,10 @@ body.lightbox-lock {
 /* Relocated Build-from-Source Terminal Card in #install */
 .build-source-card {
   margin-top: 24px;
+}
+
+.not-found-actions {
+  margin-top: 20px;
 }
 
 /* Click-to-Zoom Lightbox Triggers (Explore, 5-Res Gallery, Captures) */
@@ -3867,9 +3879,9 @@ body.lightbox-lock {
 }
 
 .lightbox-nav:hover {
-  background: var(--accent);
+  background: var(--action-bg);
   color: var(--accent-ink);
-  border-color: var(--accent);
+  border-color: var(--action-bg);
 }
 
 .lightbox-prev {
@@ -3921,8 +3933,19 @@ body.lightbox-lock {
 }
 
 @media (max-width: 860px) {
+  .header-inner {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
   .main-nav {
-    display: none;
+    order: 3;
+    width: 100%;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 4px 0 2px;
+    border-top: 1px solid var(--border-soft);
+    -webkit-overflow-scrolling: touch;
   }
 
   .explore-panel-grid,
@@ -4101,5 +4124,80 @@ body.lightbox-lock {
 
   .compare-table thead th:first-child {
     background: var(--panel-2);
+  }
+
+  /* CLS-free mobile default: data-view="auto" renders 4:3 screen immediately via CSS */
+  .handheld-wrap[data-view="auto"] {
+    width: min(100%, 720px);
+  }
+
+  .handheld-wrap[data-view="auto"] .hh-top-controls {
+    display: none;
+  }
+
+  .handheld-wrap[data-view="auto"] .hh-pad-dock {
+    display: flex;
+  }
+
+  .handheld-shell[data-view="auto"] {
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    border: 3px solid var(--border);
+    box-shadow: 0 14px 32px rgba(10, 8, 20, 0.34);
+    overflow: hidden;
+    background: #0d0b16;
+  }
+
+  .handheld-shell[data-view="auto"] .hh-screen-frame {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .handheld-shell[data-view="auto"] .hh-chassis-img,
+  .handheld-shell[data-view="auto"] .hh-rgb-ring,
+  .handheld-shell[data-view="auto"] .hh-hit-layer {
+    display: none;
+  }
+
+  .demo-card.is-fullscreen .handheld-wrap[data-view="auto"] {
+    width: min(96vw, calc((100dvh - 280px) * 4 / 3));
+  }
+}
+
+@media (max-width: 480px) {
+  .compare-table th:first-child,
+  .compare-table td:first-child {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .sim-shake-up,
+  .sim-shake-down,
+  .sim-shake-left,
+  .sim-shake-right,
+  .sim-screen-enter,
+  .sim-stage.anim-next,
+  .sim-stage.anim-prev,
+  .sim-stage.anim-next .sim-pedestal,
+  .sim-stage.anim-prev .sim-pedestal,
+  .sim-pedestal {
+    animation: none;
+  }
+
+  .lightbox-trigger img,
+  .lightbox-trigger:hover img,
+  .sim-neighbor img,
+  .sim-neighbor:hover img,
+  .sim-pedestal,
+  .sim-pedestal:hover {
+    transform: none;
+    transition: none;
   }
 }
