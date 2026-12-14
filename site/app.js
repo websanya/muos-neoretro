@@ -1063,7 +1063,7 @@
     }
   };
   /* __SITE_DATA_END__ */
-  const ASSET_BASE = document.documentElement.getAttribute("data-asset-base") || "";
+  const ASSET_BASE = document.documentElement.getAttribute("data-asset-base") === "../" ? "../" : "";
   function assetUrl(p) {
     if (!p || typeof p !== "string") return p;
     if (p.indexOf("assets/") === 0) return ASSET_BASE + p;
@@ -1388,14 +1388,15 @@
   }
 
   function syncLangLinks() {
-    const hash = window.location.hash || "";
-    const themeQuery = (currentThemePref === "light" || currentThemePref === "dark")
-      ? ("?theme=" + encodeURIComponent(currentThemePref))
-      : "";
+    const rawHash = window.location.hash || "";
+    const safeHash = /^#[A-Za-z0-9_-]+$/.test(rawHash) ? rawHash : "";
+    const themeQuery = currentThemePref === "light"
+      ? "?theme=light"
+      : (currentThemePref === "dark" ? "?theme=dark" : "");
     document.querySelectorAll("nav.segmented a[hreflang]").forEach((a) => {
-      const base = a.getAttribute("data-base-href") || a.getAttribute("href");
-      if (!a.getAttribute("data-base-href")) a.setAttribute("data-base-href", base);
-      a.setAttribute("href", base + themeQuery + hash);
+      const lang = a.getAttribute("hreflang");
+      const base = lang === "ru" ? "ru/" : (lang === "en" ? "../" : "");
+      if (base) a.setAttribute("href", base + themeQuery + safeHash);
     });
   }
 
@@ -3793,14 +3794,16 @@
     currentLang = pageLang;
     const params = new URLSearchParams(window.location.search);
     const urlLang = params.get("lang");
+    const urlTheme = params.get("theme");
+    const themeQ = urlTheme === "light" ? "?theme=light" : (urlTheme === "dark" ? "?theme=dark" : "");
+    const rawHash = window.location.hash || "";
+    const safeHash = /^#[A-Za-z0-9_-]+$/.test(rawHash) ? rawHash : "";
     if (urlLang === "ru" && pageLang !== "ru") {
-      const themeQ = params.get("theme") ? ("?theme=" + encodeURIComponent(params.get("theme"))) : "";
-      window.location.replace("ru/" + themeQ + (window.location.hash || ""));
+      window.location.replace("ru/" + themeQ + safeHash);
       return;
     }
     if (urlLang === "en" && pageLang === "ru") {
-      const themeQ = params.get("theme") ? ("?theme=" + encodeURIComponent(params.get("theme"))) : "";
-      window.location.replace("../" + themeQ + (window.location.hash || ""));
+      window.location.replace("../" + themeQ + safeHash);
       return;
     }
 
