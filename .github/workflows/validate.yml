@@ -87,14 +87,14 @@ jobs:
           fi
 
       - name: Lint NeoRetro Dark with muos-theme-lint
-        uses: websanya/muos-theme-lint@4d7355cb1f880a6735e49d182cbd963aa5159c69 # v0.1.0
+        uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1
         with:
           theme-dir: build/themes/NeoRetro Dark
           resolution: 640x480
           strict: "true"
 
       - name: Lint NeoRetro Light with muos-theme-lint
-        uses: websanya/muos-theme-lint@4d7355cb1f880a6735e49d182cbd963aa5159c69 # v0.1.0
+        uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1
         with:
           theme-dir: build/themes/NeoRetro Light
           resolution: 640x480
