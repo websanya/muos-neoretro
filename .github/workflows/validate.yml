@@ -86,6 +86,20 @@ jobs:
             python3 tools/build-release.py --no-mp4
           fi
 
+      - name: Lint NeoRetro Dark with muos-theme-lint
+        uses: websanya/muos-theme-lint@4d7355cb1f880a6735e49d182cbd963aa5159c69 # v0.1.0
+        with:
+          theme-dir: build/themes/NeoRetro Dark
+          resolution: 640x480
+          strict: "true"
+
+      - name: Lint NeoRetro Light with muos-theme-lint
+        uses: websanya/muos-theme-lint@4d7355cb1f880a6735e49d182cbd963aa5159c69 # v0.1.0
+        with:
+          theme-dir: build/themes/NeoRetro Light
+          resolution: 640x480
+          strict: "true"
+
       - name: Verify embedded shell scripts (sh -n + shellcheck)
         run: |
           python3 - <<'PY'
