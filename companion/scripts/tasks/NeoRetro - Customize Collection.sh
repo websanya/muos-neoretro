@@ -1,6 +1,6 @@
 #!/bin/sh
 # HELP: Customize a Collection Cover (Accent, Layout, Pinned Tile Games & Tag)
-# ICON: collection
+# ICON: star
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 1
 # PROTOCOL_VERSION: 1
@@ -43,7 +43,7 @@ PY
 )
 
 if [ -z "$COLL_LIST" ]; then
-    TASK_COMPLETE "No collections found in MUOS/info/collection."
+    TASK_COMPLETE "No collections found yet. Create a collection first."
     exit 0
 fi
 
@@ -60,14 +60,14 @@ case "$PICK" in
         ;;
 esac
 
-neoretro_prompt_page "nrv_c_acc" "Accent Color" "Choose header & border accent for $PICK:" "Auto (Deterministic)|Ruby Rose|Ocean Blue|Studio Teal|Royal Indigo|Warm Amber|Forest Jade" "Cancel"
+neoretro_prompt_page "nrv_c_acc" "Accent Color" "Choose card accent color for $PICK:" "Auto (By Name)|Ruby Rose|Ocean Blue|Studio Teal|Royal Indigo|Warm Amber|Forest Jade" "Cancel"
 ACC="$NRV_PROMPT_PICK"
 if [ "$NRV_PROMPT_STATUS" != "ok" ] || [ "$ACC" = "Cancel" ] || [ -z "$ACC" ]; then
     TASK_COMPLETE "Cancelled"
     exit 0
 fi
 
-neoretro_prompt_page "nrv_c_lay" "Tile Layout" "Choose cover mosaic layout for $PICK:" "Auto (Up to 4)|1 Hero Cover|2 Split Covers|3 Asymmetric Triad|4 Full Mosaic" "Cancel"
+neoretro_prompt_page "nrv_c_lay" "Tile Layout" "Choose cover mosaic layout for $PICK:" "Auto (Up to 4)|1 Hero Cover|2 Split Covers|3 Tiles|4 Full Mosaic" "Cancel"
 LAY="$NRV_PROMPT_PICK"
 if [ "$NRV_PROMPT_STATUS" != "ok" ] || [ "$LAY" = "Cancel" ] || [ -z "$LAY" ]; then
     TASK_COMPLETE "Cancelled"
@@ -88,7 +88,7 @@ if [ "$ANS_PIN" = "Yes" ]; then
     case "$LAY" in
         "1 Hero Cover") MAX_P=1 ;;
         "2 Split Covers") MAX_P=2 ;;
-        "3 Asymmetric Triad") MAX_P=3 ;;
+        "3 Tiles") MAX_P=3 ;;
     esac
     GAMES_PIPE=$(python3 - "$COLL_ROOT/$PICK" <<'PY'
 import sys
@@ -124,7 +124,7 @@ PY
     PIN_JSON=$(printf "%s" "$PINNED" | python3 -c "import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
 fi
 
-TASK_STATUS "Saving .neoretro.json & regenerating $PICK..."
+TASK_STATUS "Updating $PICK cover art..."
 python3 - "$COLL_ROOT/$PICK" "$ACC" "$LAY" "$TAG" "$PIN_JSON" <<'PY'
 import json, os, sys, tempfile
 from pathlib import Path
@@ -140,7 +140,7 @@ acc_map = {
 }
 lay_map = {
     "1 Hero Cover": "1", "2 Split Covers": "2",
-    "3 Asymmetric Triad": "3", "4 Full Mosaic": "4",
+    "3 Tiles": "3", "4 Full Mosaic": "4",
 }
 ov = {}
 ov_file = cdir / ".neoretro.json"

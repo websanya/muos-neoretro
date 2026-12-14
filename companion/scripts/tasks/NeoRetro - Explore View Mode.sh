@@ -1,6 +1,6 @@
 #!/bin/sh
 # HELP: Switch Explore View Mode (List / Hybrid Console Carousel / Full Carousel)
-# ICON: custom
+# ICON: folder
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 1
 # PROTOCOL_VERSION: 1
@@ -47,7 +47,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! command -v magick >/dev/null 2>&1; 
     exit 1
 fi
 
-PICK=$(TASK_PROMPT "nrv_expm" "choice" "Explore View Mode" "Choose how Explore displays consoles and games:" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)|Cancel" "Hybrid (Consoles Carousel + Games List)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+PICK=$(TASK_PROMPT "nrv_expm" "choice" "Explore View Mode" "Choose how Explore shows consoles & games (Full Carousel takes a few minutes on big libraries):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)|Cancel" "Hybrid (Consoles Carousel + Games List)") || { TASK_COMPLETE "Cancelled"; exit 0; }
 
 case "$PICK" in
     "List (Classic Dual-Pane)")
@@ -96,5 +96,5 @@ if [ -f "$COMP_DIR/boxart_geometry.py" ]; then
     run_with_status python3 -u "$COMP_DIR/boxart_geometry.py" --apply || TASK_STATUS "Warning: Box art geometry check skipped or incomplete."
 fi
 sync
-TASK_COMPLETE "Explore set to $TARGET. Background wall refreshes after theme reload or reboot."
+TASK_COMPLETE "Explore set to $TARGET. Re-apply theme or reboot to refresh wall."
 exit 0

@@ -666,12 +666,16 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
     if find_asset(theme_dir, res, ["glyph/muxlaunch/favourite.svg"]):
         warn("DEPRECATED_GLYPH_NAME", "muxlaunch uses 'collection.svg', not 'favourite.svg'", "glyph/muxlaunch/favourite.svg")
 
-    # SVG validation via rsvg-convert
+    # SVG validation via rsvg-convert (deduplicated by content bytes so 1,000+ identical-primitive glyphs stay fast)
     svg_files = sorted(theme_dir.rglob("*.svg"))
+    seen_svg_bodies: set[bytes] = set()
     for svg_path in svg_files:
         rel = str(svg_path.relative_to(theme_dir))
         try:
-            rasterize_svg(svg_path, 32, 32)
+            body = svg_path.read_bytes()
+            if body not in seen_svg_bodies:
+                rasterize_svg(svg_path, 32, 32)
+                seen_svg_bodies.add(body)
         except Exception as exc:
             err("INVALID_SVG", f"SVG failed to render: {exc}", rel)
 

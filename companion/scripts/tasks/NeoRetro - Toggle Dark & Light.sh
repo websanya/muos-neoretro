@@ -13,12 +13,14 @@ umask 022
 TASK_BEGIN "neoretro_toggle_dn" "Toggle NeoRetro Dark / Light"
 CUR=$(cat /opt/muos/config/theme/active 2>/dev/null || echo "")
 case "$CUR" in
-    "NeoRetro Light") NEXT="dark" ;;
-    *) NEXT="light" ;;
+    "NeoRetro Light") NEXT="dark"; LABEL="Dark" ;;
+    *) NEXT="light"; LABEL="Light" ;;
 esac
 
-TASK_STATUS "Switching to NeoRetro ($NEXT)..."
-sh /run/muos/storage/init/neoretro-daynight.sh "$NEXT"
+TASK_STATUS "Switching to NeoRetro $LABEL..."
+NRV_PROGRESS=1 sh /run/muos/storage/init/neoretro-daynight.sh "$NEXT" 2>&1 | while IFS= read -r _line; do
+    [ -n "$_line" ] && TASK_STATUS "$_line"
+done
 sync
-TASK_COMPLETE "Switched to NeoRetro ($NEXT)! Return to Main Menu to refresh."
+TASK_COMPLETE "Switched to $LABEL. Return to Main Menu."
 exit 0

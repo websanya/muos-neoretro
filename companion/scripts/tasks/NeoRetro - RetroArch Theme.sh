@@ -1,6 +1,6 @@
 #!/bin/sh
 # HELP: Sync NeoRetro Dark & Light Themes to RetroArch (Ozone, XMB & RGUI)
-# ICON: theme
+# ICON: retroarch
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 1
 # PROTOCOL_VERSION: 1
@@ -63,15 +63,15 @@ fi
 CUR_DRV=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --status 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('menu_driver','ozone'))" 2>/dev/null || echo "ozone")
 
 while :; do
-    PICK=$(TASK_PROMPT "nrv_ra_task" "choice" "RetroArch Theme Sync" "Current driver: $CUR_DRV. Apply NeoRetro Dark/Light & IBM Plex Sans across Ozone, XMB and RGUI:" "Sync All 3 Drivers (Keep Current)|Choose Specific Driver...|Disable & Restore Original RetroArch|Cancel" "Sync All 3 Drivers (Keep Current)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+    PICK=$(TASK_PROMPT "nrv_ra_task" "choice" "RetroArch Theme Sync" "Current menu: $CUR_DRV. Style RetroArch menus to match NeoRetro Dark & Light:" "Match Current Menu|Pick Menu Style...|Restore Original RetroArch|Cancel" "Match Current Menu") || { TASK_COMPLETE "Cancelled"; exit 0; }
 
     case "$PICK" in
-        "Sync All 3 Drivers (Keep Current)")
+        "Match Current Menu")
             TARGET_DRV="keep"
             break
             ;;
-        "Choose Specific Driver...")
-            DRV_PICK=$(TASK_PROMPT "nrv_ra_drv" "choice" "Select RetroArch Driver" "Switch RetroArch menu_driver and apply NeoRetro theme:" "Ozone (Modern)|XMB (PS3/PSP Bar)|RGUI (Classic Pixel)|Back" "Ozone (Modern)") || DRV_PICK="Back"
+        "Pick Menu Style...")
+            DRV_PICK=$(TASK_PROMPT "nrv_ra_drv" "choice" "RetroArch Menu Style" "Choose RetroArch menu style and apply NeoRetro theme:" "Ozone (Modern)|XMB (PS3/PSP Bar)|RGUI (Classic Pixel)|Back" "Ozone (Modern)") || DRV_PICK="Back"
             case "$DRV_PICK" in
                 "Ozone (Modern)")       TARGET_DRV="ozone"; break ;;
                 "XMB (PS3/PSP Bar)")    TARGET_DRV="xmb";   break ;;
@@ -79,7 +79,7 @@ while :; do
                 *) continue ;;
             esac
             ;;
-        "Disable & Restore Original RetroArch")
+        "Restore Original RetroArch")
             TASK_STATUS "Restoring original RetroArch theme settings..."
             MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --restore 2>&1)
             RC=$?

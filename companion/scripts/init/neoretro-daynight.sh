@@ -126,6 +126,7 @@ fi
 # Sync catalogue boxart whenever theme OR tracked catalogue mode differs
 # (supports standard box_dark/box_light AND legacy box_midnight/box_daylight, non-destructively)
 if [ "$CUR_THEME" != "$TARGET_THEME" ] || [ "$LAST_CAT" != "$TARGET_MODE" ]; then
+    [ "${NRV_PROGRESS:-0}" = "1" ] && printf "Updating folder and game artwork...\n"
     CAT_ROOT="/run/muos/storage/info/catalogue"
     for SYS_D in "$CAT_ROOT"/*; do
         [ -d "$SYS_D" ] && [ ! -L "$SYS_D" ] || continue
@@ -163,7 +164,8 @@ case "$EXPLORE_MODE" in
     *)               _NR_LAYOUT="list" ;;
 esac
 if [ -f "$COMP_DIR/carousel_grid_builder.py" ] && [ ! -L "$COMP_DIR/carousel_grid_builder.py" ] && command -v python3 >/dev/null 2>&1; then
-    python3 "$COMP_DIR/carousel_grid_builder.py" --wall-only "$_NR_LAYOUT" 2>/dev/null || true
+    [ "${NRV_PROGRESS:-0}" = "1" ] && printf "Updating Explore layout...\n"
+    python3 "$COMP_DIR/carousel_grid_builder.py" --wall-only "$_NR_LAYOUT" >/dev/null 2>&1 || true
     if [ "$EXPLORE_MODE" = "hybrid" ]; then
         python3 "$COMP_DIR/carousel_grid_builder.py" --sync-nogrid >/dev/null 2>&1 || true
     fi
@@ -263,6 +265,7 @@ fi
 
 # Optional RetroArch Theme Sync (Ozone + XMB + RGUI); automatically skips while RetroArch is running
 if [ "$ENABLE_RA_THEME" = "1" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ] && command -v python3 >/dev/null 2>&1; then
+    [ "${NRV_PROGRESS:-0}" = "1" ] && printf "Syncing RetroArch theme...\n"
     _RA_MSG=$(python3 "$COMP_DIR/retroarch_theme_sync.py" --apply --mode "$TARGET_MODE" --accent "$TARGET_ALT" --driver keep 2>&1)
     _RA_RC=$?
     if [ "$_RA_RC" -eq 2 ] && command -v logger >/dev/null 2>&1; then

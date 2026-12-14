@@ -1,6 +1,6 @@
 #!/bin/sh
 # HELP: NeoRetro Companion Setup, Hardware Personalizer & Options
-# ICON: custom
+# ICON: theme
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 1
 # PROTOCOL_VERSION: 1
@@ -118,14 +118,14 @@ if [ -d "/run/muos/storage/theme/NeoRetro Dark" ] && [ -d "/run/muos/storage/the
     HAS_BOTH_THEMES=1
 fi
 
-MODE_PICK=$(TASK_PROMPT "nrv_mode" "choice" "NeoRetro Companion Profile" "Detected $DEV_NAME ($RES_STR). Choose setup profile (re-run anytime to change):" "Lite (Art Only, No Daemons)|Full (All Modules)|Custom (Pick Modules)|Cancel" "Full (All Modules)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+MODE_PICK=$(TASK_PROMPT "nrv_mode" "choice" "NeoRetro Companion Setup" "Detected $DEV_NAME ($RES_STR). Choose a setup option (you can re-run this anytime):" "Art Only (No Background Tasks)|Full Setup (Recommended)|Custom Setup|Cancel" "Full Setup (Recommended)") || { TASK_COMPLETE "Cancelled"; exit 0; }
 
 case "$MODE_PICK" in
     "Cancel"|"")
         TASK_COMPLETE "Cancelled"
         exit 0
         ;;
-    "Lite (Art Only, No Daemons)")
+    "Art Only (No Background Tasks)")
         DO_PERSONALIZE=1
         DO_FOLDERS=1
         DO_COLL=0
@@ -134,7 +134,7 @@ case "$MODE_PICK" in
         DO_SCRAPPY=0
         DO_RA_THEME=0
         ;;
-    "Full (All Modules)")
+    "Full Setup (Recommended)")
         DO_PERSONALIZE=1
         DO_FOLDERS=1
         DO_COLL=1
@@ -144,19 +144,19 @@ case "$MODE_PICK" in
         DO_RA_THEME=1
         RA_DRIVER="keep"
         ;;
-    "Custom (Pick Modules)")
-        ANS=$(TASK_PROMPT "nrv_pers" "confirm" "1/7 Device Personalizer" "Personalize bootlogo, splashes, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+    "Custom Setup")
+        ANS=$(TASK_PROMPT "nrv_pers" "confirm" "1/7 Device Personalizer" "Personalize boot logo, splash screens, Explore icon & PortMaster card for $DEV_NAME?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_PERSONALIZE=1
 
-        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/7 Smart Folder Art" "Install 82 NeoRetro console cards matched to your ROM folders via core.cfg (with backup)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        ANS=$(TASK_PROMPT "nrv_fold" "confirm" "2/7 System Folder Artwork" "Install NeoRetro console cards for your ROM folders (originals backed up first)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_FOLDERS=1
 
-        ANS=$(TASK_PROMPT "nrv_coll" "confirm" "3/7 Live Collection Daemon" "Enable kernel inotify watcher to auto-build 1-4 tile Collection covers (0% idle CPU, pauses in-game)?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        ANS=$(TASK_PROMPT "nrv_coll" "confirm" "3/7 Auto Collection Covers" "Automatically build cover mosaics when you add or remove games in Collections?" "Yes|No" "Yes") || { TASK_COMPLETE "Cancelled"; exit 0; }
         [ "$ANS" = "Yes" ] && DO_COLL=1
 
         if [ "$HAS_BOTH_THEMES" = "1" ]; then
             while :; do
-                SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/7 Day & Night Switching" "Choose Day/Night schedule (or Manual Only to keep Toggle task with no boot script):" "Standard (07:00-20:00)|More Schedules...|Manual Only (No Daemon)|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+                SCHED_PICK=$(TASK_PROMPT "nrv_dn" "choice" "4/7 Day & Night Switching" "Choose automatic Day/Night schedule (or Manual Only to switch yourself):" "Standard (07:00-20:00)|More Schedules...|Manual Only|Off" "Standard (07:00-20:00)") || { TASK_COMPLETE "Cancelled"; exit 0; }
                 case "$SCHED_PICK" in
                     "Standard (07:00-20:00)") DO_DAYNIGHT=1; DAY_START=7; NIGHT_START=20; break ;;
                     "More Schedules...")
@@ -168,7 +168,7 @@ case "$MODE_PICK" in
                             *) continue ;;
                         esac
                         ;;
-                    "Manual Only (No Daemon)") DO_DAYNIGHT=0; break ;;
+                    "Manual Only") DO_DAYNIGHT=0; break ;;
                     *) SCHED_PICK="Off"; DO_DAYNIGHT=0; break ;;
                 esac
             done
@@ -199,7 +199,7 @@ case "$MODE_PICK" in
             fi
         fi
 
-        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/7 Visual Polish & Templates" "Apply instant boxart transitions (13) / clean History, and stage Scrappy XML + Artie masks?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        EXTRA_PICK=$(TASK_PROMPT "nrv_ext" "choice" "5/7 Visual Polish & Scrapers" "Turn on instant box art & clean History, and add NeoRetro templates for Scrappy and Artie?" "Both (Polish + Templates)|Visual Polish Only|Scraper Templates Only|None" "Both (Polish + Templates)") || { TASK_COMPLETE "Cancelled"; exit 0; }
         case "$EXTRA_PICK" in
             "Both (Polish + Templates)") DO_VISUAL=1; DO_SCRAPPY=1 ;;
             "Visual Polish Only")        DO_VISUAL=1; DO_SCRAPPY=0 ;;
@@ -207,7 +207,7 @@ case "$MODE_PICK" in
             *)                           DO_VISUAL=0; DO_SCRAPPY=0 ;;
         esac
 
-        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/7 Explore View Mode" "Choose how Explore displays consoles & games (changeable anytime via Explore View Mode task):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)|Cancel" "List (Classic Dual-Pane)") || { TASK_COMPLETE "Cancelled"; exit 0; }
+        EXP_PICK=$(TASK_PROMPT "nrv_exp" "choice" "6/7 Explore View Mode" "Choose how Explore shows consoles & games (Full Carousel takes a few minutes on big libraries):" "List (Classic Dual-Pane)|Hybrid (Consoles Carousel + Games List)|Full Carousel (Consoles + Games)|Cancel" "List (Classic Dual-Pane)") || { TASK_COMPLETE "Cancelled"; exit 0; }
         case "$EXP_PICK" in
             "Cancel"|"")                             TASK_COMPLETE "Cancelled"; exit 0 ;;
             "Hybrid (Consoles Carousel + Games List)") EXPLORE_MODE="hybrid" ;;
@@ -216,11 +216,11 @@ case "$MODE_PICK" in
         esac
 
         while :; do
-            RA_PICK=$(TASK_PROMPT "nrv_ra" "choice" "7/7 RetroArch Theme Sync" "Style RetroArch (Ozone + XMB + RGUI) in NeoRetro Dark/Light & IBM Plex Sans (reversible):" "All 3 Drivers (Keep Current)|Choose Specific Driver...|Off" "All 3 Drivers (Keep Current)") || { DO_RA_THEME=0; RA_DRIVER="keep"; break; }
+            RA_PICK=$(TASK_PROMPT "nrv_ra" "choice" "7/7 RetroArch Theme Sync" "Style RetroArch menus (Ozone, XMB, RGUI) to match NeoRetro Dark & Light (reversible):" "Match Current Menu|Pick Menu Style...|Off" "Match Current Menu") || { DO_RA_THEME=0; RA_DRIVER="keep"; break; }
             case "$RA_PICK" in
-                "All 3 Drivers (Keep Current)") DO_RA_THEME=1; RA_DRIVER="keep"; break ;;
-                "Choose Specific Driver...")
-                    RA_DRV_PICK=$(TASK_PROMPT "nrv_ra_drv" "choice" "7/7 RetroArch Driver" "Switch RetroArch menu_driver and apply NeoRetro theme:" "Ozone|XMB|RGUI|Back" "Ozone") || RA_DRV_PICK="Back"
+                "Match Current Menu") DO_RA_THEME=1; RA_DRIVER="keep"; break ;;
+                "Pick Menu Style...")
+                    RA_DRV_PICK=$(TASK_PROMPT "nrv_ra_drv" "choice" "7/7 RetroArch Menu Style" "Choose RetroArch menu style and apply NeoRetro theme:" "Ozone|XMB|RGUI|Back" "Ozone") || RA_DRV_PICK="Back"
                     case "$RA_DRV_PICK" in
                         "Ozone") DO_RA_THEME=1; RA_DRIVER="ozone"; break ;;
                         "XMB")   DO_RA_THEME=1; RA_DRIVER="xmb";   break ;;

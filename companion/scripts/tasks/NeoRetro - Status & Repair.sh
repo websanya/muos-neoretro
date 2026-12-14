@@ -1,6 +1,6 @@
 #!/bin/sh
-# HELP: Check NeoRetro Companion Status & Repair Explore Layout / .nogrid Drift
-# ICON: info
+# HELP: Check NeoRetro Companion Status & Fix Layout Issues
+# ICON: diagnostic
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 1
 # PROTOCOL_VERSION: 1
@@ -28,26 +28,27 @@ while :; do
 import json, sys
 exp = json.loads(sys.argv[1]) if sys.argv[1].strip() else {}
 ra = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
-theme = exp.get("active_theme", "unknown")
-mode = exp.get("explore_mode", "list")
-m_ng = exp.get("managed_nogrid_count", 0)
-u_ng = exp.get("unknown_nogrid_count", 0)
-unm = exp.get("unmounted_manifest_count", 0)
-drift = ", ".join(exp.get("drift", [])) or "none"
-ra_drv = ra.get("menu_driver", "unknown")
-ra_bk = "active" if ra.get("backup_exists") else "off"
-print(f"Theme: {theme} | Mode: {mode} | .nogrid: {m_ng} managed, {u_ng} unknown, {unm} unmounted SD | Drift: {drift} | RA: {ra_drv} ({ra_bk})")
+theme = exp.get("active_theme", "Unknown")
+mode_map = {"list": "List", "hybrid": "Hybrid", "carousel": "Full Carousel"}
+mode = mode_map.get(exp.get("explore_mode", "list"), exp.get("explore_mode", "List"))
+u_ng = int(exp.get("unknown_nogrid_count", 0) or 0)
+drift = exp.get("drift") or []
+ra_drv = str(ra.get("menu_driver", "ozone")).upper() if ra.get("menu_driver") in ("xmb", "rgui") else str(ra.get("menu_driver", "ozone")).title()
+ra_state = f"{ra_drv} (themed)" if ra.get("backup_exists") else f"{ra_drv} (stock)"
+health = "Layout needs repair." if drift else "Layout looks good."
+extra = f" Extra folder overrides: {u_ng}." if u_ng else ""
+print(f"Theme: {theme} | Explore: {mode} | RetroArch: {ra_state}. {health}{extra}")
 PY
     )
     UNK_CNT=$(printf "%s" "$EXP_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('unknown_nogrid_count', 0))" 2>/dev/null || echo 0)
 
     TASK_STATUS "$SUMMARY"
 
-    ACTION=$(TASK_PROMPT "nrv_stat_act" "choice" "NeoRetro Status & Repair" "$SUMMARY" "Repair Layout & Sync .nogrid|Remove Unknown .nogrid|Re-check Status|Done" "Done") || { TASK_COMPLETE "Done."; exit 0; }
+    ACTION=$(TASK_PROMPT "nrv_stat_act" "choice" "NeoRetro Status & Repair" "$SUMMARY" "Fix Layout & Folders|Clear Extra Overrides|Refresh|Done" "Done") || { TASK_COMPLETE "Done."; exit 0; }
 
     case "$ACTION" in
-        "Repair Layout & Sync .nogrid")
-            TASK_STATUS "Repairing Explore layout and syncing .nogrid markers..."
+        "Fix Layout & Folders")
+            TASK_STATUS "Fixing Explore layout and folder settings..."
             OUT=$(python3 "$COMP_DIR/carousel_grid_builder.py" --repair 2>&1)
             RC=$?
             if [ "$RC" -ne 0 ]; then
@@ -57,11 +58,11 @@ PY
             fi
             sync
             ;;
-        "Remove Unknown .nogrid")
+        "Clear Extra Overrides")
             if [ "${UNK_CNT:-0}" -eq 0 ]; then
-                TASK_STATUS "No unknown .nogrid files found."
+                TASK_STATUS "No extra folder overrides found."
             else
-                CONFIRM=$(TASK_PROMPT "nrv_clean_ng" "confirm" "Remove Unknown .nogrid" "Found $UNK_CNT unknown .nogrid file(s) not created by NeoRetro. Remove them?" "Remove|Cancel" "Cancel") || CONFIRM="Cancel"
+                CONFIRM=$(TASK_PROMPT "nrv_clean_ng" "confirm" "Clear Extra Overrides" "Found $UNK_CNT custom folder override(s) not made by NeoRetro. Remove them?" "Remove|Cancel" "Cancel") || CONFIRM="Cancel"
                 if [ "$CONFIRM" = "Remove" ]; then
                     OUT=$(python3 "$COMP_DIR/carousel_grid_builder.py" --repair --clean-unknown-nogrid 2>&1)
                     RC=$?
@@ -74,7 +75,7 @@ PY
                 fi
             fi
             ;;
-        "Re-check Status")
+        "Refresh")
             continue
             ;;
         *)

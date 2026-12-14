@@ -17,7 +17,7 @@ RUN_DIR="/run/neoretro-companion"
 
 TASK_BEGIN "neoretro_uninstall" "NeoRetro Companion Uninstall"
 
-ANS=$(TASK_PROMPT "nrv_uninst" "confirm" "Uninstall Companion" "Stop NeoRetro daemons, restore all backed-up original artwork/settings, and remove Companion?" "Uninstall|Cancel" "Cancel") || ANS="Cancel"
+ANS=$(TASK_PROMPT "nrv_uninst" "confirm" "Uninstall Companion" "Restore your original artwork and settings, and remove NeoRetro Companion?" "Uninstall|Cancel" "Cancel") || ANS="Cancel"
 if [ "$ANS" != "Uninstall" ]; then
     TASK_COMPLETE "Cancelled."
     exit 0

@@ -1,6 +1,6 @@
 #!/bin/sh
 # HELP: Frame Raw Game Covers into NeoRetro Cards (Per System, Reversible)
-# ICON: custom
+# ICON: sdcard
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 1
 # PROTOCOL_VERSION: 1
@@ -43,21 +43,21 @@ if [ ! -f "$COMP_DIR/prompt_pager.sh" ] || [ -L "$COMP_DIR/prompt_pager.sh" ]; t
 fi
 . "$COMP_DIR/prompt_pager.sh"
 
-SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | awk -F'|' 'NF>=2{if(n++)printf "|"; printf "%s (%s raw)",$1,$2}')
+SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | awk -F'|' 'NF>=2{if(n++)printf "|"; printf "%s (%s covers)",$1,$2}')
 
 if [ -z "$SYS_LIST" ]; then
-    TASK_COMPLETE "No unframed raw game covers found."
+    TASK_COMPLETE "No unframed game covers found."
     exit 0
 fi
 
-neoretro_prompt_page "nrv_f_sys" "Select System" "Choose system to frame (raw covers are backed up first):" "$SYS_LIST" "Cancel"
+neoretro_prompt_page "nrv_f_sys" "Select System" "Choose a system to frame (originals are backed up first):" "$SYS_LIST" "Cancel"
 PICK="$NRV_PROMPT_PICK"
 if [ "$NRV_PROMPT_STATUS" != "ok" ] || [ "$PICK" = "Cancel" ] || [ -z "$PICK" ]; then
     TASK_COMPLETE "Cancelled"
     exit 0
 fi
 
-SYS_NAME=$(printf "%s" "$PICK" | sed 's/ ([0-9]* raw)$//')
+SYS_NAME=$(printf "%s" "$PICK" | sed 's/ ([0-9]* covers)$//')
 case "$SYS_NAME" in
     ""|"."|".."|-*|*/*|*\\*)
         TASK_COMPLETE "Cancelled"
