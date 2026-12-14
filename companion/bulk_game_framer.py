@@ -26,6 +26,10 @@ SCREEN_W = Path("/opt/muos/device/config/screen/width")
 SCREEN_H = Path("/opt/muos/device/config/screen/height")
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import nrv_state  # noqa: E402
+
 TPL_ROOT = SCRIPT_DIR / "templates"
 FONTS_DIR = SCRIPT_DIR / "fonts"
 MAGICK = shutil.which("magick") or "/usr/bin/magick"
@@ -226,21 +230,22 @@ def main() -> None:
     bk_dir.mkdir(parents=True, exist_ok=True)
 
     done = 0
-    for idx, raw_p in enumerate(raws, 1):
-        bk = bk_dir / raw_p.name
-        if bk.is_symlink() or raw_p.is_symlink():
-            continue
-        if not bk.exists():
-            shutil.copy2(raw_p, bk)
-        ok_d = frame_one(bk, args.system, "dark", res, (sys_dir / "box_dark") / raw_p.name)
-        ok_l = frame_one(bk, args.system, "light", res, (sys_dir / "box_light") / raw_p.name)
-        active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
-        if active_src.is_file() and not active_src.is_symlink():
-            shutil.copy2(active_src, raw_p)
-        if ok_d or ok_l:
-            done += 1
-        if idx == 1 or idx % 5 == 0 or idx == len(raws):
-            print(f"Framing {args.system}: {idx}/{len(raws)}", flush=True)
+    with nrv_state.inhibit_idle_sleep():
+        for idx, raw_p in enumerate(raws, 1):
+            bk = bk_dir / raw_p.name
+            if bk.is_symlink() or raw_p.is_symlink():
+                continue
+            if not bk.exists():
+                shutil.copy2(raw_p, bk)
+            ok_d = frame_one(bk, args.system, "dark", res, (sys_dir / "box_dark") / raw_p.name)
+            ok_l = frame_one(bk, args.system, "light", res, (sys_dir / "box_light") / raw_p.name)
+            active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
+            if active_src.is_file() and not active_src.is_symlink():
+                shutil.copy2(active_src, raw_p)
+            if ok_d or ok_l:
+                done += 1
+            if idx == 1 or idx % 5 == 0 or idx == len(raws):
+                print(f"Framing {args.system}: {idx}/{len(raws)}", flush=True)
     print(f"Done: framed {done}/{len(raws)} covers for {args.system}.", flush=True)
 
 

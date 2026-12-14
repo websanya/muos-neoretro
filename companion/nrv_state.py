@@ -8,6 +8,7 @@ import errno
 import fcntl
 import json
 import os
+import signal
 import struct
 import tempfile
 import time
@@ -18,8 +19,11 @@ from typing import Any, Iterator
 STORAGE = Path("/run/muos/storage")
 BK_DIR = STORAGE / "backup/neoretro-companion"
 THEME_ACTIVE_DEFAULT = Path("/opt/muos/config/theme/active")
+POWER_SETTINGS_DIR = Path("/opt/muos/config/settings/power")
 LOCK_NAME = ".companion.lock"
 STATE_NAME = "state.json"
+SLEEP_BACKUP_NAME = "power_sleep_backup.json"
+SLEEP_KEYS = ("idle_display", "idle_sleep", "shutdown")
 ABSENT_SENTINEL = "__ABSENT__"
 COMPANION_VERSION = "1.2.1"
 
@@ -329,3 +333,120 @@ def inject_png_text(path: Path, keyword: str, value: str) -> None:
     if not inserted:
         raise ValueError(f"PNG missing IHDR chunk: {path}")
     atomic_write_bytes(path, b"".join(parts))
+
+
+def restore_idle_sleep(
+    power_dir: Path | None = None,
+    backup_path: Path | None = None,
+) -> bool:
+    """Restore muOS power sleep timers from `power_sleep_backup.json` if present."""
+    pdir = power_dir or POWER_SETTINGS_DIR
+    bp = backup_path or (BK_DIR / SLEEP_BACKUP_NAME)
+    if bp.is_symlink() or not bp.is_file():
+        return False
+    try:
+        saved = json.loads(bp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        bp.unlink(missing_ok=True)
+        return False
+    if not isinstance(saved, dict):
+        bp.unlink(missing_ok=True)
+        return False
+    restored = False
+    if pdir.is_dir() and not pdir.is_symlink():
+        for key in SLEEP_KEYS:
+            val = saved.get(key)
+            if val is None:
+                continue
+            sval = str(val).strip()
+            if not sval.isdigit():
+                continue
+            target = pdir / key
+            if not is_safe_target(target):
+                continue
+            try:
+                atomic_write_text(target, sval)
+                restored = True
+            except OSError:
+                pass
+    bp.unlink(missing_ok=True)
+    return restored
+
+
+@contextlib.contextmanager
+def inhibit_idle_sleep(
+    power_dir: Path | None = None,
+    backup_path: Path | None = None,
+) -> Iterator[bool]:
+    """Temporarily disable muOS idle sleep/display/shutdown timers during long renders.
+
+    Persists original timer values to `power_sleep_backup.json` before zeroing them so
+    that normal exit, SIGINT/SIGTERM cancellation, or a hard power-off recovery on next
+    boot/status run all restore the user's original power settings.
+    """
+    pdir = power_dir or POWER_SETTINGS_DIR
+    bp = backup_path or (BK_DIR / SLEEP_BACKUP_NAME)
+    if pdir.is_symlink() or not pdir.is_dir():
+        yield False
+        return
+
+    saved: dict[str, str] = {}
+    if bp.is_file() and not bp.is_symlink():
+        try:
+            existing = json.loads(bp.read_text(encoding="utf-8"))
+            if isinstance(existing, dict):
+                for key in SLEEP_KEYS:
+                    if key in existing and str(existing[key]).strip().isdigit():
+                        saved[key] = str(existing[key]).strip()
+        except (OSError, ValueError):
+            saved = {}
+
+    if not saved:
+        for key in SLEEP_KEYS:
+            fp = pdir / key
+            if fp.is_symlink() or not fp.is_file():
+                continue
+            try:
+                raw = fp.read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+            if raw.isdigit():
+                saved[key] = raw
+        if not saved or all(v == "0" for v in saved.values()):
+            yield False
+            return
+        try:
+            atomic_write_text(bp, json.dumps(saved, indent=2, sort_keys=True) + "\n")
+        except OSError:
+            yield False
+            return
+
+    for key in saved:
+        target = pdir / key
+        if is_safe_target(target):
+            try:
+                atomic_write_text(target, "0")
+            except OSError:
+                pass
+
+    prev_handlers: dict[int, Any] = {}
+
+    def _handle_signal(signum: int, _frame: Any) -> None:
+        raise SystemExit(128 + signum)
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            prev_handlers[sig] = signal.getsignal(sig)
+            signal.signal(sig, _handle_signal)
+        except (ValueError, OSError):
+            pass
+
+    try:
+        yield True
+    finally:
+        for sig, handler in prev_handlers.items():
+            try:
+                signal.signal(sig, handler)
+            except (ValueError, OSError):
+                pass
+        restore_idle_sleep(pdir, bp)

@@ -431,6 +431,77 @@ class ExploreCarouselTest(unittest.TestCase):
             self.assertEqual(sfm.resolve_aid(name), "neocd", name)
         self.assertIn("neocd", cgb.CONSOLE_TAGS)
 
+    def test_inhibit_idle_sleep_zeros_and_restores_on_normal_and_error_exit(self) -> None:
+        pdir = self.bk_dir.parent / "power"
+        pdir.mkdir()
+        (pdir / "idle_display").write_text("120", encoding="utf-8")
+        (pdir / "idle_sleep").write_text("300", encoding="utf-8")
+        (pdir / "shutdown").write_text("600", encoding="utf-8")
+        bp = self.bk_dir / nrv_state.SLEEP_BACKUP_NAME
+
+        with nrv_state.inhibit_idle_sleep(pdir, bp) as active:
+            self.assertTrue(active)
+            self.assertTrue(bp.is_file())
+            self.assertEqual((pdir / "idle_display").read_text(encoding="utf-8"), "0")
+            self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "0")
+            self.assertEqual((pdir / "shutdown").read_text(encoding="utf-8"), "0")
+
+        self.assertFalse(bp.exists())
+        self.assertEqual((pdir / "idle_display").read_text(encoding="utf-8"), "120")
+        self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "300")
+        self.assertEqual((pdir / "shutdown").read_text(encoding="utf-8"), "600")
+
+        with self.assertRaises(RuntimeError):
+            with nrv_state.inhibit_idle_sleep(pdir, bp) as active:
+                self.assertTrue(active)
+                self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "0")
+                raise RuntimeError("simulated cancel")
+
+        self.assertFalse(bp.exists())
+        self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "300")
+
+    def test_inhibit_idle_sleep_recovers_after_crash_and_preserves_original_backup(self) -> None:
+        pdir = self.bk_dir.parent / "power_crash"
+        pdir.mkdir()
+        (pdir / "idle_display").write_text("0", encoding="utf-8")
+        (pdir / "idle_sleep").write_text("0", encoding="utf-8")
+        (pdir / "shutdown").write_text("0", encoding="utf-8")
+        self.bk_dir.mkdir(parents=True, exist_ok=True)
+        bp = self.bk_dir / "crash_sleep_backup.json"
+        bp.write_text('{"idle_display": "120", "idle_sleep": "300", "shutdown": "600"}\n', encoding="utf-8")
+
+        with nrv_state.inhibit_idle_sleep(pdir, bp) as active:
+            self.assertTrue(active)
+            self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "0")
+
+        self.assertFalse(bp.exists())
+        self.assertEqual((pdir / "idle_display").read_text(encoding="utf-8"), "120")
+        self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "300")
+        self.assertEqual((pdir / "shutdown").read_text(encoding="utf-8"), "600")
+
+        # Direct restore_idle_sleep recovery (e.g. on next boot or --status)
+        (pdir / "idle_sleep").write_text("0", encoding="utf-8")
+        bp.write_text('{"idle_sleep": "300"}\n', encoding="utf-8")
+        self.assertTrue(nrv_state.restore_idle_sleep(pdir, bp))
+        self.assertFalse(bp.exists())
+        self.assertEqual((pdir / "idle_sleep").read_text(encoding="utf-8"), "300")
+
+    def test_inhibit_idle_sleep_skips_when_already_zero_or_symlink(self) -> None:
+        pdir = self.bk_dir.parent / "power_zero"
+        pdir.mkdir()
+        (pdir / "idle_display").write_text("0", encoding="utf-8")
+        (pdir / "idle_sleep").write_text("0", encoding="utf-8")
+        bp = self.bk_dir / "zero_sleep_backup.json"
+        with nrv_state.inhibit_idle_sleep(pdir, bp) as active:
+            self.assertFalse(active)
+            self.assertFalse(bp.exists())
+
+        sym_dir = self.bk_dir.parent / "power_sym"
+        sym_dir.symlink_to(pdir)
+        with nrv_state.inhibit_idle_sleep(sym_dir, bp) as active:
+            self.assertFalse(active)
+            self.assertFalse(bp.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

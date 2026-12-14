@@ -10,6 +10,12 @@ umask 022
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
 CFG="$COMP_DIR/config.env"
 
+# Recover power sleep timers if a previous long render was interrupted by hard power-off
+_SLEEP_BK="/run/muos/storage/backup/neoretro-companion/power_sleep_backup.json"
+if [ -f "$_SLEEP_BK" ] && [ ! -L "$_SLEEP_BK" ] && command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import sys; sys.path.insert(0, "/run/muos/storage/init/neoretro-companion"); import nrv_state; nrv_state.restore_idle_sleep()' 2>/dev/null || true
+fi
+
 ENABLE_DAYNIGHT=0
 DAY_START=7
 NIGHT_START=20

@@ -1535,6 +1535,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.status:
+            nrv_state.restore_idle_sleep()
             rep = status_report()
             if args.json:
                 print(json.dumps(rep, indent=2, sort_keys=True))
@@ -1551,6 +1552,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.repair:
+            nrv_state.restore_idle_sleep()
             res_rep = repair_explore(clean_unknown_nogrid=args.clean_unknown_nogrid)
             if args.json:
                 print(json.dumps(res_rep, indent=2, sort_keys=True))
@@ -1609,11 +1611,18 @@ def main(argv: list[str] | None = None) -> int:
 
         res = detect_res()
         if args.mode:
-            apply_mode(args.mode, skip_games=args.consoles_only, force=args.force, active_only=args.active_only)
+            if args.mode in ("hybrid", "carousel"):
+                with nrv_state.inhibit_idle_sleep():
+                    apply_mode(args.mode, skip_games=args.consoles_only, force=args.force, active_only=args.active_only)
+            else:
+                nrv_state.restore_idle_sleep()
+                apply_mode(args.mode, skip_games=args.consoles_only, force=args.force, active_only=args.active_only)
         elif args.games:
-            build_game_grids(res, target_sys=args.system, force=args.force, active_only=args.active_only)
+            with nrv_state.inhibit_idle_sleep():
+                build_game_grids(res, target_sys=args.system, force=args.force, active_only=args.active_only)
         elif args.consoles_only:
-            build_console_grids(res, force=args.force)
+            with nrv_state.inhibit_idle_sleep():
+                build_console_grids(res, force=args.force)
         return 0
     except Exception as exc:
         print(f"Explore carousel error: {exc}", file=sys.stderr)
