@@ -2653,7 +2653,7 @@
     }
 
     if (currentScreen === "hud") {
-      const safeKind = hasOwn(VALID_HUD_KINDS, currentHudKind) ? currentHudKind : "volume";
+      const safeKind = currentHudKind === "bright" ? "bright" : (currentHudKind === "battery" ? "battery" : "volume");
       const safeStep = Math.max(0, Math.min(9, Math.floor(Number(volStep) || 0)));
       const spriteSrc = "assets/hud/" + mode + "/" + safeKind + "_" + safeStep + ".png";
       const kindLabel = I18N[currentLang].demo.hudKinds[safeKind] || safeKind;
@@ -3628,8 +3628,9 @@
     document.querySelectorAll("[data-hud-kind]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const k = btn.getAttribute("data-hud-kind");
-        if (!hasOwn(VALID_HUD_KINDS, k)) return;
-        currentHudKind = k;
+        const safeK = k === "volume" ? "volume" : (k === "bright" ? "bright" : (k === "battery" ? "battery" : null));
+        if (!safeK) return;
+        currentHudKind = safeK;
         renderHandheldScreen(false);
       });
     });
