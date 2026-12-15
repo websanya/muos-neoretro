@@ -13,7 +13,7 @@ umask 022
 TASK_BEGIN "neoretro_toggle_dn" "Toggle NeoRetro Dark / Light"
 CUR=$(cat /opt/muos/config/theme/active 2>/dev/null || echo "")
 case "$CUR" in
-    "NeoRetro Light") NEXT="dark"; LABEL="Dark" ;;
+    "NeoRetro Light"|"NeoRetro-Light") NEXT="dark"; LABEL="Dark" ;;
     *) NEXT="light"; LABEL="Light" ;;
 esac
 

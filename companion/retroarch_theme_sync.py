@@ -457,15 +457,16 @@ def detect_accent(
     theme_root: Path,
     companion_cfg: Path,
 ) -> str:
-    theme_name = "NeoRetro Light" if mode == "light" else "NeoRetro Dark"
-    active_txt = theme_root / theme_name / "active.txt"
-    if active_txt.is_file() and not active_txt.is_symlink():
-        try:
-            alt = active_txt.read_text(encoding="utf-8", errors="ignore").strip()
-            if alt:
-                return normalize_accent(alt, mode)
-        except OSError:
-            pass
+    candidates = nrv_state.NEORETRO_THEME_NAMES.get(mode, ("NeoRetro Dark", "NeoRetro-Dark"))
+    for theme_name in (*candidates, "active"):
+        active_txt = theme_root / theme_name / "active.txt"
+        if active_txt.is_file() and not active_txt.is_symlink():
+            try:
+                alt = active_txt.read_text(encoding="utf-8", errors="ignore").strip()
+                if alt:
+                    return normalize_accent(alt, mode)
+            except OSError:
+                pass
     env = read_simple_env(companion_cfg)
     key = "LIGHT_ALT" if mode == "light" else "DARK_ALT"
     if key in env:

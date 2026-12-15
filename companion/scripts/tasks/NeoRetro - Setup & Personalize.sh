@@ -113,8 +113,13 @@ DO_SCRAPPY=0
 DO_RA_THEME="$ENABLE_RA_THEME"
 RA_DRIVER="keep"
 
+THEME_DARK_NAME="NeoRetro Dark"
+[ ! -d "/run/muos/storage/theme/$THEME_DARK_NAME" ] && [ -d "/run/muos/storage/theme/NeoRetro-Dark" ] && THEME_DARK_NAME="NeoRetro-Dark"
+THEME_LIGHT_NAME="NeoRetro Light"
+[ ! -d "/run/muos/storage/theme/$THEME_LIGHT_NAME" ] && [ -d "/run/muos/storage/theme/NeoRetro-Light" ] && THEME_LIGHT_NAME="NeoRetro-Light"
+
 HAS_BOTH_THEMES=0
-if [ -d "/run/muos/storage/theme/NeoRetro Dark" ] && [ -d "/run/muos/storage/theme/NeoRetro Light" ]; then
+if [ -d "/run/muos/storage/theme/$THEME_DARK_NAME" ] && [ -d "/run/muos/storage/theme/$THEME_LIGHT_NAME" ]; then
     HAS_BOTH_THEMES=1
 fi
 
@@ -248,8 +253,8 @@ STEALTH_BRI=18
 DARK_BRI=45
 LIGHT_BRI=95
 WARMTH_SYNC=$WARMTH_SYNC
-THEME_DARK="NeoRetro Dark"
-THEME_LIGHT="NeoRetro Light"
+THEME_DARK="$THEME_DARK_NAME"
+THEME_LIGHT="$THEME_LIGHT_NAME"
 DARK_ALT="$DARK_ALT"
 LIGHT_ALT="$LIGHT_ALT"
 EXPLORE_MODE="$EXPLORE_MODE"

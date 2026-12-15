@@ -174,7 +174,7 @@ def active_is_light() -> bool:
     except Exception:
         try:
             name = Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").strip().lower()
-            return name == "neoretro light"
+            return name in ("neoretro light", "neoretro-light")
         except OSError:
             return False
 

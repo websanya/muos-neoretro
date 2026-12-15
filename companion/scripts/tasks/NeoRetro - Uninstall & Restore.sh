@@ -140,7 +140,7 @@ else
             cp -- "$BK_DIR/Folder/grid"/* "$DST/" 2>/dev/null || true
         fi
     fi
-    for TN in "NeoRetro Dark" "NeoRetro Light" "active"; do
+    for TN in "NeoRetro Dark" "NeoRetro-Dark" "NeoRetro Light" "NeoRetro-Light" "active"; do
         for RD in "/run/muos/storage/theme/$TN"/*; do
             if [ -f "$RD/image/wall/muxplore_list.png" ] && [ ! -L "$RD/image/wall/muxplore.png" ]; then
                 cp -- "$RD/image/wall/muxplore_list.png" "$RD/image/wall/muxplore.png" 2>/dev/null || true

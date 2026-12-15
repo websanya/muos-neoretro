@@ -502,6 +502,21 @@ class ExploreCarouselTest(unittest.TestCase):
             self.assertFalse(active)
             self.assertFalse(bp.exists())
 
+    def test_hyphenated_muxthm_theme_names_recognized(self) -> None:
+        # Installing NeoRetro-Dark.muxthm / NeoRetro-Light.muxthm sets hyphenated names in muOS.
+        for name, expected in (
+            ("NeoRetro Dark", "dark"),
+            ("NeoRetro-Dark", "dark"),
+            ("NeoRetro Light", "light"),
+            ("NeoRetro-Light", "light"),
+            ("neoretro-light", "light"),
+        ):
+            self.assertTrue(nrv_state.is_neoretro_theme(name))
+            self.assertEqual(nrv_state.neoretro_theme_mode(name), expected)
+        for foreign in ("muOS Default", "NeoRetro Custom", "", None):
+            self.assertFalse(nrv_state.is_neoretro_theme(foreign))
+            self.assertIsNone(nrv_state.neoretro_theme_mode(foreign))
+
 
 if __name__ == "__main__":
     unittest.main()

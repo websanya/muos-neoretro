@@ -72,6 +72,12 @@ fi
 THEME_DIR="/run/muos/storage/theme"
 DARK_NAME="$THEME_DARK"
 LIGHT_NAME="$THEME_LIGHT"
+if [ ! -d "$THEME_DIR/$DARK_NAME" ] && [ -d "$THEME_DIR/NeoRetro-Dark" ]; then
+    DARK_NAME="NeoRetro-Dark"
+fi
+if [ ! -d "$THEME_DIR/$LIGHT_NAME" ] && [ -d "$THEME_DIR/NeoRetro-Light" ]; then
+    LIGHT_NAME="NeoRetro-Light"
+fi
 
 if [ ! -d "$THEME_DIR/$DARK_NAME" ] || [ ! -d "$THEME_DIR/$LIGHT_NAME" ]; then
     exit 0
@@ -81,7 +87,7 @@ fi
 CUR_THEME=$(cat /opt/muos/config/theme/active 2>/dev/null || true)
 if [ -z "$FORCE_MODE" ]; then
     case "$CUR_THEME" in
-        "$DARK_NAME"|"$LIGHT_NAME") ;;
+        "$DARK_NAME"|"$LIGHT_NAME"|"NeoRetro Dark"|"NeoRetro-Dark"|"NeoRetro Light"|"NeoRetro-Light") ;;
         *) exit 0 ;;
     esac
 fi

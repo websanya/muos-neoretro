@@ -29,9 +29,23 @@ COMPANION_VERSION = "1.2.1"
 
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
+NEORETRO_THEME_NAMES: dict[str, tuple[str, ...]] = {
+    "dark": ("NeoRetro Dark", "NeoRetro-Dark"),
+    "light": ("NeoRetro Light", "NeoRetro-Light"),
+}
+
+ALL_NEORETRO_THEME_DIRS: tuple[str, ...] = (
+    "NeoRetro Dark",
+    "NeoRetro-Dark",
+    "NeoRetro Light",
+    "NeoRetro-Light",
+)
+
 NEORETRO_THEMES_LOWER: dict[str, str] = {
     "neoretro dark": "dark",
+    "neoretro-dark": "dark",
     "neoretro light": "light",
+    "neoretro-light": "light",
 }
 
 

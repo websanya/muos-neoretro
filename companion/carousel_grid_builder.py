@@ -1057,7 +1057,7 @@ def swap_explore_layout(carousel: bool) -> int:
     and only touches `theme/active` when the active theme is NeoRetro Dark/Light.
     """
     active_name = active_theme_name()
-    themes_to_touch = ["NeoRetro Dark", "NeoRetro Light"]
+    themes_to_touch = list(nrv_state.ALL_NEORETRO_THEME_DIRS)
     if active_name is None or nrv_state.is_neoretro_theme(active_name):
         themes_to_touch.append("active")
 
