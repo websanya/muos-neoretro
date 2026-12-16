@@ -78,9 +78,11 @@ class PixelGeometryTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            fonts_dir = REPO_ROOT / "assets" / "fonts"
-            if not (fonts_dir / "IBMPlexSans-Bold.ttf").is_file():
-                fonts_dir = REPO_ROOT / "companion" / "fonts"
+            fonts_dir = REPO_ROOT / "fonts"
+            self.assertTrue(
+                (fonts_dir / "IBMPlexSans-Bold.ttf").is_file(),
+                f"Expected bundled fonts in {fonts_dir}",
+            )
 
             for label, size in (
                 ("square_300x300", (300, 300)),
@@ -90,7 +92,18 @@ class PixelGeometryTest(unittest.TestCase):
                 with self.subTest(case=label, size=size):
                     raw_p = root / f"{label}.png"
                     out_p = root / f"{label}_framed.png"
-                    Image.new("RGBA", size, (*marker_rgb, 255)).save(raw_p)
+                    # Add a 2px distinct border around the magenta fill so ImageMagick -trim
+                    # preserves the exact cover aspect ratio (a 100% uniform image trims to 1x1).
+                    cover = Image.new("RGBA", size, (*marker_rgb, 255))
+                    px_c = cover.load()
+                    w_c, h_c = size
+                    for x in range(w_c):
+                        px_c[x, 0] = (20, 20, 20, 255)
+                        px_c[x, h_c - 1] = (20, 20, 20, 255)
+                    for y in range(h_c):
+                        px_c[0, y] = (20, 20, 20, 255)
+                        px_c[w_c - 1, y] = (20, 20, 20, 255)
+                    cover.save(raw_p)
 
                     with (
                         mock.patch.object(bgf, "MAGICK", self.magick_bin),
