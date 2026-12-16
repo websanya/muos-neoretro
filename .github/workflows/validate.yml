@@ -75,7 +75,7 @@ jobs:
       - name: Install system & pinned Python dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends librsvg2-bin ffmpeg shellcheck
+          sudo apt-get install -y --no-install-recommends librsvg2-bin ffmpeg shellcheck imagemagick
           python3 -m pip install --no-cache-dir -r requirements-build.txt
 
       - name: Build 5-resolution release & run strict theme validation
@@ -85,6 +85,13 @@ jobs:
           else
             python3 tools/build-release.py --no-mp4
           fi
+
+      - name: Verify release archives, ImageMagick pixel centering & profile simulation
+        env:
+          REQUIRE_RELEASE_ARTIFACTS: "1"
+          REQUIRE_PIXEL_TESTS: "1"
+        run: |
+          python3 -m unittest tests/test_release_artifacts.py tests/test_pixel_geometry.py tests/test_profile_simulation.py -v
 
       - name: Lint NeoRetro Dark with muos-theme-lint
         uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1

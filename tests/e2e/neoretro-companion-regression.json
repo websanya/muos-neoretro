@@ -1,0 +1,59 @@
+{
+  "name": "neoretro-companion-regression",
+  "output_dir": "artifacts/e2e/companion-regression",
+  "steps": [
+    {
+      "type": "assert_cmd",
+      "cmd": ["test", "-f", "/run/muos/storage/init/neoretro-companion/nrv_state.py"],
+      "exit_code": 0
+    },
+    {
+      "type": "screenshot",
+      "as": "01_main_menu"
+    },
+    {
+      "type": "assert_nonblank",
+      "screenshot": "01_main_menu"
+    },
+    {
+      "type": "press",
+      "button": "A"
+    },
+    {
+      "type": "sleep",
+      "seconds": 1.2
+    },
+    {
+      "type": "screenshot",
+      "as": "02_explore_carousel"
+    },
+    {
+      "type": "assert_nonblank",
+      "screenshot": "02_explore_carousel"
+    },
+    {
+      "type": "press",
+      "button": "RIGHT"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.8
+    },
+    {
+      "type": "screenshot",
+      "as": "03_explore_carousel_next"
+    },
+    {
+      "type": "assert_nonblank",
+      "screenshot": "03_explore_carousel_next"
+    },
+    {
+      "type": "press",
+      "button": "B"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.8
+    }
+  ]
+}
