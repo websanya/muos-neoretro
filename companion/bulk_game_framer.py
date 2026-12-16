@@ -69,13 +69,13 @@ def detect_res() -> str:
     return "640x480"
 
 
-def has_nrv_tag(p: Path) -> bool:
+def read_nrv_tag(p: Path) -> str | None:
     if p.is_symlink() or not p.is_file():
-        return False
+        return None
     try:
         with p.open("rb") as fp:
             if fp.read(8) != b"\x89PNG\r\n\x1a\n":
-                return False
+                return None
             while True:
                 hdr = fp.read(8)
                 if len(hdr) < 8:
@@ -85,14 +85,26 @@ def has_nrv_tag(p: Path) -> bool:
                     data = fp.read(length)
                     fp.read(4)
                     if data.startswith(b"NRV_Card\x00"):
-                        return True
+                        return data[len(b"NRV_Card\x00"):].decode("utf-8", errors="ignore")
                 elif ctype in (b"IDAT", b"IEND"):
                     break
                 else:
                     fp.seek(length + 4, 1)
     except (OSError, struct.error):
-        return False
-    return False
+        return None
+    return None
+
+
+def has_nrv_tag(p: Path) -> bool:
+    return read_nrv_tag(p) is not None
+
+
+def needs_framing(p: Path, bk: Path) -> bool:
+    tag = read_nrv_tag(p)
+    if tag is None:
+        return True
+    # Upgrade legacy v1 (NorthWest-aligned) cards when original raw backup is available.
+    return tag.startswith("v1;") and is_valid_png(bk)
 
 
 def esc(s: str) -> str:
@@ -144,7 +156,21 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
         "-fill", "none", "-stroke", stage_bd, "-strokewidth", "2",
         "-draw", f"roundrectangle {st[0]},{st[1]} {st[2]},{st[3]} {cm['stage_r']},{cm['stage_r']}",
         "-stroke", "none",
-        "(", f"png:{raw_png}", "-trim", "+repage", "-filter", "Triangle", "-resize", f"{cw}x{ch}", ")",
+        "(",
+        f"png:{raw_png}",
+        "-trim",
+        "+repage",
+        "-filter",
+        "Triangle",
+        "-resize",
+        f"{cw}x{ch}",
+        "-background",
+        "none",
+        "-gravity",
+        "Center",
+        "-extent",
+        f"{cw}x{ch}",
+        ")",
         "-gravity", "NorthWest",
         "-geometry", f"+{st[0] + pad}+{st[1] + pad}",
         "-composite",
@@ -152,7 +178,7 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
         "-annotate", f"+{cm['text_x']}+{cm['line1_y']}", esc(title),
         "-font", mono_f, "-pointsize", str(cm["font_mono"]), "-fill", th["muted"],
         "-annotate", f"+{cm['text_x']}+{cm['line2_y']}", esc(sys_name[:32]),
-        "-set", "NRV_Card", f"v1;stage={st[0]},{st[1]},{sw},{sh}",
+        "-set", "NRV_Card", f"v2;stage={st[0]},{st[1]},{sw},{sh}",
         "-define", "png:compression-level=2",
     ]
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -186,10 +212,11 @@ def main() -> None:
                     continue
                 box = d / "box"
                 if box.is_dir() and not box.is_symlink():
+                    bk_sys = BACKUP_ROOT / d.name
                     cnt = sum(
                         1
                         for p in box.glob("*.png")
-                        if not p.name.startswith(".") and is_valid_png(p) and not has_nrv_tag(p)
+                        if not p.name.startswith(".") and is_valid_png(p) and needs_framing(p, bk_sys / p.name)
                     )
                     if cnt > 0:
                         print(f"{d.name}|{cnt}")
@@ -212,22 +239,19 @@ def main() -> None:
         sys.exit(1)
 
     res = detect_res()
-    is_light = False
-    try:
-        is_light = "light" in Path("/opt/muos/config/theme/active").read_text(encoding="utf-8").lower()
-    except OSError:
-        is_light = False
+    is_light = nrv_state.active_is_light()
 
-    raws = [
-        p
-        for p in sorted(box_dir.glob("*.png"))
-        if not p.name.startswith(".") and is_valid_png(p) and not has_nrv_tag(p)
-    ]
-    print(f"Framing {len(raws)} covers in {args.system} ({res})...", flush=True)
     bk_dir = BACKUP_ROOT / args.system
     if bk_dir.is_symlink() or not bk_dir.resolve().is_relative_to(BACKUP_ROOT.resolve()):
         sys.exit(1)
     bk_dir.mkdir(parents=True, exist_ok=True)
+
+    raws = [
+        p
+        for p in sorted(box_dir.glob("*.png"))
+        if not p.name.startswith(".") and is_valid_png(p) and needs_framing(p, bk_dir / p.name)
+    ]
+    print(f"Framing {len(raws)} covers in {args.system} ({res})...", flush=True)
 
     done = 0
     with nrv_state.inhibit_idle_sleep():
