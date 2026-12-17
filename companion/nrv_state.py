@@ -267,8 +267,46 @@ def read_png_dimensions(path: Path) -> tuple[int, int] | None:
         return None
 
 
+def png_has_alpha(path: Path) -> bool:
+    """Return True if `path` is a PNG with an alpha channel (color type 4/6) or tRNS chunk."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        with path.open("rb") as fp:
+            hdr = fp.read(29)
+            if len(hdr) < 29 or hdr[:8] != PNG_SIG:
+                return False
+            length, ctype = struct.unpack(">I4s", hdr[8:16])
+            if ctype != b"IHDR" or length < 13:
+                return False
+            color_type = hdr[25]
+            if color_type in (4, 6):
+                return True
+            if color_type not in (0, 2, 3):
+                return False
+            fp.seek(8 + 12 + length)
+            while True:
+                ch = fp.read(8)
+                if len(ch) < 8:
+                    break
+                clen, ctyp = struct.unpack(">I4s", ch)
+                if ctyp == b"tRNS":
+                    return True
+                if ctyp in (b"IDAT", b"IEND"):
+                    break
+                fp.seek(clen + 4, os.SEEK_CUR)
+    except (OSError, struct.error):
+        return False
+    return False
+
+
 def read_png_text_chunks(path: Path) -> dict[str, str]:
-    """Read all PNG `tEXt` chunks from `path` in pure stdlib."""
+    """Read all PNG `tEXt` and `zTXt` chunks from `path`, scanning up to IEND.
+
+    Text chunks may legally appear AFTER IDAT (ImageMagick `-set` writes them there),
+    so the scan must not stop at the image data — only at IEND. `zTXt` payloads are
+    zlib-decompressed with the decompressed output capped at 65536 bytes.
+    """
     out: dict[str, str] = {}
     if path.is_symlink() or not path.is_file():
         return out
@@ -292,6 +330,30 @@ def read_png_text_chunks(path: Path) -> dict[str, str]:
                         val = v_raw.decode("utf-8", errors="ignore")
                         if key:
                             out[key] = val
+                elif ctype == b"zTXt" and length <= 65536:
+                    data = fp.read(length)
+                    crc_bytes = fp.read(4)
+                    if len(data) != length or len(crc_bytes) != 4:
+                        break
+                    if b"\x00" in data:
+                        k_raw, rest = data.split(b"\x00", 1)
+                        # PNG-spec zTXt: keyword, NUL, compression method (0=deflate),
+                        # then the zlib stream. Decompress with a hard cap — ask for
+                        # 65537 bytes so an oversized stream is detectable — and drop
+                        # anything longer than 65536 or corrupt without failing.
+                        if rest[:1] == b"\x00":
+                            try:
+                                decomp = zlib.decompressobj()
+                                val_raw = decomp.decompress(rest[1:], 65537)
+                                if not decomp.eof or decomp.unconsumed_tail:
+                                    val_raw = None
+                            except zlib.error:
+                                val_raw = None
+                            if val_raw is not None and len(val_raw) <= 65536:
+                                key = k_raw.decode("latin-1", errors="ignore")
+                                val = val_raw.decode("utf-8", errors="ignore")
+                                if key:
+                                    out[key] = val
                 elif ctype == b"IEND":
                     break
                 else:
@@ -339,7 +401,7 @@ def inject_png_text(path: Path, keyword: str, value: str) -> None:
         payload = raw[pos + 8 : pos + 8 + length]
         pos = end
 
-        if ctype == b"tEXt" and payload.startswith(key_bytes + b"\x00"):
+        if ctype in (b"tEXt", b"zTXt") and payload.startswith(key_bytes + b"\x00"):
             continue
 
         parts.append(chunk_bytes)

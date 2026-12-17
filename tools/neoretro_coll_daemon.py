@@ -550,7 +550,7 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
                         m = re.search(r"stage=(\d+),(\d+),(\d+),(\d+)", val)
                         if m:
                             return ("vitrine", tuple(int(g) for g in m.groups()))
-                elif ctype == b"IDAT" or ctype == b"IEND":
+                elif ctype == b"IEND":
                     break
                 else:
                     fp.seek(length + 4, 1)

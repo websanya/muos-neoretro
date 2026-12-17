@@ -3,7 +3,8 @@
 
 Frames existing raw Scrappy / Artie / Boxart Buddy game covers inside a chosen system's
 `MUOS/info/catalogue/<System>/box/` into crisp NeoRetro Dark & Light game cards.
-Skips any PNG already tagged with `NRV_Card`, and backs up raw covers before framing.
+Skips PNGs that are already framed (`NRV_Card` tag or structural fullscreen-card probe),
+and backs up raw covers before framing — never a card inside a card (issue #10).
 """
 
 from __future__ import annotations
@@ -70,41 +71,160 @@ def detect_res() -> str:
 
 
 def read_nrv_tag(p: Path) -> str | None:
-    if p.is_symlink() or not p.is_file():
-        return None
-    try:
-        with p.open("rb") as fp:
-            if fp.read(8) != b"\x89PNG\r\n\x1a\n":
-                return None
-            while True:
-                hdr = fp.read(8)
-                if len(hdr) < 8:
-                    break
-                length, ctype = struct.unpack(">I4s", hdr)
-                if ctype == b"tEXt" and length <= 4096:
-                    data = fp.read(length)
-                    fp.read(4)
-                    if data.startswith(b"NRV_Card\x00"):
-                        return data[len(b"NRV_Card\x00"):].decode("utf-8", errors="ignore")
-                elif ctype in (b"IDAT", b"IEND"):
-                    break
-                else:
-                    fp.seek(length + 4, 1)
-    except (OSError, struct.error):
-        return None
-    return None
+    return nrv_state.read_png_text(p, "NRV_Card")
 
 
 def has_nrv_tag(p: Path) -> bool:
     return read_nrv_tag(p) is not None
 
 
+# Fullscreen card canvases shipped by the NeoRetro templates (w, h) in pixels.
+KNOWN_CANVASES = {(640, 480), (720, 480), (720, 720), (1024, 768), (1280, 720)}
+# Exact NeoRetro card header-bar background RGBs (Dark & Light across v1.2.0 and v1.2.1;
+# intentionally excludes near-white so pure white artwork cannot false-positive).
+_NEORETRO_HDR_BGS: tuple[tuple[int, int, int], ...] = (
+    (0x2D, 0x26, 0x4C),  # Dark hdr_bg
+    (0xEA, 0xE2, 0xD3),  # Light v1.2.0 hdr_bg
+    (0xE6, 0xDD, 0xCE),  # Light v1.2.1 hdr_bar
+)
+_FRAMED_CACHE: dict[tuple[int, int, int, int], bool] = {}
+
+
+def _hex_to_rgb(hx: str) -> tuple[int, int, int] | None:
+    s = hx.strip().lstrip("#")
+    if len(s) != 6:
+        return None
+    try:
+        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+    except ValueError:
+        return None
+
+
+def _template_hdr_probe(
+    w: int, h: int
+) -> tuple[tuple[int, int, int, int], tuple[tuple[int, int, int], ...]]:
+    """Return ((rx, ry, rw, rh), expected_hdr_rgb_list) for the right flat strip of `hdr_bar`."""
+    colors: list[tuple[int, int, int]] = list(_NEORETRO_HDR_BGS)
+    tdir = TPL_ROOT / f"{w}x{h}"
+    mp = tdir / "metrics.json"
+    rx, ry, rw, rh = round(w * 0.80), round(h * 0.11), max(16, round(w * 0.14)), max(8, round(h * 0.03))
+    try:
+        cm = json.loads(mp.read_text(encoding="utf-8"))
+        hb = cm.get("hdr_bar")
+        hr = int(cm.get("hdr_bar_r", 4))
+        if isinstance(hb, list) and len(hb) == 4:
+            x0, y0, x1, y1 = int(hb[0]), int(hb[1]), int(hb[2]), int(hb[3])
+            inset = hr + 2
+            rx = max(x0 + inset, x1 - max(24, (x1 - x0) // 4) - inset)
+            rw = max(8, (x1 - inset) - rx)
+            ry = min(y1 - 2, y0 + 2)
+            rh = max(4, (y1 - 2) - ry)
+        for th in (cm.get("themes") or {}).values():
+            if isinstance(th, dict) and isinstance(th.get("hdr_bg"), str):
+                rgb = _hex_to_rgb(th["hdr_bg"])
+                if rgb and rgb not in colors:
+                    colors.append(rgb)
+    except (OSError, ValueError, TypeError):
+        pass
+    return ((rx, ry, rw, rh), tuple(colors))
+
+
+def is_fullscreen_vitrine_card(p: Path) -> bool:
+    """Template-specific structural fallback for NeoRetro cards that lost their `NRV_Card` tag.
+
+    Requires BOTH:
+    1) A known fullscreen canvas with alpha channel AND near-zero alpha on the left third, AND
+    2) A flat, opaque rectangle inside the template `hdr_bar` (mean.a >= 0.98, stddev <= 0.015)
+       matching an exact NeoRetro Dark/Light `hdr_bg` colour within +/-6 RGB (avoiding false
+       positives on raw Scrappy/Artie fullscreen covers, including white/off-white art).
+    """
+    dim = nrv_state.read_png_dimensions(p)
+    if dim is None or dim not in KNOWN_CANVASES:
+        return False
+    if not nrv_state.png_has_alpha(p):
+        return False
+    w, h = dim
+    x = max(8, w // 20)
+    y = h // 5
+    cw = max(1, w // 3)
+    ch = max(1, h * 3 // 5)
+    (rx, ry, rw, rh), expected_bgs = _template_hdr_probe(w, h)
+    try:
+        raw_bytes = p.read_bytes()
+        out = subprocess.check_output(
+            [
+                MAGICK,
+                "png:-",
+                "(",
+                "+clone",
+                "-crop",
+                f"{rw}x{rh}+{rx}+{ry}",
+                "+repage",
+                "-format",
+                (
+                    "%[fx:mean.a] %[fx:standard_deviation] "
+                    "%[fx:round(255*mean.r)] %[fx:round(255*mean.g)] %[fx:round(255*mean.b)] "
+                ),
+                "-write",
+                "info:",
+                "+delete",
+                ")",
+                "-crop",
+                f"{cw}x{ch}+{x}+{y}",
+                "+repage",
+                "-format",
+                "%[fx:mean.a]",
+                "info:",
+            ],
+            input=raw_bytes,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+        parts = out.decode("ascii", errors="ignore").split()
+        if len(parts) < 6:
+            return False
+        hdr_a = float(parts[0])
+        hdr_sd = float(parts[1])
+        hr = int(round(float(parts[2])))
+        hg = int(round(float(parts[3])))
+        hb_c = int(round(float(parts[4])))
+        left_a = float(parts[5])
+        if left_a >= 0.02 or hdr_a < 0.98 or hdr_sd > 0.015:
+            return False
+        return any(
+            max(abs(hr - er), abs(hg - eg), abs(hb_c - eb)) <= 6
+            for er, eg, eb in expected_bgs
+        )
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def is_already_framed(p: Path) -> bool:
+    """True when `p` carries an `NRV_Card` tag or matches the NeoRetro card fingerprint."""
+    try:
+        st = p.stat()
+    except OSError:
+        return False
+    key = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+    cached = _FRAMED_CACHE.get(key)
+    if cached is not None:
+        return cached
+    res = read_nrv_tag(p) is not None or is_fullscreen_vitrine_card(p)
+    _FRAMED_CACHE[key] = res
+    return res
+
+
 def needs_framing(p: Path, bk: Path) -> bool:
     tag = read_nrv_tag(p)
-    if tag is None:
-        return True
-    # Upgrade legacy v1 (NorthWest-aligned) cards when original raw backup is available.
-    return tag.startswith("v1;") and is_valid_png(bk)
+    if tag is not None:
+        # Upgrade legacy v1 (NorthWest-aligned) cards only when a true raw backup exists.
+        if not tag.startswith("v1;"):
+            return False
+        return is_valid_png(bk) and not is_already_framed(bk)
+    if is_fullscreen_vitrine_card(p):
+        # Untagged but structurally a NeoRetro card: reframe only from a true raw backup.
+        return is_valid_png(bk) and not is_already_framed(bk)
+    return True
 
 
 def esc(s: str) -> str:
@@ -121,6 +241,9 @@ def clean_title(stem: str) -> str:
 
 def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) -> bool:
     if not is_valid_png(raw_png):
+        return False
+    if is_already_framed(raw_png):
+        # Never frame a card inside a card (issue #10): the input must be a raw cover.
         return False
     tdir = TPL_ROOT / res
     cm = json.loads((tdir / "metrics.json").read_text(encoding="utf-8"))
@@ -142,6 +265,7 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
     mono_f = str(FONTS_DIR / "JetBrainsMono-Bold.ttf")
     title = clean_title(raw_png.stem)[:28]
 
+    tag_val = f"v2;stage={st[0]},{st[1]},{sw},{sh}"
     cmd = [
         MAGICK, f"png:{shell_p}",
         "-fill", hdr_bg, "-stroke", "none",
@@ -178,7 +302,7 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
         "-annotate", f"+{cm['text_x']}+{cm['line1_y']}", esc(title),
         "-font", mono_f, "-pointsize", str(cm["font_mono"]), "-fill", th["muted"],
         "-annotate", f"+{cm['text_x']}+{cm['line2_y']}", esc(sys_name[:32]),
-        "-set", "NRV_Card", f"v2;stage={st[0]},{st[1]},{sw},{sh}",
+        "-set", "NRV_Card", tag_val,
         "-define", "png:compression-level=2",
     ]
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -187,11 +311,15 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
     tmp_p = Path(tmp)
     try:
         subprocess.run(cmd + [f"png:{tmp_p}"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        # Guarantee the `NRV_Card` chunk right after IHDR regardless of the ImageMagick
+        # version: some builds write `-set` text chunks after IDAT, where tag readers miss them.
+        nrv_state.inject_png_text(tmp_p, "NRV_Card", tag_val)
         os.replace(tmp_p, out_png)
         return True
-    except subprocess.CalledProcessError:
-        tmp_p.unlink(missing_ok=True)
+    except (subprocess.CalledProcessError, OSError, ValueError, struct.error, IndexError):
         return False
+    finally:
+        tmp_p.unlink(missing_ok=True)
 
 
 def main() -> None:
@@ -260,7 +388,13 @@ def main() -> None:
             if bk.is_symlink() or raw_p.is_symlink():
                 continue
             if not bk.exists():
-                shutil.copy2(raw_p, bk)
+                # Never seed the backup with an already-framed card (rc7 corruption guard).
+                if not is_already_framed(raw_p):
+                    shutil.copy2(raw_p, bk)
+            if not is_valid_png(bk) or is_already_framed(bk):
+                # Backup missing or corrupted by rc7 (already framed): skip, never double-frame.
+                print(f"Skip {raw_p.name}: backup missing or already framed", flush=True)
+                continue
             ok_d = frame_one(bk, args.system, "dark", res, (sys_dir / "box_dark") / raw_p.name)
             ok_l = frame_one(bk, args.system, "light", res, (sys_dir / "box_light") / raw_p.name)
             active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
