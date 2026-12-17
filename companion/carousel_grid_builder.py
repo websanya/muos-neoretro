@@ -447,7 +447,7 @@ def render_tile(
     sc = float(cm["scale_min"])
     is_light = (mode == "light")
     mono_f = str(FONTS_DIR / "JetBrainsMono-Bold.ttf")
-    accent = "#A63D36" if is_light else "#E27996"
+    accent = "#8F3B33" if is_light else "#E27996"
 
     stage_fallback = _stage_fallback_from_metrics(cm, res)
     nrv_stage = read_nrv_stage(art_png, stage_fallback=stage_fallback) if is_game else None
@@ -525,10 +525,10 @@ def render_unknown_console_tile(
     if not Path(sans_f).is_file():
         sans_f = mono_f
 
-    accent = "#A63D36" if is_light else "#E27996"
+    accent = "#8F3B33" if is_light else "#E27996"
     ink = "#241D2E" if is_light else "#F6F1E6"
-    badge_bg = "#E8DEC9" if is_light else "#262040"
-    badge_stroke = "#C4B59B" if is_light else "#493F73"
+    badge_bg = "#EAE2D3" if is_light else "#262040"
+    badge_stroke = "#8C7D68" if is_light else "#6E63A6"
     monogram = _folder_monogram(folder_name)
     label = folder_name.strip()[:18].upper()
 

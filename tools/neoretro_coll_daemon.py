@@ -680,16 +680,16 @@ def render_collection_card(
     accents = th["accents"]
 
     # Unified Monolithic Header + Primary Theme Accent Stripe (user override optionally tints stripe!)
-    hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
+    hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#EAE2D3")
     hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
-    stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
+    stage_bd = th.get("stage_bd_hex", "#6E63A6" if mode == "dark" else "#8C7D68")
     acc_ov = str(override.get("accent", "")).strip()
     if re.fullmatch(r"#?[0-9A-Fa-f]{6}", acc_ov):
         stripe_acc = "#" + acc_ov.lstrip("#")
     elif acc_ov.isdigit() and 0 <= int(acc_ov) < len(accents):
         stripe_acc = accents[int(acc_ov)]
     else:
-        stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
+        stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#8F3B33")
 
     # Layout limit
     lay = str(override.get("layout", "auto")).lower()
@@ -759,7 +759,7 @@ def render_collection_card(
             cmd += [f"png:{chest_p}", "-geometry", f"+{cx}+{cy}", "-composite"]
     else:
         rects = tile_geometry(len(covers), st, max(7, round(8 * sc)))
-        tile_bdr = "#41386B" if mode == "dark" else "#B3A38B"
+        tile_bdr = "#6E63A6" if mode == "dark" else "#8C7D68"
         for cov_p, (tx, ty, tw, th_px) in zip(covers, rects):
             kind, crop_rect = inspect_png_cover(cov_p)
             sub: list[str] = ["(", f"png:{cov_p}"]

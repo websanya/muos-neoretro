@@ -138,12 +138,12 @@ CARD_THEMES = {
     "dark": {
         "chassis": (24, 20, 40, 250),
         "border": (10, 8, 20, 255),
-        "hi": (65, 56, 107, 175),
+        "hi": (110, 99, 166, 175),
         "shadow": (0, 0, 0, 128),
         "hdr_bg": (45, 38, 76, 255),          # Unified Monolithic Plum (#2D264C)
         "hdr_fg": (246, 241, 230, 255),       # Crisp Warm Cream (#F6F1E6)
         "accent": (226, 121, 150, 255),       # Primary Rose (#E27996)
-        "stage_bd": (65, 56, 107, 235),       # Quiet Architectural Rim (#41386B)
+        "stage_bd": (110, 99, 166, 235),      # Calm Architectural Rim (#6E63A6)
         "stage_bg": (18, 14, 32),
         "stage_dot": (255, 255, 255, 11),
         "shot_veil": (14, 11, 24, 170),
@@ -156,22 +156,22 @@ CARD_THEMES = {
         "mute_sat": 1.0,
     },
     "light": {
-        "chassis": (255, 253, 247, 252),
-        "border": (179, 163, 139, 255),       # Soft warm stone-taupe (#B3A38B)
+        "chassis": (255, 255, 255, 252),
+        "border": (140, 125, 104, 255),       # Warm stone-taupe (#8C7D68)
         "hi": (255, 253, 249, 230),
         "shadow": (92, 76, 56, 36),           # Gentle warm sepia shadow
-        "hdr_bg": (229, 218, 198, 255),       # Unified Monolithic Linen (#E5DAC6, matches focused list row!)
+        "hdr_bg": (234, 226, 211, 255),       # Unified Monolithic Linen (#EAE2D3, matches focused list row!)
         "hdr_fg": (36, 29, 46, 255),          # Crisp Espresso Ink (#241D2E)
-        "accent": (168, 75, 66, 255),         # Primary Editorial Terracotta (#A84B42)
-        "stage_bd": (201, 186, 159, 255),     # Calm Warm Stone Rim (#C9BA9F)
-        "stage_bg": (250, 244, 232),
+        "accent": (143, 59, 51, 255),         # Primary Editorial Terracotta (#8F3B33)
+        "stage_bd": (140, 125, 104, 255),     # Calm Warm Stone Rim (#8C7D68)
+        "stage_bg": (242, 236, 224),
         "stage_dot": (92, 76, 56, 12),
-        "shot_veil": (244, 237, 224, 175),
+        "shot_veil": (248, 244, 236, 175),
         "glow_max": 10,
         "ground_sh": (92, 76, 56, 42),
         "ink": (36, 29, 46, 255),
         "muted": (108, 96, 118, 255),
-        "gold": (168, 75, 66, 255),           # Unified Primary Terracotta eyebrow
+        "gold": (143, 59, 51, 255),           # Unified Primary Terracotta eyebrow
         "accent2": (108, 96, 118, 255),       # Unified Muted telemetry
         "mute_sat": 0.78,
     },

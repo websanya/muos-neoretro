@@ -104,6 +104,30 @@ class BulkGameFramerTest(unittest.TestCase):
             self.assertEqual(cmd[idx + 1], "264x236")
             self.assertIn("v2;stage=336,80,288,260", cmd)
 
+    def test_nrv_state_active_is_light_and_all_companion_refs_exist(self) -> None:
+        import re
+        import nrv_state
+
+        with tempfile.TemporaryDirectory() as td:
+            active_f = Path(td) / "active"
+            for name, expected in (
+                ("NeoRetro Light", True),
+                ("NeoRetro-Light", True),
+                ("NeoRetro Dark", False),
+                ("NeoRetro-Dark", False),
+                ("Some Other Theme", False),
+            ):
+                active_f.write_text(name + "\n", encoding="utf-8")
+                self.assertEqual(nrv_state.active_is_light(active_f), expected, name)
+
+        for py_path in sorted((REPO_ROOT / "companion").glob("*.py")):
+            txt = py_path.read_text(encoding="utf-8")
+            for attr in sorted(set(re.findall(r"nrv_state\.([A-Za-z0-9_]+)", txt))):
+                self.assertTrue(
+                    hasattr(nrv_state, attr),
+                    f"{py_path.name} references missing nrv_state.{attr}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

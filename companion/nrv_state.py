@@ -161,6 +161,11 @@ def is_neoretro_theme(name: str | None) -> bool:
     return neoretro_theme_mode(name) is not None
 
 
+def active_is_light(theme_active_path: Path = THEME_ACTIVE_DEFAULT) -> bool:
+    """Return True only when the active muOS theme is NeoRetro Light (or NeoRetro-Light)."""
+    return neoretro_theme_mode(read_active_theme_name(theme_active_path)) == "light"
+
+
 def _default_state() -> dict[str, Any]:
     return {
         "version": 1,

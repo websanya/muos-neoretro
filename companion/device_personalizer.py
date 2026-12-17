@@ -331,13 +331,13 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
     w, h = hw["w"], hw["h"]
     sc = min(w / 640.0, h / 480.0)
     is_dark = variant == "dark"
-    bg_hex = "#141122" if is_dark else "#F4EDE0"
-    panel_hex = "#201B36" if is_dark else "#FFFDF7"
-    recess_hex = "#17132B" if is_dark else "#FAF4E8"
+    bg_hex = "#141122" if is_dark else "#F8F4EC"
+    panel_hex = "#201B36" if is_dark else "#FFFFFF"
+    recess_hex = "#17132B" if is_dark else "#F2ECE0"
     ink_hex = "#F6F1E6" if is_dark else "#241D2E"
     muted_hex = "#ACA3CE" if is_dark else "#6C6076"
-    acc_hex = "#E27996" if is_dark else "#A84B42"
-    border_hex = "#0A0814" if is_dark else "#B3A38B"
+    acc_hex = "#E27996" if is_dark else "#8F3B33"
+    border_hex = "#0A0814" if is_dark else "#8C7D68"
 
     art_p = DEVICES_DIR / hw["art"]
     if not art_p.is_file():
@@ -368,7 +368,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
         ry = round(h * 0.805)
 
         cmd = [
-            MAGICK, "-size", f"{w}x{h}", f"gradient:{bg_hex}-{'#0F0D1B' if is_dark else '#EAE0D0'}",
+            MAGICK, "-size", f"{w}x{h}", f"gradient:{bg_hex}-{'#0F0D1B' if is_dark else '#EFE8DC'}",
             # Corner brackets
             "-fill", "none", "-stroke", acc_hex, "-strokewidth", "2",
             "-draw", f"polyline {m_off},{m_off+bl} {m_off},{m_off} {m_off+bl},{m_off}",
@@ -520,7 +520,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
             backup_once(exp_ov, f"{bkt}/static_muxlaunch")
             src_clean = BACKUP_ROOT / f"{bkt}/static_muxlaunch" / exp_ov.name
             bx0, by0, bay_s, bay_r = [int(v) for v in bay]
-            bay_bg = "#120E20" if is_dark else "#FAF4E8"
+            bay_bg = "#120E20" if is_dark else "#F2ECE0"
             dot_col = "rgba(255,255,255,0.043)" if is_dark else "rgba(92,76,56,0.047)"
             bk = max(6, round(7 * sc))
             aw = int(bay_s * 0.78)
@@ -601,10 +601,10 @@ def personalize_portmaster_cards(hw: dict) -> None:
             if not shell_p.is_file():
                 continue
             th = cm["themes"][mode]
-            hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
+            hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#EAE2D3")
             hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
-            stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
-            stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
+            stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#8F3B33")
+            stage_bd = th.get("stage_bd_hex", "#6E63A6" if mode == "dark" else "#8C7D68")
             stripe_w = max(4, round(4 * sc))
             hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
 
@@ -623,7 +623,7 @@ def personalize_portmaster_cards(hw: dict) -> None:
             cmd = [
                 MAGICK, str(shell_p),
                 # Clear Variant B stage rect area & draw Folder stage
-                "-fill", "#181428" if mode == "dark" else "#FFFDF7", "-stroke", "none",
+                "-fill", "#181428" if mode == "dark" else "#FFFFFF", "-stroke", "none",
                 "-draw", f"rectangle {cm['card'][0]+6},{cm['card'][1]+6} {cm['card'][2]-6},{cm['card'][3]-6}",
                 # Unified Monolithic Header bar + exact 0.0px vertically centered title via -gravity West
                 "-fill", hdr_bg,
@@ -636,7 +636,7 @@ def personalize_portmaster_cards(hw: dict) -> None:
                 "PORTMASTER PORTS",
                 # Calm architectural Stage bay matching Explore system cards (#120E20 / #FAF4E8 + dot-grid)
                 "-gravity", "NorthWest",
-                "-fill", "#120E20" if mode == "dark" else "#FAF4E8",
+                "-fill", "#120E20" if mode == "dark" else "#F2ECE0",
                 "-stroke", stage_bd, "-strokewidth", "2",
                 "-draw", f"roundrectangle {st[0]},{st[1]} {st[2]},{st[3]} {cm['stage_r']},{cm['stage_r']}",
                 "-fill", dot_col, "-stroke", "none",

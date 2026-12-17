@@ -70,22 +70,22 @@ PALETTES: dict[str, dict] = {
         "panel": "201B36",
         "panel2": "2A2447",
         "recess": "17132B",
-        "recess_line": (65, 56, 107, 150),
+        "recess_line": (110, 99, 166, 155),
         "border": "0A0814",
-        "hi": "41386B",
+        "hi": "6E63A6",
         "sh": (0, 0, 0, 130),
         "ink": "F6F1E6",
         "muted": "ACA3CE",
-        "accent": "E27996",             # Refined rose-coral
+        "accent": "E27996",             # Refined rose-coral (text/icons >= 6.5:1)
         "accent2": "56D4CA",
         "gold": "EBC25E",
         "list_foc_bg": "362E5C",        # Unified Focus Fill (matches Main Menu grid focus 1-to-1! 10.95:1 w/ F6F1E6)
         "list_foc_fg": "F6F1E6",
         "cell_def_bg": "1D1832",
-        "cell_def_bdr": "3A3160",       # Crisp inner bevel inside outer wall casing
+        "cell_def_bdr": "3A3160",       # Calm inner bevel (keeps >= 3.3:1 focus jump to C86A86; outer hi=6E63A6)
         "cell_def_fg": "E8E2D8",
         "cell_foc_bg": "362E5C",        # Elevated Cosmic Slate (identical to list_foc_bg)
-        "cell_foc_bdr": "E27996",       # Primary Rose focus rim
+        "cell_foc_bdr": "C86A86",       # Calm Rose focus rim (5.17:1 on #141122)
         "cell_foc_fg": "F6F1E6",
         "hdr_bg": "0C0918",
         "hdr_ink": "F6F1E6",
@@ -112,50 +112,50 @@ PALETTES: dict[str, dict] = {
     },
     "Light": {
         "mode": "light",
-        "bg": "F4EDE0",                 # Warm archival paper
-        "bg2": "EAE0D0",
-        "panel": "FFFDF7",
-        "panel2": "EDE3D1",
-        "recess": "FAF4E8",
-        "recess_line": (209, 195, 173, 255),
-        "border": "B3A38B",             # Soft warm stone-taupe (NO harsh black/blue outline!)
-        "hi": "FFFDF9",                 # Subtle warm paper inner highlight
+        "bg": "F8F4EC",                 # Warm ivory archival paper
+        "bg2": "EFE8DC",
+        "panel": "FFFFFF",
+        "panel2": "EFE8DC",
+        "recess": "F2ECE0",
+        "recess_line": (140, 125, 104, 150),
+        "border": "8C7D68",             # Warm stone-taupe (3.65:1 on #F8F4EC, 4.00:1 on #FFFFFF)
+        "hi": "FFFFFF",                 # Clean paper inner highlight
         "sh": (92, 76, 56, 36),         # Gentle warm sepia contact shadow
         "ink": "241D2E",                # Deep warm espresso ink
         "muted": "6C6076",
-        "accent": "A84B42",             # Muted editorial terracotta
-        "accent2": "26756A",            # Calm mineral teal
+        "accent": "8F3B33",             # Deep editorial terracotta (6.74:1 on #F8F4EC)
+        "accent2": "1B5A51",            # Deep mineral jade (7.28:1 on #F8F4EC)
         "gold": "996116",               # Warm ochre
-        "list_foc_bg": "E5DAC6",        # Warm Toasted Linen (10.7:1 w/ 241D2E — NO dark patch!)
+        "list_foc_bg": "EAE2D3",        # Warm Toasted Linen (12.65:1 w/ 241D2E)
         "list_foc_fg": "241D2E",
-        "cell_def_bg": "FFFDF7",
-        "cell_def_bdr": "EFE6D7",       # Gentle inner bevel inside warm stone wall casing
+        "cell_def_bg": "FFFFFF",
+        "cell_def_bdr": "DFD6C7",       # Gentle inner bevel inside warm stone wall casing
         "cell_def_fg": "3A3147",
-        "cell_foc_bg": "E5DAC6",        # Matching warm linen focus keycap
-        "cell_foc_bdr": "A84B42",       # Crisp muted terracotta focus rim
+        "cell_foc_bg": "EAE2D3",        # Matching warm linen focus keycap
+        "cell_foc_bdr": "B5584F",       # Softened terracotta focus rim (4.28:1 on #F8F4EC)
         "cell_foc_fg": "241D2E",
-        "hdr_bg": "FAF3E6",
+        "hdr_bg": "FCF9F2",
         "hdr_ink": "241D2E",
-        "hdr_div": "D5C8B3",
-        "bat_norm": "26756A",
+        "hdr_div": "CFC4B2",
+        "bat_norm": "1B5A51",
         "bat_act": "996116",
-        "bat_low": "A84B42",
+        "bat_low": "8F3B33",
         "net_norm": "786D84",
-        "net_act": "26756A",
+        "net_act": "1B5A51",
         "bt_norm": "786D84",
-        "bt_act": "26756A",
-        "nav_a": "A84B42",              # Primary Terracotta ONLY on (A); all other controls calm neutral!
+        "bt_act": "1B5A51",
+        "nav_a": "8F3B33",              # Primary Terracotta ONLY on (A); all other controls calm neutral!
         "nav_b": "6C6076",
         "nav_x": "6C6076",
         "nav_y": "6C6076",
         "nav_menu": "6C6076",
-        "bar_track": "DFD4C1",
+        "bar_track": "E2D9C9",
         "dot": (92, 76, 56, 12),
         "foc_text": "241D2E",
         "rgb_left": (255, 176, 79),     # #FFB04F warm amber
         "rgb_right": (255, 176, 79),
         "rgb_bri": 95,                  # Crisp ~37% warm daytime glow
-        "bay_bg": "FAF4E8",             # Identical to Explore/Collection/PortMaster recessed stage!
+        "bay_bg": "F2ECE0",             # Identical to Explore/Collection/PortMaster recessed stage!
     },
 }
 
@@ -168,7 +168,7 @@ PALETTES["Dark_Cyan"] = {
     "list_foc_bg": "26444E",
     "list_foc_fg": "F6F1E6",
     "cell_foc_bg": "26444E",
-    "cell_foc_bdr": "56D4CA",
+    "cell_foc_bdr": "3FA8A0",
     "cell_foc_fg": "F6F1E6",
     "nav_a": "56D4CA",
     "nav_menu": "ACA3CE",
@@ -183,7 +183,7 @@ PALETTES["Dark_Amber"] = {
     "list_foc_bg": "463925",
     "list_foc_fg": "F6F1E6",
     "cell_foc_bg": "463925",
-    "cell_foc_bdr": "DFC07A",
+    "cell_foc_bdr": "C9A14A",
     "cell_foc_fg": "F6F1E6",
     "nav_a": "DFC07A",
     "nav_menu": "ACA3CE",
@@ -192,30 +192,30 @@ PALETTES["Dark_Amber"] = {
 }
 PALETTES["Light_Jade"] = {
     **PALETTES["Light"],
-    "accent": "26756A",
-    "accent2": "A84B42",
+    "accent": "1B5A51",
+    "accent2": "8F3B33",
     "gold": "996116",
     "list_foc_bg": "D6E5DE",
     "list_foc_fg": "1D2B27",
     "cell_foc_bg": "D6E5DE",
-    "cell_foc_bdr": "26756A",
+    "cell_foc_bdr": "338075",
     "cell_foc_fg": "1D2B27",
-    "nav_a": "26756A",
+    "nav_a": "1B5A51",
     "nav_menu": "6C6076",
     "rgb_left": (72, 200, 160),
     "rgb_right": (72, 200, 160),
 }
 PALETTES["Light_Cobalt"] = {
     **PALETTES["Light"],
-    "accent": "3C628F",
-    "accent2": "26756A",
+    "accent": "2C4D75",
+    "accent2": "1B5A51",
     "gold": "996116",
     "list_foc_bg": "D9E2EC",
     "list_foc_fg": "1E2734",
     "cell_foc_bg": "D9E2EC",
-    "cell_foc_bdr": "3C628F",
+    "cell_foc_bdr": "4D729E",
     "cell_foc_fg": "1E2734",
-    "nav_a": "3C628F",
+    "nav_a": "2C4D75",
     "nav_menu": "6C6076",
     "rgb_left": (100, 155, 225),
     "rgb_right": (100, 155, 225),
@@ -241,7 +241,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] OPEN   [X] CORE   [Y] COLLECT",
         "accentN": "E27996",
-        "accentD": "A84B42",
+        "accentD": "8F3B33",
     },
     {
         "id": "collection",
@@ -275,7 +275,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] RESUME   [X] CLEAR   [Y] COLLECT",
         "accentN": "56D4CA",
-        "accentD": "26756A",
+        "accentD": "1B5A51",
     },
     {
         "id": "apps",
@@ -343,7 +343,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] CONFIRM REBOOT",
         "accentN": "56D4CA",
-        "accentD": "26756A",
+        "accentD": "1B5A51",
     },
     {
         "id": "shutdown",
@@ -360,7 +360,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] CONFIRM SHUTDOWN",
         "accentN": "E27996",
-        "accentD": "A84B42",
+        "accentD": "8F3B33",
     },
 ]
 
@@ -1151,8 +1151,8 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
         bracket_alpha = 145
         halo_peak = 36
     else:
-        base_bg = draw_dither_bg(spec.w, spec.h, "F4EDE0", "EAE0D0", (92, 76, 56, 12)).convert("RGB")
-        bg_ref = (238, 229, 215)
+        base_bg = draw_dither_bg(spec.w, spec.h, "F8F4EC", "EFE8DC", (92, 76, 56, 12)).convert("RGB")
+        bg_ref = (244, 239, 230)
         title_rgb_col = (36, 29, 46)
         spark_rgb = (176, 108, 24)
         sh_rgba = (92, 76, 56, 42)
@@ -1445,7 +1445,7 @@ def _render_splash_card(
     rgb = img.convert("RGB")
     d = ImageDraw.Draw(rgb, "RGBA")
     # Unified monolithic header bar (matches Explore / Collection cards 1-to-1!)
-    hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+    hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
     hdr_fg = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
     stripe_col = h2rgba(bar_fill_hex)
     stripe_w = max(4, round(5 * sc))
@@ -1594,7 +1594,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "charge":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="BATTERY CHARGING  •  5V USB",
             hero_path=DEVICES_DIR / "neoretro_emblem.png",
             headline="CHARGING BATTERY",
@@ -1608,7 +1608,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "reboot":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="SYSTEM CONTROL  •  WARM RESTART",
             hero_path=ICONS_DIR / "icon_reboot.png",
             headline="SYSTEM REBOOT",
@@ -1623,7 +1623,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "shutdown":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="POWER MANAGEMENT  •  SAFE SHUTDOWN",
             hero_path=ICONS_DIR / "icon_shutdown.png",
             headline="SAFE SHUTDOWN",
@@ -1638,7 +1638,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "load":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="NEORETRO  •  CARTRIDGE LOADER",
             hero_path=ICONS_DIR / "icon_explore.png",
             headline="NOW LOADING...",
@@ -1911,7 +1911,7 @@ def render_module_wall(pal_name: str, kind: str, base_bg: Image.Image, spec: Res
         rd = ImageDraw.Draw(rgb, "RGBA")
         pad = round(16 * sc)
         hdr_h = round(32 * sc)
-        hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+        hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
         hdr_fg = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
         stripe_w = max(4, round(5 * sc))
         rd.rounded_rectangle([x0 + pad, y0 + pad, x0 + cw - pad, y0 + pad + hdr_h], radius=6, fill=hdr_bg)
@@ -2114,9 +2114,9 @@ def render_full_preview(
         d = ImageDraw.Draw(img, "RGBA")
         hdr_bar = cm["folder_hdr_bar"]
         f_st = cm["folder_stage"]
-        hdr_fill = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+        hdr_fill = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
         hdr_ink = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
-        st_outline = h2rgba("41386B") if is_dark else h2rgba("C9BA9F")
+        st_outline = h2rgba("6E63A6") if is_dark else h2rgba("8C7D68")
         stripe_w = max(4, round(4 * sc))
         d.rounded_rectangle(hdr_bar, radius=cm["folder_hdr_r"], fill=hdr_fill)
         d.rounded_rectangle([hdr_bar[0], hdr_bar[1], hdr_bar[0] + stripe_w, hdr_bar[3]], radius=3, fill=h2rgba(p["accent"]))
@@ -2333,7 +2333,7 @@ LIST_FOCUS_SHADOW_Y_OFFSET = 0
 [help]
 HELP_BACKGROUND = {p['panel']}
 HELP_BACKGROUND_ALPHA = 250
-HELP_BORDER = {p['accent']}
+HELP_BORDER = {p['cell_foc_bdr']}
 HELP_BORDER_ALPHA = 220
 HELP_TITLE = {p['accent']}
 HELP_CONTENT = {p['ink']}
@@ -2342,7 +2342,7 @@ HELP_RADIUS = 10
 [dialogue]
 DIALOGUE_BACKGROUND = {p['panel']}
 DIALOGUE_BACKGROUND_ALPHA = 250
-DIALOGUE_BORDER = {p['accent']}
+DIALOGUE_BORDER = {p['cell_foc_bdr']}
 DIALOGUE_BORDER_ALPHA = 220
 DIALOGUE_TITLE = {p['accent']}
 DIALOGUE_CONTENT = {p['ink']}
@@ -2356,7 +2356,7 @@ DIALOGUE_RADIUS_BUTTON = 6
 [keyboard]
 OSK_BACKGROUND = {p['panel']}
 OSK_BACKGROUND_ALPHA = 252
-OSK_BORDER = {p['accent']}
+OSK_BORDER = {p['cell_foc_bdr']}
 OSK_BORDER_ALPHA = 220
 OSK_RADIUS = 10
 OSK_TEXT = {p['ink']}
@@ -2369,14 +2369,14 @@ OSK_ITEM_BACKGROUND_FOCUS = {p['list_foc_bg']}
 OSK_ITEM_BACKGROUND_FOCUS_ALPHA = 255
 OSK_ITEM_BORDER = {p['border']}
 OSK_ITEM_BORDER_ALPHA = 210
-OSK_ITEM_BORDER_FOCUS = {p['accent']}
+OSK_ITEM_BORDER_FOCUS = {p['cell_foc_bdr']}
 OSK_ITEM_BORDER_FOCUS_ALPHA = 255
 OSK_ITEM_RADIUS = 6
 
 [bar]
 BAR_BACKGROUND = {p['hdr_bg']}
 BAR_BACKGROUND_ALPHA = 252
-BAR_BORDER = {p['accent']}
+BAR_BORDER = {p['cell_foc_bdr']}
 BAR_BORDER_ALPHA = 240
 BAR_PROGRESS_BACKGROUND = {p['bar_track']}
 BAR_PROGRESS_BACKGROUND_ALPHA = 255
@@ -2403,14 +2403,14 @@ ROLL_SELECT_TEXT_ALPHA = 255
 ROLL_SELECT_BACKGROUND = {p['list_foc_bg']}
 ROLL_SELECT_BACKGROUND_ALPHA = 255
 ROLL_SELECT_RADIUS = 6
-ROLL_BORDER_COLOUR = {p['accent']}
+ROLL_BORDER_COLOUR = {p['cell_foc_bdr']}
 ROLL_BORDER_ALPHA = 220
 ROLL_BORDER_RADIUS = 8
 
 [notification]
 MSG_BACKGROUND = {p['hdr_bg']}
 MSG_BACKGROUND_ALPHA = 248
-MSG_BORDER = {p['accent']}
+MSG_BORDER = {p['cell_foc_bdr']}
 MSG_BORDER_ALPHA = 220
 MSG_TEXT = {p['hdr_ink']}
 MSG_TEXT_ALPHA = 255
@@ -2715,7 +2715,7 @@ CELL_DEFAULT_IMAGE_RECOLOUR = {p['ink']}
 CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
 CELL_FOCUS_BACKGROUND = {p['bg']}
 CELL_FOCUS_BACKGROUND_ALPHA = 0
-CELL_FOCUS_BORDER = {p['accent']}
+CELL_FOCUS_BORDER = {p['cell_foc_bdr']}
 CELL_FOCUS_BORDER_ALPHA = 0
 CELL_FOCUS_TEXT = {p['ink']}
 CELL_FOCUS_TEXT_ALPHA = 0
@@ -2832,23 +2832,23 @@ NAV_Z_GLYPH = {p['nav_y']}
 NAV_MENU_GLYPH = {p['nav_menu']}
 
 [help]
-HELP_BORDER = {p['accent']}
+HELP_BORDER = {p['cell_foc_bdr']}
 HELP_TITLE = {p['accent']}
 
 [dialogue]
-DIALOGUE_BORDER = {p['accent']}
+DIALOGUE_BORDER = {p['cell_foc_bdr']}
 DIALOGUE_TITLE = {p['accent']}
 DIALOGUE_SELECTION = {p['accent']}
 
 [keyboard]
-OSK_BORDER = {p['accent']}
+OSK_BORDER = {p['cell_foc_bdr']}
 OSK_TEXT_FOCUS = {p['list_foc_fg']}
 OSK_ITEM_BACKGROUND_FOCUS = {p['list_foc_bg']}
-OSK_ITEM_BORDER_FOCUS = {p['accent']}
+OSK_ITEM_BORDER_FOCUS = {p['cell_foc_bdr']}
 
 [bar]
 BAR_BACKGROUND = {p['hdr_bg']}
-BAR_BORDER = {p['accent']}
+BAR_BORDER = {p['cell_foc_bdr']}
 BAR_PROGRESS_BACKGROUND = {p['bar_track']}
 BAR_PROGRESS_ACTIVE_BACKGROUND = {p['accent']}
 BAR_ICON = {p['hdr_ink']}
@@ -2856,11 +2856,11 @@ BAR_ICON = {p['hdr_ink']}
 [roll]
 ROLL_SELECT_TEXT = {p['list_foc_fg']}
 ROLL_SELECT_BACKGROUND = {p['list_foc_bg']}
-ROLL_BORDER_COLOUR = {p['accent']}
+ROLL_BORDER_COLOUR = {p['cell_foc_bdr']}
 
 [notification]
 MSG_BACKGROUND = {p['hdr_bg']}
-MSG_BORDER = {p['accent']}
+MSG_BORDER = {p['cell_foc_bdr']}
 MSG_TEXT = {p['hdr_ink']}
 """
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2945,15 +2945,15 @@ def render_overlay_hud_pill(pal_name: str, kind: str, step: int, spec: Resolutio
     # Dark = OPT 2 (Solid Obsidian), Light = L1 (Warm Archival Stone + crisp 1px outer hairline)
     d = ImageDraw.Draw(canvas, "RGBA")
     if is_light:
-        fill_col = (234, 224, 208, 255)        # #EAE0D0 warm archival stone
+        fill_col = (239, 232, 220, 255)        # #EFE8DC warm ivory stone (matches bg2)
         hairline_col = (92, 82, 110, 255)      # #5C526E crisp 1px outer rim for bright sky/game scenes
-        outer_bdr = (138, 122, 100, 255)       # #8A7A64 bronze-taupe structural border
-        inner_hi = (252, 248, 240, 255)        # warm paper inner highlight
+        outer_bdr = (140, 125, 104, 255)       # #8C7D68 warm stone structural border
+        inner_hi = (255, 255, 255, 255)        # crisp white paper inner highlight
     else:
         fill_col = (22, 18, 36, 255)           # #161224 solid obsidian
         hairline_col = None
         outer_bdr = (8, 6, 16, 255)            # deep dark rim
-        inner_hi = (78, 68, 122, 255)          # crisp cosmic inner highlight
+        inner_hi = (110, 99, 166, 255)         # #6E63A6 calm cosmic inner highlight
 
     if kind == "battery" and step <= 1:
         # Subtle alert rim when battery is critical (steps 0..1)
@@ -3137,9 +3137,9 @@ def render_carousel_stage_wall(pal_name: str, spec: ResolutionSpec) -> Image.Ima
     cm = spec.carousel_metrics()
 
     if is_light:
-        bg_top = (250, 244, 232)   # #FAF4E8 luminous archival paper
-        bg_bot = (239, 230, 214)   # #EFE6D6 crisp warm ivory
-        accent = (166, 61, 54)     # #A63D36 terracotta
+        bg_top = (248, 244, 236)   # #F8F4EC warm ivory archival paper
+        bg_bot = (239, 232, 220)   # #EFE8DC warm ivory stone (matches bg2)
+        accent = (143, 59, 51)     # #8F3B33 deep editorial terracotta
     else:
         bg_top = (20, 17, 34)      # #141122
         bg_bot = (12, 10, 23)      # #0C0A17

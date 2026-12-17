@@ -132,10 +132,10 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
     sw, sh = cm["stage_w"], cm["stage_h"]
     pad = max(10, round(12 * sc))
     cw, ch = sw - 2 * pad, sh - 2 * pad
-    hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
+    hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#EAE2D3")
     hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
-    stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
-    stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
+    stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#8F3B33")
+    stage_bd = th.get("stage_bd_hex", "#6E63A6" if mode == "dark" else "#8C7D68")
     stripe_w = max(4, round(4 * sc))
     hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
     sans_f = str(FONTS_DIR / "IBMPlexSans-Bold.ttf")

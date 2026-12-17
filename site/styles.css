@@ -73,10 +73,10 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg-1: #f4ede0;
-  --bg-2: #e9dfd0;
-  --panel: #fffdf7;
-  --panel-2: #ede3d1;
+  --bg-1: #f8f4ec;
+  --bg-2: #efe8dc;
+  --panel: #ffffff;
+  --panel-2: #efe8dc;
   --border: #272038;
   --border-soft: rgba(39, 32, 56, 0.22);
   --hi: #ffffff;

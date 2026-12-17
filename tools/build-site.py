@@ -501,7 +501,7 @@ def build_html(data: dict, lang: str) -> str:
   <title>{e(head_title)}</title>
   <meta name="description" content="{e(head_desc)}">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
+  <meta name="theme-color" content="#f8f4ec" id="meta-theme-color">
 
   <link rel="canonical" href="{page_url}">
   <link rel="alternate" hreflang="en" href="{BASE_URL}">
@@ -1118,7 +1118,7 @@ def build_404_html(data: dict) -> str:
   <title>404 | NeoRetro for muOS</title>
   <meta name="description" content="Page not found. Return to the NeoRetro for muOS landing page in English or Russian.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
+  <meta name="theme-color" content="#f8f4ec" id="meta-theme-color">
   <link rel="icon" href="/muos-neoretro/favicon.ico" sizes="32x32">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/muos-neoretro/favicon.svg">
   <script src="/muos-neoretro/theme-init.js"></script>
