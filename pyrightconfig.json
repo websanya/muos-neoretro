@@ -3,8 +3,7 @@
   "typeCheckingMode": "basic",
   "include": [
     "companion",
-    "tools",
-    "tests"
+    "tools"
   ],
   "exclude": [
     "**/__pycache__",

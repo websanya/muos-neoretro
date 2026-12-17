@@ -549,7 +549,7 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
                         val = data.split(b"\x00", 1)[1].decode("ascii", errors="ignore")
                         m = re.search(r"stage=(\d+),(\d+),(\d+),(\d+)", val)
                         if m:
-                            return ("vitrine", tuple(int(g) for g in m.groups()))
+                            return ("vitrine", (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))))
                 elif ctype == b"IEND":
                     break
                 else:
@@ -694,7 +694,8 @@ def render_collection_card(
     # Layout limit
     lay = str(override.get("layout", "auto")).lower()
     max_tiles = int(lay) if lay in ("1", "2", "3", "4") else 4
-    pinned = override.get("pinned_games") if isinstance(override.get("pinned_games"), list) else []
+    raw_pinned = override.get("pinned_games")
+    pinned: list[str] = [str(x) for x in raw_pinned] if isinstance(raw_pinned, list) else []
     covers = pick_diverse_covers(entries, mode, pinned, limit=max_tiles)
 
     display_title = str(override.get("title") or coll_name).strip()

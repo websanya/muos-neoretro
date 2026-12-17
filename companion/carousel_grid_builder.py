@@ -708,7 +708,7 @@ def build_console_grids(res: str, force: bool = False) -> int:
     built = 0
     managed = _load_grid_managed()
 
-    unique_aids = sorted({matched[n] for n in safe_names if matched[n] is not None})
+    unique_aids = sorted({v for n in safe_names if (v := matched[n]) is not None})
     unknown_names = [n for n in safe_names if matched[n] is None]
     cache: dict[tuple[str, str, bool], Path] = {}
     unknown_cache: dict[tuple[str, str, bool], Path] = {}
@@ -724,7 +724,7 @@ def build_console_grids(res: str, force: bool = False) -> int:
             if not is_valid_png(src):
                 done_items += 1
                 continue
-            tag = CONSOLE_TAGS.get(aid, aid.upper())
+            tag = CONSOLE_TAGS.get(aid) or aid.upper()
             for mode in ("dark", "light"):
                 for foc in (False, True):
                     suf = "_focused" if foc else ""

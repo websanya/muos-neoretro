@@ -195,13 +195,16 @@ def header_fill_for_white(acc_hex: str, sat_mult: float = 1.0, min_cr: float = 5
     h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
     s = min(1.0, s * sat_mult)
 
+    def _hls_rgb(lv: float) -> tuple[int, int, int]:
+        rr, gg, bb = colorsys.hls_to_rgb(h, lv, s)
+        return (int(round(rr * 255)), int(round(gg * 255)), int(round(bb * 255)))
+
     def cr_of(lv: float) -> float:
-        cr_rgb = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, lv, s))
-        return 1.05 / (_srgb_lum(cr_rgb) + 0.05)
+        return 1.05 / (_srgb_lum(_hls_rgb(lv)) + 0.05)
 
     if cr_of(l) >= min_cr:
-        rgb = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, l, s))
-        return (*rgb, 255)
+        rr, gg, bb = _hls_rgb(l)
+        return (rr, gg, bb, 255)
     lo, hi = 0.05, l
     for _ in range(18):
         mid = (lo + hi) / 2.0
@@ -209,8 +212,8 @@ def header_fill_for_white(acc_hex: str, sat_mult: float = 1.0, min_cr: float = 5
             lo = mid
         else:
             hi = mid
-    rgb = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, lo, s))
-    return (*rgb, 255)
+    rr, gg, bb = _hls_rgb(lo)
+    return (rr, gg, bb, 255)
 
 
 def load_font(path: Path, size: int) -> ImageFont.FreeTypeFont:

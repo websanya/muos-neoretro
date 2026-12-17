@@ -212,6 +212,7 @@ def detect_hardware() -> dict:
                 key = "tui-spoon"
 
     entry = DEVICE_DB.get(key)
+    info: dict[str, object]
     if entry:
         info = dict(entry)
     else:
