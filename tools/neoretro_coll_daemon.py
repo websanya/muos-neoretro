@@ -760,7 +760,7 @@ def render_collection_card(
     else:
         rects = tile_geometry(len(covers), st, max(7, round(8 * sc)))
         tile_bdr = "#6E63A6" if mode == "dark" else "#8C7D68"
-        for cov_p, (tx, ty, tw, th_px) in zip(covers, rects):
+        for cov_p, (tx, ty, tw, th_px) in zip(covers, rects, strict=False):
             kind, crop_rect = inspect_png_cover(cov_p)
             sub: list[str] = ["(", f"png:{cov_p}"]
             if kind == "vitrine" and crop_rect:

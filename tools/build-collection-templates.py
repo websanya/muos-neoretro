@@ -71,7 +71,6 @@ def build_shell(spec: ResolutionSpec, mode: str) -> Image.Image:
     sx0, sy0, sx1, sy1 = cm["stage"]
     sw, sh = sx1 - sx0, sy1 - sy0
     r = cm["radius"]
-    sh_off = cm["shadow_off"]
 
     canvas = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
     # Do NOT draw a second outer drop shadow here — wall/muxcollect.png & wall/muxplore.png
