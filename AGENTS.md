@@ -10,8 +10,9 @@
 
 ## Release & Regression Cadence
 
-- **Every PR:** All CI gates (`tests/`, `muos-theme-lint` pinned by commit SHA, real `dist/*.muxthm`/`dist/*.muxzip` artifact contract checks, ImageMagick pixel-centering checks, fake-rootfs profile simulation, `vnu`, `actionlint`, `shellcheck`).
-- **Every `rc` tag:** Full hardware regression on RG 40XX H using real `dist/` `.muxthm` and `.muxzip` archives (`docs/RELEASE_CHECKLIST.md` + `muos-device-lab`).
+- **Every PR:** All CI gates (`pyright`, `ruff`, `tests/`, `muos-theme-lint` pinned by commit SHA, real `dist/*.muxthm`/`dist/*.muxzip` artifact contract checks, real ImageMagick pixel-centering + run-twice/missing-backup checks, fake-rootfs profile simulation, `vnu`, `actionlint`, `shellcheck`). PRs labeled `fix` also run `tools/prove-red.sh` to verify regression tests fail before the fix.
+- **AI Review Gate (`opus-5.5`):** Every bug fix review must explicitly answer: *"What is mocked or hand-crafted at the exact boundary where this bug lives?"* Any answer other than *"nothing"* blocks merge.
+- **Every `rc` tag:** `make release-gate` must pass locally/CI AND `tests/e2e/rc_regression.sh` + full hardware regression on RG 40XX H using real `dist/` `.muxthm` and `.muxzip` archives (`docs/RELEASE_CHECKLIST.md` + `muos-device-lab`) must exit 0. Batch fixes before cutting a new `rc`.
 - **Final `vX.Y.Z` tag:** Diff from the last verified `rc` is documentation/metadata only. Any code change requires a new `rc`.
 - **New muOS upstream release:** Run a full hardware regression out-of-band before declaring compatibility.
 

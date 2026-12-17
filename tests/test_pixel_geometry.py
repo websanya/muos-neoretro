@@ -150,6 +150,144 @@ class PixelGeometryTest(unittest.TestCase):
                         f"{label} vertically off-center: top_gap={top_gap}, bottom_gap={bottom_gap}",
                     )
 
+    def test_real_imagemagick_run_twice_and_missing_backup_no_double_frame(self) -> None:
+        """End-to-end real ImageMagick test (no subprocess mocks) covering rc6/rc7/rc8:
+        1) Run bulk_game_framer.main() on a real PNG -> read_nrv_tag() detects v2 tag.
+        2) Run main() a second time -> byte-identical output, zero re-framing.
+        3) Delete backup and run main() a third time -> byte-identical output, backup NOT seeded.
+        4) Strip NRV_Card chunk -> real structural probe recognizes the rendered NeoRetro card,
+           while a raw 640x480 RGBA Scrappy-like cover (transparent left + white right) returns False.
+        """
+        import contextlib
+        import io
+        import struct
+
+        stage = [336, 80, 623, 339]
+        sw, sh = 288, 260
+        fonts_dir = REPO_ROOT / "fonts"
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            tdir = root / "templates" / "640x480"
+            tdir.mkdir(parents=True)
+            Image.new("RGBA", (640, 480), (0, 0, 0, 0)).save(tdir / "shell_dark.png")
+            Image.new("RGBA", (640, 480), (0, 0, 0, 0)).save(tdir / "shell_light.png")
+            (tdir / "metrics.json").write_text(
+                json.dumps(
+                    {
+                        "h": 480,
+                        "scale_min": 1.0,
+                        "hdr_bar": [336, 48, 623, 72],
+                        "hdr_bar_r": 4,
+                        "stage": stage,
+                        "stage_w": sw,
+                        "stage_h": sh,
+                        "stage_r": 6,
+                        "font_hdr": 12,
+                        "font_title": 16,
+                        "font_mono": 11,
+                        "text_x": 344,
+                        "line1_y": 370,
+                        "line2_y": 392,
+                        "themes": {
+                            "dark": {"ink": "#FFFFFF", "muted": "#AAAAAA", "hdr_bg": "#2D264C"},
+                            "light": {"ink": "#241D2E", "muted": "#5C526E", "hdr_bg": "#E6DDCE"},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            cat = root / "catalogue"
+            box = cat / "Atari Lynx" / "box"
+            box.mkdir(parents=True)
+            bk_root = root / "backup"
+            cover_p = box / "S.T.U.N. Runner.png"
+
+            raw_img = Image.new("RGBA", (240, 240), (220, 40, 120, 255))
+            raw_img.save(cover_p)
+            raw_bytes = cover_p.read_bytes()
+
+            active_theme = root / "active"
+            active_theme.write_text("NeoRetro-Light\n", encoding="utf-8")
+            sw_file = root / "screen_w"
+            sh_file = root / "screen_h"
+            sw_file.write_text("640\n", encoding="utf-8")
+            sh_file.write_text("480\n", encoding="utf-8")
+
+            def _run_main(*argv: str) -> str:
+                buf = io.StringIO()
+                bgf._FRAMED_CACHE.clear()
+                with (
+                    mock.patch.object(bgf, "MAGICK", self.magick_bin),
+                    mock.patch.object(bgf, "TPL_ROOT", root / "templates"),
+                    mock.patch.object(bgf, "FONTS_DIR", fonts_dir),
+                    mock.patch.object(bgf, "CAT_ROOT", cat),
+                    mock.patch.object(bgf, "BACKUP_ROOT", bk_root),
+                    mock.patch.object(bgf, "SCREEN_W", sw_file),
+                    mock.patch.object(bgf, "SCREEN_H", sh_file),
+                    mock.patch.object(bgf.nrv_state, "THEME_ACTIVE_DEFAULT", active_theme),
+                    mock.patch.object(
+                        bgf.nrv_state, "inhibit_idle_sleep", side_effect=lambda: contextlib.nullcontext()
+                    ),
+                    mock.patch.object(sys, "argv", ["bulk_game_framer.py", *argv]),
+                    contextlib.redirect_stdout(buf),
+                ):
+                    bgf.main()
+                return buf.getvalue()
+
+            # Run 1: frames the real cover once and backs up the raw cover.
+            _run_main("--system", "Atari Lynx")
+            first_bytes = cover_p.read_bytes()
+            self.assertNotEqual(first_bytes, raw_bytes)
+            self.assertEqual(bgf.read_nrv_tag(cover_p), "v2;stage=336,80,288,260")
+            bk_file = bk_root / "Atari Lynx" / "S.T.U.N. Runner.png"
+            self.assertEqual(bk_file.read_bytes(), raw_bytes)
+
+            # --list must now report 0 covers for Atari Lynx.
+            self.assertEqual(_run_main("--list").strip(), "")
+
+            # Run 2: completely idempotent, output byte-identical.
+            _run_main("--system", "Atari Lynx")
+            self.assertEqual(cover_p.read_bytes(), first_bytes)
+
+            # Run 3: delete backup (rc7/rc8 failure scenario) and re-run -> still untouched, no framed backup.
+            bk_file.unlink()
+            self.assertEqual(_run_main("--list").strip(), "")
+            _run_main("--system", "Atari Lynx")
+            self.assertEqual(cover_p.read_bytes(), first_bytes)
+            self.assertFalse(bk_file.exists())
+
+            # Strip all tEXt/zTXt chunks from the real rendered card -> structural probe must still detect it.
+            stripped = root / "stripped_card.png"
+            out_chunks = [b"\x89PNG\r\n\x1a\n"]
+            pos = 8
+            while pos + 8 <= len(first_bytes):
+                clen, ctype = struct.unpack(">I4s", first_bytes[pos : pos + 8])
+                end = pos + 12 + clen
+                if ctype not in (b"tEXt", b"zTXt"):
+                    out_chunks.append(first_bytes[pos:end])
+                pos = end
+                if ctype == b"IEND":
+                    break
+            stripped.write_bytes(b"".join(out_chunks))
+            self.assertIsNone(bgf.read_nrv_tag(stripped))
+
+            # Build a raw 640x480 RGBA Scrappy-like cover: transparent left half, white boxart on right.
+            scrappy_white = root / "scrappy_white.png"
+            sw_img = Image.new("RGBA", (640, 480), (0, 0, 0, 0))
+            for y in range(40, 440):
+                for x in range(320, 630):
+                    sw_img.putpixel((x, y), (255, 255, 255, 255))
+            sw_img.save(scrappy_white)
+
+            with (
+                mock.patch.object(bgf, "MAGICK", self.magick_bin),
+                mock.patch.object(bgf, "TPL_ROOT", root / "templates"),
+            ):
+                self.assertTrue(bgf.is_fullscreen_vitrine_card(stripped))
+                self.assertFalse(bgf.is_fullscreen_vitrine_card(scrappy_white))
+
 
 if __name__ == "__main__":
     unittest.main()

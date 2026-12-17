@@ -1,0 +1,26 @@
+{
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "basic",
+  "include": [
+    "companion",
+    "tools",
+    "tests"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    "build",
+    "dist",
+    "site"
+  ],
+  "extraPaths": [
+    "companion",
+    "tools"
+  ],
+  "reportMissingImports": "warning",
+  "reportAttributeAccessIssue": "error",
+  "reportGeneralTypeIssues": "error",
+  "reportOptionalMemberAccess": "none",
+  "reportOptionalSubscript": "none",
+  "reportOptionalIterable": "none",
+  "reportOptionalCall": "none"
+}

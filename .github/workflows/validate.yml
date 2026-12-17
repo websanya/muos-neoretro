@@ -42,6 +42,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+
+      - name: Install pinned static analysis tools (pyright & ruff)
+        run: python3 -m pip install --no-cache-dir -r requirements-qa.txt
+
+      - name: Run ruff & pyright static checks
+        run: |
+          ruff check companion tools tests
+          pyright
 
       - name: Check Python syntax, layout specification, unit tests & static site parity
         run: |
@@ -49,6 +59,12 @@ jobs:
           python3 tools/layout_spec.py
           python3 -m unittest discover -s tests -v
           python3 tools/build-site.py --check
+
+      - name: Prove regression tests fail before fix (PRs labeled fix)
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'fix')
+        run: |
+          git fetch --depth=1 origin "${GITHUB_BASE_REF}"
+          bash tools/prove-red.sh "origin/${GITHUB_BASE_REF}"
 
       - name: Validate HTML markup (vnu)
         run: |
