@@ -43,7 +43,7 @@ if [ ! -f "$COMP_DIR/prompt_pager.sh" ] || [ -L "$COMP_DIR/prompt_pager.sh" ]; t
 fi
 . "$COMP_DIR/prompt_pager.sh"
 
-SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | awk -F'|' 'NF>=2{if(n++)printf "|"; printf "%s (%s covers)",$1,$2}')
+SYS_LIST=$(python3 "$COMP_DIR/bulk_game_framer.py" --list | neoretro_format_frame_list)
 
 if [ -z "$SYS_LIST" ]; then
     TASK_COMPLETE "No unframed game covers found."
@@ -57,23 +57,36 @@ if [ "$NRV_PROMPT_STATUS" != "ok" ] || [ "$PICK" = "Cancel" ] || [ -z "$PICK" ];
     exit 0
 fi
 
-SYS_NAME=$(printf "%s" "$PICK" | sed 's/ ([0-9]* covers)$//')
-case "$SYS_NAME" in
-    ""|"."|".."|-*|*/*|*\\*)
-        TASK_COMPLETE "Cancelled"
-        exit 0
+case "$PICK" in
+    "Frame All Systems ("*)
+        TASK_STATUS "Framing all systems (keep device awake)..."
+        if ! run_with_status python3 -u "$COMP_DIR/bulk_game_framer.py" --all; then
+            TASK_ERROR "frame_games_failed" "Boxart framing failed while framing all systems."
+            TASK_COMPLETE "Framing failed."
+            exit 1
+        fi
+        TARGET_LABEL="all systems"
+        ;;
+    *)
+        SYS_NAME=$(neoretro_parse_frame_pick "$PICK")
+        case "$SYS_NAME" in
+            ""|"."|".."|-*|*/*|*\\*)
+                TASK_COMPLETE "Cancelled"
+                exit 0
+                ;;
+        esac
+        TASK_STATUS "Framing $SYS_NAME (keep device awake)..."
+        if ! run_with_status python3 -u "$COMP_DIR/bulk_game_framer.py" --system="$SYS_NAME"; then
+            TASK_ERROR "frame_games_failed" "Boxart framing failed for $SYS_NAME."
+            TASK_COMPLETE "Framing failed."
+            exit 1
+        fi
+        TARGET_LABEL="$SYS_NAME"
         ;;
 esac
-
-TASK_STATUS "Framing $SYS_NAME (keep device awake)..."
-if ! run_with_status python3 -u "$COMP_DIR/bulk_game_framer.py" --system="$SYS_NAME"; then
-    TASK_ERROR "frame_games_failed" "Boxart framing failed for $SYS_NAME."
-    TASK_COMPLETE "Framing failed."
-    exit 1
-fi
 if [ -f "$COMP_DIR/boxart_geometry.py" ]; then
     run_with_status python3 -u "$COMP_DIR/boxart_geometry.py" --apply || TASK_STATUS "Warning: Box art geometry check skipped or incomplete."
 fi
 sync
-TASK_COMPLETE "Finished framing $SYS_NAME!"
+TASK_COMPLETE "Finished framing $TARGET_LABEL!"
 exit 0

@@ -322,56 +322,48 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
         tmp_p.unlink(missing_ok=True)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description="NeoRetro Per-System Bulk Game Card Framer")
-    ap.add_argument("--list", action="store_true", help="List catalogue systems containing raw PNGs")
-    ap.add_argument("--system", default=None, help="Catalogue system folder name to frame")
-    args = ap.parse_args()
+def list_systems_to_frame() -> list[tuple[str, int]]:
+    """Return sorted [(system_name, unframed_count), ...] for catalogue systems needing framing."""
+    out: list[tuple[str, int]] = []
+    if not CAT_ROOT.is_dir():
+        return out
+    for d in sorted(CAT_ROOT.iterdir()):
+        if (
+            d.is_symlink()
+            or not d.is_dir()
+            or not is_safe_name(d.name)
+            or d.name in ("Folder", "Collection", "Application", "Archive")
+        ):
+            continue
+        box = d / "box"
+        if box.is_dir() and not box.is_symlink():
+            bk_sys = BACKUP_ROOT / d.name
+            cnt = sum(
+                1
+                for p in box.glob("*.png")
+                if not p.name.startswith(".") and is_valid_png(p) and needs_framing(p, bk_sys / p.name)
+            )
+            if cnt > 0:
+                out.append((d.name, cnt))
+    return out
 
-    if args.list:
-        if CAT_ROOT.is_dir():
-            for d in sorted(CAT_ROOT.iterdir()):
-                if (
-                    d.is_symlink()
-                    or not d.is_dir()
-                    or not is_safe_name(d.name)
-                    or d.name in ("Folder", "Collection", "Application", "Archive")
-                ):
-                    continue
-                box = d / "box"
-                if box.is_dir() and not box.is_symlink():
-                    bk_sys = BACKUP_ROOT / d.name
-                    cnt = sum(
-                        1
-                        for p in box.glob("*.png")
-                        if not p.name.startswith(".") and is_valid_png(p) and needs_framing(p, bk_sys / p.name)
-                    )
-                    if cnt > 0:
-                        print(f"{d.name}|{cnt}")
-        return
 
-    if not args.system:
-        sys.exit(0)
-
-    if not is_safe_name(args.system) or args.system in ("Folder", "Collection", "Application", "Archive"):
-        print(f"Invalid system name: {args.system}", file=sys.stderr)
-        sys.exit(1)
+def frame_system(sys_name: str, res: str, is_light: bool, prefix: str = "") -> tuple[int, int]:
+    """Frame all unframed covers for `sys_name`; returns (done_count, total_count)."""
+    if not is_safe_name(sys_name) or sys_name in ("Folder", "Collection", "Application", "Archive"):
+        raise ValueError(f"Invalid system name: {sys_name}")
 
     cat_resolved = CAT_ROOT.resolve()
-    sys_dir = CAT_ROOT / args.system
+    sys_dir = CAT_ROOT / sys_name
     if sys_dir.is_symlink() or not sys_dir.resolve().is_relative_to(cat_resolved):
-        print(f"Refusing unsafe system directory: {sys_dir}", file=sys.stderr)
-        sys.exit(1)
+        raise ValueError(f"Refusing unsafe system directory: {sys_dir}")
     box_dir = sys_dir / "box"
     if box_dir.is_symlink() or not box_dir.is_dir():
-        sys.exit(1)
+        raise ValueError(f"Missing box directory: {box_dir}")
 
-    res = detect_res()
-    is_light = nrv_state.active_is_light()
-
-    bk_dir = BACKUP_ROOT / args.system
+    bk_dir = BACKUP_ROOT / sys_name
     if bk_dir.is_symlink() or not bk_dir.resolve().is_relative_to(BACKUP_ROOT.resolve()):
-        sys.exit(1)
+        raise ValueError(f"Refusing unsafe backup directory: {bk_dir}")
     bk_dir.mkdir(parents=True, exist_ok=True)
 
     raws = [
@@ -379,32 +371,78 @@ def main() -> None:
         for p in sorted(box_dir.glob("*.png"))
         if not p.name.startswith(".") and is_valid_png(p) and needs_framing(p, bk_dir / p.name)
     ]
-    print(f"Framing {len(raws)} covers in {args.system} ({res})...", flush=True)
+    print(f"{prefix}Framing {len(raws)} covers in {sys_name} ({res})...", flush=True)
 
     done = 0
-    with nrv_state.inhibit_idle_sleep():
-        for idx, raw_p in enumerate(raws, 1):
-            bk = bk_dir / raw_p.name
-            if bk.is_symlink() or raw_p.is_symlink():
-                continue
-            if not bk.exists():
-                # Never seed the backup with an already-framed card (rc7 corruption guard).
-                if not is_already_framed(raw_p):
-                    shutil.copy2(raw_p, bk)
-            if not is_valid_png(bk) or is_already_framed(bk):
-                # Backup missing or corrupted by rc7 (already framed): skip, never double-frame.
-                print(f"Skip {raw_p.name}: backup missing or already framed", flush=True)
-                continue
-            ok_d = frame_one(bk, args.system, "dark", res, (sys_dir / "box_dark") / raw_p.name)
-            ok_l = frame_one(bk, args.system, "light", res, (sys_dir / "box_light") / raw_p.name)
-            active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
-            if active_src.is_file() and not active_src.is_symlink():
-                shutil.copy2(active_src, raw_p)
-            if ok_d or ok_l:
-                done += 1
-            if idx == 1 or idx % 5 == 0 or idx == len(raws):
-                print(f"Framing {args.system}: {idx}/{len(raws)}", flush=True)
-    print(f"Done: framed {done}/{len(raws)} covers for {args.system}.", flush=True)
+    for idx, raw_p in enumerate(raws, 1):
+        bk = bk_dir / raw_p.name
+        if bk.is_symlink() or raw_p.is_symlink():
+            continue
+        if not bk.exists():
+            # Never seed the backup with an already-framed card (rc7 corruption guard).
+            if not is_already_framed(raw_p):
+                shutil.copy2(raw_p, bk)
+        if not is_valid_png(bk) or is_already_framed(bk):
+            # Backup missing or corrupted by rc7 (already framed): skip, never double-frame.
+            print(f"Skip {raw_p.name}: backup missing or already framed", flush=True)
+            continue
+        ok_d = frame_one(bk, sys_name, "dark", res, (sys_dir / "box_dark") / raw_p.name)
+        ok_l = frame_one(bk, sys_name, "light", res, (sys_dir / "box_light") / raw_p.name)
+        active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
+        if active_src.is_file() and not active_src.is_symlink():
+            shutil.copy2(active_src, raw_p)
+        if ok_d or ok_l:
+            done += 1
+        if idx == 1 or idx % 5 == 0 or idx == len(raws):
+            print(f"{prefix}Framing {sys_name}: {idx}/{len(raws)}", flush=True)
+    return (done, len(raws))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="NeoRetro Per-System Bulk Game Card Framer")
+    ap.add_argument("--list", action="store_true", help="List catalogue systems containing raw PNGs")
+    ap.add_argument("--system", default=None, help="Catalogue system folder name to frame")
+    ap.add_argument("--all", action="store_true", dest="frame_all", help="Frame all listed systems in one pass")
+    args = ap.parse_args()
+
+    if args.list:
+        for sys_name, cnt in list_systems_to_frame():
+            print(f"{sys_name}|{cnt}")
+        return
+
+    if args.frame_all:
+        systems = list_systems_to_frame()
+        if not systems:
+            print("Done: no unframed covers found.", flush=True)
+            return
+        res = detect_res()
+        is_light = nrv_state.active_is_light()
+        total_done = 0
+        total_raws = 0
+        with nrv_state.inhibit_idle_sleep():
+            for sidx, (sys_name, _cnt) in enumerate(systems, 1):
+                prefix = f"[{sidx}/{len(systems)}] "
+                try:
+                    d, t = frame_system(sys_name, res, is_light, prefix=prefix)
+                    total_done += d
+                    total_raws += t
+                except ValueError as exc:
+                    print(f"{prefix}Skipping {sys_name}: {exc}", file=sys.stderr, flush=True)
+        print(f"Done: framed {total_done}/{total_raws} covers across {len(systems)} systems.", flush=True)
+        return
+
+    if not args.system:
+        sys.exit(0)
+
+    res = detect_res()
+    is_light = nrv_state.active_is_light()
+    try:
+        with nrv_state.inhibit_idle_sleep():
+            done, total = frame_system(args.system, res, is_light)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
+    print(f"Done: framed {done}/{total} covers for {args.system}.", flush=True)
 
 
 if __name__ == "__main__":

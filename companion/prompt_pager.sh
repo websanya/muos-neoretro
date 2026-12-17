@@ -127,3 +127,34 @@ neoretro_prompt_page() {
         fi
     done
 }
+
+# Format `SystemName|Count` lines from `bulk_game_framer.py --list` into numbered
+# pipe-separated menu labels ("1. NEC PC Engine (28)") so adjacent TASK_PROMPT buttons
+# never share a common prefix in muOS muxtask. Prepends "Frame All Systems (N)" when >1.
+neoretro_format_frame_list() {
+    awk -F'|' '
+        NF>=2 {
+            idx++
+            names[idx] = $1
+            counts[idx] = $2 + 0
+            total += ($2 + 0)
+        }
+        END {
+            if (idx == 0) exit
+            out = ""
+            if (idx > 1) {
+                out = sprintf("Frame All Systems (%d)", total)
+            }
+            for (i = 1; i <= idx; i++) {
+                item = sprintf("%d. %s (%d)", i, names[i], counts[i])
+                out = (out == "") ? item : (out "|" item)
+            }
+            printf "%s", out
+        }
+    '
+}
+
+# Recover the exact system name from a numbered menu pick ("2. NEC PC Engine CD (8)").
+neoretro_parse_frame_pick() {
+    printf "%s" "$1" | sed -e 's/^[0-9][0-9]*\. //' -e 's/ ([0-9][0-9]*)$//'
+}

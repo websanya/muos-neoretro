@@ -503,6 +503,110 @@ class BulkGameFramerTest(unittest.TestCase):
             mrun.assert_not_called()
             self.assertIn("Skip framed.png", buf.getvalue())
 
+    def test_main_frame_all_frames_multiple_systems_and_is_idempotent(self) -> None:
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cat = root / "catalogue"
+            for sname, fname in (("NEC PC Engine", "Blazing Lazers.png"), ("NEC PC Engine CD", "Ys.png")):
+                box = cat / sname / "box"
+                box.mkdir(parents=True)
+                (box / fname).write_bytes(_make_png_with_tag(None))
+            self._templates_640x480(root)
+
+            calls: list[list[str]] = []
+
+            def fake_run(cmd: list[str], **kwargs: object) -> None:
+                calls.append(cmd)
+                Path(cmd[-1].removeprefix("png:")).write_bytes(
+                    _make_png_with_tag_after_idat("v2;stage=336,80,288,260")
+                )
+
+            def run_args(*argv: str) -> tuple[str, mock.MagicMock]:
+                buf = io.StringIO()
+                bgf._FRAMED_CACHE.clear()
+                inhibit_mock = mock.MagicMock(side_effect=lambda: contextlib.nullcontext())
+                with (
+                    mock.patch.object(bgf, "CAT_ROOT", cat),
+                    mock.patch.object(bgf, "BACKUP_ROOT", root / "backup"),
+                    mock.patch.object(bgf, "TPL_ROOT", root / "templates"),
+                    mock.patch.object(bgf.subprocess, "run", side_effect=fake_run),
+                    mock.patch.object(bgf.nrv_state, "active_is_light", return_value=False),
+                    mock.patch.object(bgf.nrv_state, "inhibit_idle_sleep", inhibit_mock),
+                    mock.patch.object(sys, "argv", ["bulk_game_framer.py", *argv]),
+                    mock.patch.object(bgf, "SCREEN_W", root / "screen_w"),
+                    mock.patch.object(bgf, "SCREEN_H", root / "screen_h"),
+                    contextlib.redirect_stdout(buf),
+                ):
+                    bgf.main()
+                return buf.getvalue(), inhibit_mock
+
+            out1, inh1 = run_args("--all")
+            self.assertIn("across 2 systems", out1)
+            self.assertEqual(len(calls), 4)  # 2 systems * (dark + light)
+            inh1.assert_called_once()  # Single sleep inhibit across all systems
+            list_out, _ = run_args("--list")
+            self.assertEqual(list_out.strip(), "")
+
+            # Second --all run must be a no-op with 0 magick calls.
+            out2, inh2 = run_args("--all")
+            self.assertIn("no unframed covers", out2)
+            self.assertEqual(len(calls), 4)
+            inh2.assert_not_called()
+
+    def test_frame_boxart_task_numbers_options_and_prepends_frame_all(self) -> None:
+        import subprocess as sp
+
+        task_sh = REPO_ROOT / "companion/scripts/tasks/NeoRetro - Frame System Boxart.sh"
+        pager_sh = REPO_ROOT / "companion/prompt_pager.sh"
+        src = task_sh.read_text(encoding="utf-8")
+        self.assertIn("neoretro_format_frame_list", src)
+        self.assertIn("neoretro_parse_frame_pick", src)
+        self.assertIn("--all", src)
+
+        # Verify sh -n and execute the ACTUAL functions from prompt_pager.sh (no copied awk/sed!).
+        for p in (task_sh, pager_sh):
+            res_syn = sp.run(["sh", "-n", str(p)], capture_output=True, text=True)
+            self.assertEqual(res_syn.returncode, 0, res_syn.stderr)
+
+        driver = f"""
+set -eu
+. "{pager_sh}"
+LIST=$(printf 'NEC PC Engine|28\\nNEC PC Engine CD|8\\n3DO (USA) v1.0|5\\n1. Weird (99)|3\\nA%%sB|2\\n' | neoretro_format_frame_list)
+printf '%s\\n' "$LIST"
+SINGLE=$(printf 'Atari Lynx|12\\n' | neoretro_format_frame_list)
+printf '%s\\n' "$SINGLE"
+# Simulate selecting item 2 via real neoretro_prompt_page() + neoretro_parse_frame_pick()
+TASK_PROMPT() {{
+    _opts="$5"
+    # Page 1 has: Frame All Systems (46) | 1. NEC PC Engine (28) | Next | Cancel
+    # Page 2 has: 2. NEC PC Engine CD (8) | 3. 3DO (USA) v1.0 (5) | Next | Cancel
+    case "$1" in
+        *_p1) printf '%s' "Next" ;;
+        *_p2) printf '%s' "2. NEC PC Engine CD (8)" ;;
+        *) printf '%s' "Cancel" ;;
+    esac
+}}
+neoretro_prompt_page "nrv_f_sys" "Select System" "Choose:" "$LIST" "Cancel"
+printf '%s\\n' "$(neoretro_parse_frame_pick "$NRV_PROMPT_PICK")"
+printf '%s\\n' "$(neoretro_parse_frame_pick "3. 3DO (USA) v1.0 (5)")"
+printf '%s\\n' "$(neoretro_parse_frame_pick "4. 1. Weird (99) (3)")"
+printf '%s\\n' "$(neoretro_parse_frame_pick "5. A%sB (2)")"
+"""
+        res = sp.run(["sh", "-c", driver], check=True, capture_output=True, text=True)
+        lines = res.stdout.strip().splitlines()
+        self.assertEqual(
+            lines[0],
+            "Frame All Systems (46)|1. NEC PC Engine (28)|2. NEC PC Engine CD (8)|3. 3DO (USA) v1.0 (5)|4. 1. Weird (99) (3)|5. A%sB (2)",
+        )
+        self.assertEqual(lines[1], "1. Atari Lynx (12)")
+        self.assertEqual(lines[2], "NEC PC Engine CD")
+        self.assertEqual(lines[3], "3DO (USA) v1.0")
+        self.assertEqual(lines[4], "1. Weird (99)")
+        self.assertEqual(lines[5], "A%sB")
+
 
 if __name__ == "__main__":
     unittest.main()
