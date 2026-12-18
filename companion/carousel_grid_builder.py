@@ -505,12 +505,43 @@ def _folder_monogram(folder_name: str) -> str:
     return alnum[:4]
 
 
+def _has_non_png_grid_art(grid_dir: Path) -> bool:
+    """Return True if `grid_dir` contains user non-PNG grid art (.jpg/.jpeg/.svg/.apng).
+
+    In muOS grid.c, extensions are probed outer-loop (svg, png, apng, jpg...), so
+    installing a `default.png` in a dir with `.jpg` art would shadow the user's `.jpg` files.
+    """
+    if not grid_dir.is_dir() or grid_dir.is_symlink():
+        return False
+    try:
+        for p in grid_dir.iterdir():
+            if p.is_file() and not p.is_symlink() and p.suffix.lower() in (".jpg", ".jpeg", ".svg", ".apng"):
+                return True
+    except OSError:
+        return False
+    return False
+
+
+def _default_media_monogram(sys_name: str) -> str:
+    """Media-category monogram for <System>/grid/default*.png fallback tiles (muOS grid.c fallback)."""
+    low = sys_name.lower()
+    if any(k in low for k in ("video", "movie", "ffplay", "mpv", "media", "cinema", "film")):
+        return "VID"
+    if any(k in low for k in ("music", "audio", "mp3", "flac", "radio")):
+        return "AUD"
+    if any(k in low for k in ("book", "pdf", "comic", "ebook", "reader")):
+        return "DOC"
+    return _folder_monogram(sys_name)
+
+
 def render_unknown_console_tile(
     folder_name: str,
     mode: str,
     res: str,
     focused: bool,
     out_png: Path,
+    label_override: str | None = None,
+    monogram_override: str | None = None,
 ) -> bool:
     """Render a clean fallback pedestal/badge tile for an unrecognized console folder."""
     cm = _load_metrics(res)
@@ -529,8 +560,8 @@ def render_unknown_console_tile(
     ink = "#241D2E" if is_light else "#F6F1E6"
     badge_bg = "#EAE2D3" if is_light else "#262040"
     badge_stroke = "#8C7D68" if is_light else "#6E63A6"
-    monogram = _folder_monogram(folder_name)
-    label = folder_name.strip()[:18].upper()
+    monogram = _folder_monogram(folder_name) if monogram_override is None else monogram_override
+    label = folder_name.strip()[:18].upper() if label_override is None else label_override
 
     if focused:
         ped_png = cdir / f"pedestal_{mode}.png"
@@ -746,6 +777,23 @@ def build_console_grids(res: str, force: bool = False) -> int:
             if done_items == 1 or done_items % 3 == 0 or done_items == total_items:
                 print(f"Building console carousel art: {done_items}/{total_items}", flush=True)
 
+        # muOS grid.c fallback for non-ROM subfolders (e.g. z_Movies): Folder/grid/default*.png.
+        # Guard case-insensitively (FAT/exFAT SD) against folders named default/default_focused,
+        # and skip if Folder/grid/ already contains user non-PNG art (.jpg/.svg/.apng).
+        has_default_collision = bool({n.casefold() for n in safe_names} & {"default", "default_focused"})
+        install_folder_default = (not has_default_collision) and (not _has_non_png_grid_art(folder_cat / "grid"))
+        folder_default_cache: dict[tuple[str, bool], Path] = {}
+        if install_folder_default:
+            for mode in ("dark", "light"):
+                for foc in (False, True):
+                    suf = "_focused" if foc else ""
+                    out_tmp = td_p / f"folder_default_{mode}{suf}.png"
+                    if render_unknown_console_tile(
+                        "Folder", mode, res, foc, out_tmp,
+                        label_override="FOLDER", monogram_override="DIR",
+                    ):
+                        folder_default_cache[(mode, foc)] = out_tmp
+
         for mode, sub in (("dark", "grid_dark"), ("light", "grid_light")):
             dst_dirs = [folder_cat / sub]
             if (mode == "light" and is_light) or (mode == "dark" and not is_light):
@@ -763,6 +811,15 @@ def build_console_grids(res: str, force: bool = False) -> int:
                             continue
                         suf = "_focused" if foc else ""
                         dst = dd / f"{fname}{suf}.png"
+                        if _install_grid_tile(src_tmp, dst, "Folder", managed):
+                            built += 1
+                if install_folder_default:
+                    for foc in (False, True):
+                        src_tmp = folder_default_cache.get((mode, foc))
+                        if not src_tmp:
+                            continue
+                        suf = "_focused" if foc else ""
+                        dst = dd / f"default{suf}.png"
                         if _install_grid_tile(src_tmp, dst, "Folder", managed):
                             built += 1
 
@@ -818,7 +875,14 @@ def build_game_grids(
     if target_sys is not None and not is_safe_name(target_sys):
         return 0
     is_light = active_is_light()
-    systems = []
+    # Discover active ROM folders so we don't waste time rendering defaults for 70+ empty
+    # muOS skeleton system dirs the user doesn't use, while always covering systems with
+    # box/ art, matching ROM folders, or media/video/audio/book catalogue dirs.
+    rom_folders = discover_console_folders()
+    rom_aids = {v for v in rom_folders.values() if v}
+    rom_names_cf = {k.casefold() for k in rom_folders}
+
+    systems: list[Path] = []
     for d in sorted(CAT_ROOT.iterdir()):
         if (
             d.is_symlink()
@@ -829,8 +893,13 @@ def build_game_grids(
             continue
         if target_sys and d.name != target_sys:
             continue
-        box = d / "box"
-        if box.is_dir() and not box.is_symlink():
+        box_d = d / "box"
+        has_box = box_d.is_dir() and not box_d.is_symlink() and any(
+            not p.name.startswith(".") and p.suffix.lower() == ".png" for p in box_d.iterdir()
+        )
+        aid_d = resolve_aid(d.name)
+        is_media = _default_media_monogram(d.name) in ("VID", "AUD", "DOC")
+        if target_sys or has_box or is_media or (aid_d and aid_d in rom_aids) or (d.name.casefold() in rom_names_cf):
             systems.append(d)
 
     managed = _load_grid_managed()
@@ -849,18 +918,20 @@ def build_game_grids(
 
         cand_by_stem: dict[str, Path] = {}
         ordered_stems: list[str] = []
-        for bp in sorted(box_dir.glob("*.png")):
-            if bp.name.startswith(".") or not is_valid_png(bp):
-                continue
-            src = _select_game_cover_source(bp, bk_raw_dir)
-            stem = bp.stem
-            if stem not in cand_by_stem:
-                cand_by_stem[stem] = src
-                ordered_stems.append(stem)
+        if box_dir.is_dir() and not box_dir.is_symlink():
+            for bp in sorted(box_dir.glob("*.png")):
+                if bp.name.startswith(".") or not is_valid_png(bp):
+                    continue
+                src = _select_game_cover_source(bp, bk_raw_dir)
+                stem = bp.stem
+                if stem not in cand_by_stem:
+                    cand_by_stem[stem] = src
+                    ordered_stems.append(stem)
 
         safe_stems, _skipped = detect_grid_name_collisions(ordered_stems)
-        if not safe_stems:
-            continue
+        # Case-insensitive (FAT/exFAT) filter so a game stem named default/Default/default_focused
+        # never collides with the fallback default*.png tiles installed below.
+        safe_stems = [s for s in safe_stems if s.casefold() not in ("default", "default_focused")]
 
         aid = resolve_aid(sname) or ""
         short_tag = (aid.upper() if aid else sname.upper())[:20]
@@ -869,7 +940,82 @@ def build_game_grids(
         for _mode, sub in palettes:
             (sdir / sub).mkdir(parents=True, exist_ok=True)
 
-        print(f"Building {sname} carousel ({len(safe_stems)} games)...", flush=True)
+        # <System>/grid/default*.png fallback (muOS grid.c): console art when the system's
+        # console PNG exists, otherwise a media-monogram badge tile (video/music/books/etc.).
+        install_sys_default = not _has_non_png_grid_art(act_dir)
+        console_src: Path | None = None
+        if aid:
+            cand_console = CONSOLES_ROOT / f"{aid}.png"
+            if is_valid_png(cand_console):
+                console_src = cand_console
+        default_sig: dict[str, Any] = {
+            "src_path": "",
+            "src_size": 0,
+            "src_mtime_ns": 0,
+            "res": res,
+            "renderer_version": RENDERER_VERSION,
+        }
+        if console_src is not None:
+            try:
+                cst = console_src.stat()
+                default_sig = {
+                    "src_path": str(console_src),
+                    "src_size": cst.st_size,
+                    "src_mtime_ns": cst.st_mtime_ns,
+                    "res": res,
+                    "renderer_version": RENDERER_VERSION,
+                }
+            except OSError:
+                pass
+
+        unk_label = sname.strip()[:18].upper()
+        unk_mono = _default_media_monogram(sname)
+        for mode, sub in palettes if install_sys_default else []:
+            out_dir = sdir / sub
+            p_norm = out_dir / "default.png"
+            p_foc = out_dir / "default_focused.png"
+            cache_key = f"{sname}|__default__|{mode}"
+            cached_hit = (
+                not force
+                and p_norm.is_file()
+                and not p_norm.is_symlink()
+                and p_foc.is_file()
+                and not p_foc.is_symlink()
+                and cache.get(cache_key) == default_sig
+            )
+            if cached_hit:
+                ok_norm, ok_foc = True, True
+            elif console_src is not None:
+                ok_norm = False if p_norm.is_symlink() else render_tile(console_src, short_tag, mode, res, False, False, p_norm)
+                ok_foc = False if p_foc.is_symlink() else render_tile(console_src, short_tag, mode, res, True, False, p_foc)
+            else:
+                ok_norm = (
+                    False
+                    if p_norm.is_symlink()
+                    else render_unknown_console_tile(
+                        sname, mode, res, False, p_norm, label_override=unk_label, monogram_override=unk_mono
+                    )
+                )
+                ok_foc = (
+                    False
+                    if p_foc.is_symlink()
+                    else render_unknown_console_tile(
+                        sname, mode, res, True, p_foc, label_override=unk_label, monogram_override=unk_mono
+                    )
+                )
+            if ok_norm:
+                managed.setdefault(f"{sname}/{sub}/default.png", "created")
+            if ok_foc:
+                managed.setdefault(f"{sname}/{sub}/default_focused.png", "created")
+            if ok_norm and ok_foc:
+                cache[cache_key] = default_sig
+
+            if mode == active_mode and ok_norm and ok_foc:
+                _install_grid_tile(p_norm, act_dir / "default.png", sname, managed)
+                _install_grid_tile(p_foc, act_dir / "default_focused.png", sname, managed)
+
+        if safe_stems:
+            print(f"Building {sname} carousel ({len(safe_stems)} games)...", flush=True)
         for idx, stem in enumerate(safe_stems, 1):
             src = cand_by_stem[stem]
             try:

@@ -250,6 +250,160 @@ class ExploreCarouselTest(unittest.TestCase):
         self.assertTrue((self.cat_root / "Folder/grid/MyHomebrew.png").is_file())
         self.assertTrue((self.cat_root / "Folder/grid/MyHomebrew_focused.png").is_file())
 
+    def test_default_media_monogram_categories(self) -> None:
+        # Video/media systems -> VID
+        self.assertEqual(cgb._default_media_monogram("External - FFplay"), "VID")
+        self.assertEqual(cgb._default_media_monogram("z_Movies"), "VID")
+        self.assertEqual(cgb._default_media_monogram("Video"), "VID")
+        self.assertEqual(cgb._default_media_monogram("Cinema"), "VID")
+        # Audio systems -> AUD
+        self.assertEqual(cgb._default_media_monogram("Music"), "AUD")
+        self.assertEqual(cgb._default_media_monogram("Radio"), "AUD")
+        # Document systems -> DOC
+        self.assertEqual(cgb._default_media_monogram("E-Books"), "DOC")
+        self.assertEqual(cgb._default_media_monogram("Comics"), "DOC")
+        # Unknown names fall back to the folder monogram
+        self.assertEqual(cgb._default_media_monogram("MyHomebrew"), "MYHO")
+        self.assertEqual(cgb._default_media_monogram(""), "SYS")
+
+    def test_folder_default_tiles_installed_and_restored(self) -> None:
+        (self.rom_sd1 / "NES").mkdir()
+        fallback_calls: list[tuple[str, str | None, str | None]] = []
+        orig_render = cgb.render_unknown_console_tile
+
+        def _spy(folder_name, mode, res, focused, out_png, label_override=None, monogram_override=None):
+            fallback_calls.append((folder_name, label_override, monogram_override))
+            return orig_render(
+                folder_name, mode, res, focused, out_png,
+                label_override=label_override, monogram_override=monogram_override,
+            )
+
+        with mock.patch.object(cgb, "render_unknown_console_tile", side_effect=_spy), mock.patch.object(
+            cgb, "atomic_magick", side_effect=self._fake_atomic_magick
+        ):
+            built = cgb.build_console_grids("640x480")
+        self.assertGreater(built, 0)
+        # FOLDER/DIR badge tile rendered with explicit overrides for every palette
+        self.assertIn(("Folder", "FOLDER", "DIR"), fallback_calls)
+
+        fg = self.cat_root / "Folder"
+        for sub in ("grid", "grid_dark", "grid_light"):
+            for fname in ("default.png", "default_focused.png"):
+                self.assertTrue((fg / sub / fname).is_file(), f"{sub}/{fname}")
+        self.assertTrue(nrv_state.has_png_text(fg / "grid" / "default.png", cgb.NRV_GRID_KEY))
+
+        # restore_grids() removes the fallback tiles cleanly (they are Companion-created)
+        rest = cgb.restore_grids()
+        self.assertTrue(rest["ok"])
+        for sub in ("grid", "grid_dark", "grid_light"):
+            for fname in ("default.png", "default_focused.png"):
+                self.assertFalse((fg / sub / fname).exists(), f"{sub}/{fname}")
+
+        # A ROM folder literally named 'default' suppresses the fallback tile (no collision)
+        (self.rom_sd1 / "default").mkdir()
+        fallback_calls.clear()
+        with mock.patch.object(cgb, "render_unknown_console_tile", side_effect=_spy), mock.patch.object(
+            cgb, "atomic_magick", side_effect=self._fake_atomic_magick
+        ):
+            cgb.build_console_grids("640x480")
+        self.assertNotIn(("Folder", "FOLDER", "DIR"), fallback_calls)
+
+    def test_game_grid_default_tiles_without_box_and_with_console_art(self) -> None:
+        # 'External - FFplay': catalogue system with NO box/ at all -> media-monogram fallback tile
+        (self.cat_root / "External - FFplay").mkdir()
+        gba_box = self.cat_root / "GBA/box"
+        gba_box.mkdir(parents=True)
+        (gba_box / "Zelda.png").write_bytes(make_png(200, 200))
+        # A 'default' stem cover must not collide with the installed fallback tile
+        (gba_box / "default.png").write_bytes(make_png(150, 150))
+
+        unk_calls: list[str | None] = []
+        orig_unk = cgb.render_unknown_console_tile
+
+        def _spy_unk(folder_name, mode, res, focused, out_png, label_override=None, monogram_override=None):
+            unk_calls.append(monogram_override)
+            return orig_unk(
+                folder_name, mode, res, focused, out_png,
+                label_override=label_override, monogram_override=monogram_override,
+            )
+
+        tile_calls: list[tuple[str, bool]] = []
+        orig_tile = cgb.render_tile
+
+        def _spy_tile(art_png, tag, mode, res, focused, is_game, out_png):
+            tile_calls.append((str(art_png), is_game))
+            return orig_tile(art_png, tag, mode, res, focused, is_game, out_png)
+
+        with mock.patch.object(cgb, "render_unknown_console_tile", side_effect=_spy_unk), mock.patch.object(
+            cgb, "render_tile", side_effect=_spy_tile
+        ), mock.patch.object(cgb, "atomic_magick", side_effect=self._fake_atomic_magick):
+            built = cgb.build_game_grids("640x480")
+
+        # Zelda only counts as a game tile; fallback tiles are not counted
+        self.assertEqual(built, 1)
+        # 'External - FFplay' has no console art -> unknown tile with media monogram VID
+        self.assertEqual(set(unk_calls), {"VID"})
+
+        ff_sys = self.cat_root / "External - FFplay"
+        for sub in ("grid", "grid_dark", "grid_light"):
+            for fname in ("default.png", "default_focused.png"):
+                self.assertTrue((ff_sys / sub / fname).is_file(), f"{sub}/{fname}")
+        self.assertTrue(nrv_state.has_png_text(ff_sys / "grid" / "default.png", cgb.NRV_GRID_KEY))
+
+        # GBA resolves to aid 'gba' -> default tile rendered from console art (is_game=False)
+        self.assertIn((str(self.consoles_root / "gba.png"), False), tile_calls)
+        gba_grid = self.cat_root / "GBA/grid"
+        self.assertTrue((gba_grid / "default.png").is_file())
+        self.assertTrue((gba_grid / "default_focused.png").is_file())
+
+        # Fallback tiles are tracked in the game grid cache under the __default__ key
+        cache_data = json.loads((self.bk_dir / "game_grid_cache.json").read_text(encoding="utf-8"))
+        self.assertIn("External - FFplay|__default__|dark", cache_data["entries"])
+        self.assertIn("GBA|__default__|dark", cache_data["entries"])
+
+        rest = cgb.restore_grids()
+        self.assertTrue(rest["ok"])
+        for sub in ("grid", "grid_dark", "grid_light"):
+            self.assertFalse((ff_sys / sub / "default.png").exists(), sub)
+            self.assertFalse((self.cat_root / "GBA" / sub / "default.png").exists(), sub)
+
+    def test_default_fallback_guards_case_collision_jpg_sibling_and_combined_builders(self) -> None:
+        """Guards from opus-5.5 review:
+        1) Combined build_console_grids + build_game_grids on the same CAT_ROOT preserves Folder/grid/default*.
+        2) Case-insensitive 'Default' folder/stem does not collide with default.png on FAT/exFAT.
+        3) Existing user .jpg grid art prevents installing default.png (which would shadow .jpg in muOS grid.c).
+        4) Empty skeleton retro system dir without ROMs or box/ is skipped to keep first-run fast.
+        """
+        (self.rom_sd1 / "GBA").mkdir(parents=True)
+        (self.rom_sd1 / "z_Movies").mkdir(parents=True)
+        (self.cat_root / "External - FFplay").mkdir(parents=True)
+        (self.cat_root / "Watara Supervision").mkdir(parents=True)  # empty skeleton -> skipped
+        jpg_sys = self.cat_root / "Arcade"
+        (jpg_sys / "box").mkdir(parents=True)
+        (jpg_sys / "box/metal_slug.png").write_bytes(make_png(200, 200))
+        (jpg_sys / "grid").mkdir(parents=True)
+        (jpg_sys / "grid/metal_slug.jpg").write_bytes(b"\xff\xd8\xff\xe0fake-jpg")
+
+        with mock.patch.object(cgb, "atomic_magick", side_effect=self._fake_atomic_magick):
+            cgb.build_console_grids("640x480")
+            folder_def_before = (self.cat_root / "Folder/grid/default.png").read_bytes()
+            cgb.build_game_grids("640x480")
+
+        # 1) Folder/grid/default.png untouched by build_game_grids
+        self.assertEqual((self.cat_root / "Folder/grid/default.png").read_bytes(), folder_def_before)
+        # 2) External - FFplay (VID) gets default.png, empty Watara Supervision skeleton skipped
+        self.assertTrue((self.cat_root / "External - FFplay/grid/default.png").is_file())
+        self.assertFalse((self.cat_root / "Watara Supervision/grid/default.png").exists())
+        # 3) Arcade has metal_slug.jpg -> default.png NOT installed (never shadows user .jpg)
+        self.assertFalse((jpg_sys / "grid/default.png").exists())
+
+        # 4) Case-insensitive 'Default' folder skips Folder/grid/default.png
+        (self.rom_sd1 / "Default").mkdir(parents=True)
+        (self.cat_root / "Folder/grid/default.png").unlink()
+        with mock.patch.object(cgb, "atomic_magick", side_effect=self._fake_atomic_magick):
+            cgb.build_console_grids("640x480")
+        self.assertTrue((self.cat_root / "Folder/grid/Default.png").is_file())
+
     def test_collision_detection_catches_focused_case_and_overlong_names(self) -> None:
         long_name = "A" * 235
         stems = ["Game", "Game_focused", "game", "Safe", long_name]
@@ -394,21 +548,21 @@ class ExploreCarouselTest(unittest.TestCase):
             return self._fake_atomic_magick([], out_png, tag_grid=True)
 
         with mock.patch.object(cgb, "render_tile", side_effect=_spy_render):
-            # Active-only renders ONLY dark palette (2 calls: normal + focused)
+            # Active-only renders ONLY dark palette (2 calls each: <default> fallback tile + Zelda game tile)
             n1 = cgb.build_game_grids("640x480", active_only=True)
             self.assertEqual(n1, 1)
-            self.assertEqual(len(render_calls), 2)
+            self.assertEqual(len(render_calls), 4)
             self.assertTrue(all(m == "dark" for _s, m, _f in render_calls))
 
             # Repeat without change -> cache HIT (0 new renders!)
             n2 = cgb.build_game_grids("640x480", active_only=True)
             self.assertEqual(n2, 1)
-            self.assertEqual(len(render_calls), 2)
+            self.assertEqual(len(render_calls), 4)
 
-            # Resolution change -> cache MISS (2 new renders)
+            # Resolution change -> cache MISS (default + Zelda re-rendered)
             n3 = cgb.build_game_grids("1280x720", active_only=True)
             self.assertEqual(n3, 1)
-            self.assertEqual(len(render_calls), 4)
+            self.assertEqual(len(render_calls), 8)
 
             # Freshly re-scraped cover in box/ newer than old raw backup in game-box/ -> uses box/ cover!
             raw_bk = self.bk_dir / "game-box/GBA/Zelda.png"
@@ -420,7 +574,7 @@ class ExploreCarouselTest(unittest.TestCase):
 
             n4 = cgb.build_game_grids("1280x720", active_only=True)
             self.assertEqual(n4, 1)
-            self.assertEqual(len(render_calls), 6)
+            self.assertEqual(len(render_calls), 10)
             self.assertEqual(render_calls[-1][0], str(cover))
 
     def test_neocd_aliases_resolve_in_carousel_and_matcher(self) -> None:
