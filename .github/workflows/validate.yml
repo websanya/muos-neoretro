@@ -13,12 +13,44 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db
+  TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      theme: ${{ steps.detect.outputs.theme }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "theme=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          FILES="$(git diff --name-only "$BASE_SHA" HEAD)"
+          if printf '%s\n' "$FILES" | grep -qvE '^(site/|docs/|README\.md|CHANGELOG\.md|LICENSE|\.github/workflows/pages\.yml)'; then
+            echo "theme=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "theme=false" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
     name: Workflow, JS & Python Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,8 +106,9 @@ jobs:
 
   build-and-validate:
     name: Build 5-Res Release, Strict RGB & ShellCheck
-    runs-on: ubuntu-latest
-    needs: [lint]
+    runs-on: ubuntu-24.04
+    needs: [changes, lint]
+    if: needs.changes.outputs.theme == 'true'
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +124,11 @@ jobs:
       - name: Install system & pinned Python dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends librsvg2-bin ffmpeg shellcheck imagemagick
+          PKGS=(librsvg2-bin shellcheck imagemagick)
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            PKGS+=(ffmpeg)
+          fi
+          sudo apt-get install -y --no-install-recommends "${PKGS[@]}"
           python3 -m pip install --no-cache-dir -r requirements-build.txt
 
       - name: Build 5-resolution release & run strict theme validation
