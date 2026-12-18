@@ -13,7 +13,7 @@
     document.documentElement.setAttribute("data-theme-pref", pref);
     document.documentElement.style.colorScheme = resolved;
     var meta = document.getElementById("meta-theme-color");
-    if (meta) meta.setAttribute("content", dark ? "#141122" : "#f4ede0");
+    if (meta) meta.setAttribute("content", dark ? "#141122" : "#f8f4ec");
   } catch (e) {
     document.documentElement.setAttribute("data-theme", "light");
     document.documentElement.style.colorScheme = "light";

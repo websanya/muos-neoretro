@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "tools/build-site.py"
+      - "tools/build-theme.py"
+      - "CHANGELOG.md"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -17,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    name: Package static site
+    name: Validate & package static site
     timeout-minutes: 10
     permissions:
       contents: read
@@ -27,6 +30,26 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Validate static site parity, JS syntax & DOM sinks
+        run: |
+          node --check site/app.js
+          node --check site/theme-init.js
+          if grep -rnE "innerHTML|outerHTML|insertAdjacentHTML|document\.write" site/app.js site/theme-init.js; then
+            echo "ERROR: Unsafe DOM sink found in site JS" >&2
+            exit 1
+          fi
+          python3 tools/build-site.py --check
+
+      - name: Validate HTML markup (vnu)
+        run: |
+          docker run --rm -v "${PWD}/site:/site:ro" \
+            ghcr.io/validator/validator@sha256:2dd4135ca29ec0ebf40d8cc34041214f43a516396384283ea92c98e67a3cd5e2 \
+            vnu --errors-only /site/index.html /site/ru/index.html /site/404.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

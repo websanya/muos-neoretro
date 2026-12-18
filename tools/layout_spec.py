@@ -229,6 +229,9 @@ class ResolutionSpec:
         lbl_y_center = loc_y + row_h + (self.y_ftr_div - (loc_y + row_h)) // 2
         lbl_bottom_offset = -(self.h - (lbl_y_center + lbl_h // 2))
 
+        cm_card = self.card_metrics()
+        st = cm_card["stage"]
+
         return {
             "res": self.name,
             "w": self.w,
@@ -251,6 +254,7 @@ class ResolutionSpec:
             "lbl_offset_y": lbl_bottom_offset,
             "accent_rule_y": loc_y + row_h + max(10, round(14 * self.scale_y)),
             "accent_rule_w": max(32, round(36 * self.scale_min)),
+            "card_stage": [st[0], st[1], cm_card["stage_w"], cm_card["stage_h"]],
         }
 
     # ---- Right Vitrine Card Internal Geometry (Unified Variant B for Games & Collections!) ----

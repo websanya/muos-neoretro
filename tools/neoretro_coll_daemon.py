@@ -78,6 +78,9 @@ FALLBACK_SYS_CAT = {
     "ARCADE": "Arcade",
     "FBNEO": "Arcade",
     "NEOGEO": "SNK Neo Geo",
+    "NEOCD": "SNK Neo Geo CD",
+    "NEO CD": "SNK Neo Geo CD",
+    "NEOGEOCD": "SNK Neo Geo CD",
     "NGP": "SNK Neo Geo Pocket - Color",
     "NGPC": "SNK Neo Geo Pocket - Color",
     "PCE": "NEC PC Engine",
@@ -89,9 +92,71 @@ FALLBACK_SYS_CAT = {
     "PICO8": "PICO-8",
     "SCUMMVM": "ScummVM",
     "ATARI2600": "Atari 2600",
+    "A2600": "Atari 2600",
+    "A5200": "Atari 5200",
+    "A7800": "Atari 7800",
+    "A800": "Atari 8-bit Family",
     "LYNX": "Atari Lynx",
     "AMIGA": "Commodore Amiga",
     "C64": "Commodore C64",
+    "FDS": "Nintendo Famicom Disk System",
+    "GW": "Nintendo Game & Watch",
+    "POKEMINI": "Nintendo Pokemon Mini",
+    "SG1000": "SEGA SG-1000",
+    "NAOMI": "SEGA Naomi",
+    "ATOMISWAVE": "Atomiswave",
+    "3DO": "Panasonic 3DO",
+    "INTV": "Mattel Intellivision",
+    "COLECO": "ColecoVision",
+    "VECTREX": "GCE Vectrex",
+    "MSX": "MSX Computer",
+    "MSX2": "MSX2 Computer",
+    "SPECTRUM": "ZX Spectrum",
+    "CPC": "Amstrad CPC",
+    "X68000": "Sharp X68000",
+    "TIC80": "TIC-80 Tiny Computer",
+    "J2ME": "Java J2ME-Platform",
+    "OPENBOR": "OpenBOR",
+    "EASYRPG": "EasyRPG",
+    "JAGUAR": "Atari Jaguar",
+    "CDI": "Philips CD-i",
+    "CHANNELF": "Fairchild ChannelF",
+    "ODYSSEY2": "Magnavox Odyssey - Videopac",
+    "SCV": "Epoch Super Cassette Vision",
+    "SUPERVISION": "Watara Supervision",
+    "MEGADUCK": "Mega Duck / Cougar Boy",
+    "TIGER": "Tiger Electronics Handheld",
+    "GC": "Nintendo Gamecube",
+    "WII": "Nintendo Wii",
+    "MACINTOSH": "Apple Macintosh",
+    "MINIVMAC": "Apple Macintosh",
+    "PLUS4": "Commodore Plus/4",
+    "BK": "Elektronika BK",
+    "ENTERPRISE": "Enterprise 128",
+    "EP128": "Enterprise 128",
+    "X1": "Sharp X1",
+    "THOMSON": "Thomson MO/TO",
+    "THEODORE": "Thomson MO/TO",
+    "PALM": "Palm OS",
+    "PALMOS": "Palm OS",
+    "2048": "2048",
+    "CANNONBALL": "Cannonball",
+    "OUTRUN": "Cannonball",
+    "GAMEMUSIC": "Game Music",
+    "CHIPTUNE": "Game Music",
+    "GME": "Game Music",
+    "IPTV": "Internet TV/Radio",
+    "LOWRESNX": "LowRes NX",
+    "MICROW8": "MicroW8",
+    "UW8": "MicroW8",
+    "OPENLARA": "OpenLara",
+    "TOMBRAIDER": "OpenLara",
+    "PUZZLESCRIPT": "PuzzleScript",
+    "SUPERMARIOWAR": "Super Mario War",
+    "SUPERBROSWAR": "Super Mario War",
+    "WASM4": "WASM-4",
+    "ZELDACLASSIC": "Zelda Classic",
+    "ZELDAC": "Zelda Classic",
 }
 
 SYS_BADGE = {
@@ -110,9 +175,57 @@ SYS_BADGE = {
     "Sony PlayStation Portable": "PSP",
     "Arcade": "ARC",
     "SNK Neo Geo": "NEO",
+    "SNK Neo Geo CD": "NEOCD",
     "NEC PC Engine": "PCE",
     "External - Ports": "PORTS",
     "PICO-8": "PICO-8",
+    "Nintendo Famicom Disk System": "FDS",
+    "Nintendo Game & Watch": "G&W",
+    "Nintendo Pokemon Mini": "MINI",
+    "SEGA SG-1000": "SG",
+    "SEGA Naomi": "NAOMI",
+    "Atomiswave": "AW",
+    "Panasonic 3DO": "3DO",
+    "Mattel Intellivision": "INTV",
+    "ColecoVision": "CV",
+    "GCE Vectrex": "VEC",
+    "MSX Computer": "MSX",
+    "MSX2 Computer": "MSX2",
+    "ZX Spectrum": "ZX",
+    "Amstrad CPC": "CPC",
+    "Sharp X68000": "X68K",
+    "TIC-80 Tiny Computer": "TIC80",
+    "Java J2ME-Platform": "J2ME",
+    "OpenBOR": "BOR",
+    "EasyRPG": "RPG",
+    "Atari Jaguar": "JAG",
+    "Philips CD-i": "CDI",
+    "Fairchild ChannelF": "CHF",
+    "Magnavox Odyssey - Videopac": "O2",
+    "Epoch Super Cassette Vision": "SCV",
+    "Watara Supervision": "SV",
+    "Mega Duck / Cougar Boy": "DUCK",
+    "Tiger Electronics Handheld": "LCD",
+    "Nintendo Gamecube": "GC",
+    "Nintendo Wii": "WII",
+    "Apple Macintosh": "MAC",
+    "Commodore Plus/4": "P4",
+    "Elektronika BK": "BK",
+    "Enterprise 128": "EP128",
+    "Sharp X1": "X1",
+    "Thomson MO/TO": "MOTO",
+    "Palm OS": "PALM",
+    "2048": "2048",
+    "Cannonball": "OUTRN",
+    "Game Music": "GME",
+    "Internet TV/Radio": "IPTV",
+    "LowRes NX": "LRNX",
+    "MicroW8": "UW8",
+    "OpenLara": "LARA",
+    "PuzzleScript": "PZSC",
+    "Super Mario War": "SMW",
+    "WASM-4": "WASM4",
+    "Zelda Classic": "ZC",
 }
 
 IN_CREATE = 0x00000100
@@ -436,8 +549,8 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
                         val = data.split(b"\x00", 1)[1].decode("ascii", errors="ignore")
                         m = re.search(r"stage=(\d+),(\d+),(\d+),(\d+)", val)
                         if m:
-                            return ("vitrine", tuple(int(g) for g in m.groups()))
-                elif ctype == b"IDAT" or ctype == b"IEND":
+                            return ("vitrine", (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))))
+                elif ctype == b"IEND":
                     break
                 else:
                     fp.seek(length + 4, 1)
@@ -567,21 +680,22 @@ def render_collection_card(
     accents = th["accents"]
 
     # Unified Monolithic Header + Primary Theme Accent Stripe (user override optionally tints stripe!)
-    hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#E5DAC6")
+    hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#EAE2D3")
     hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
-    stage_bd = th.get("stage_bd_hex", "#41386B" if mode == "dark" else "#C9BA9F")
+    stage_bd = th.get("stage_bd_hex", "#6E63A6" if mode == "dark" else "#8C7D68")
     acc_ov = str(override.get("accent", "")).strip()
     if re.fullmatch(r"#?[0-9A-Fa-f]{6}", acc_ov):
         stripe_acc = "#" + acc_ov.lstrip("#")
     elif acc_ov.isdigit() and 0 <= int(acc_ov) < len(accents):
         stripe_acc = accents[int(acc_ov)]
     else:
-        stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#A84B42")
+        stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#8F3B33")
 
     # Layout limit
     lay = str(override.get("layout", "auto")).lower()
     max_tiles = int(lay) if lay in ("1", "2", "3", "4") else 4
-    pinned = override.get("pinned_games") if isinstance(override.get("pinned_games"), list) else []
+    raw_pinned = override.get("pinned_games")
+    pinned: list[str] = [str(x) for x in raw_pinned] if isinstance(raw_pinned, list) else []
     covers = pick_diverse_covers(entries, mode, pinned, limit=max_tiles)
 
     display_title = str(override.get("title") or coll_name).strip()
@@ -646,8 +760,8 @@ def render_collection_card(
             cmd += [f"png:{chest_p}", "-geometry", f"+{cx}+{cy}", "-composite"]
     else:
         rects = tile_geometry(len(covers), st, max(7, round(8 * sc)))
-        tile_bdr = "#41386B" if mode == "dark" else "#B3A38B"
-        for cov_p, (tx, ty, tw, th_px) in zip(covers, rects):
+        tile_bdr = "#6E63A6" if mode == "dark" else "#8C7D68"
+        for cov_p, (tx, ty, tw, th_px) in zip(covers, rects, strict=False):
             kind, crop_rect = inspect_png_cover(cov_p)
             sub: list[str] = ["(", f"png:{cov_p}"]
             if kind == "vitrine" and crop_rect:

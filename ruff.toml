@@ -1,0 +1,15 @@
+target-version = "py312"
+line-length = 140
+
+[lint]
+select = ["E9", "F", "B"]
+ignore = [
+    "E402",
+    "F401",
+    "B007",
+    "B023",
+    "B904",
+]
+
+[lint.per-file-ignores]
+"tests/*.py" = ["B011", "B017", "F841"]

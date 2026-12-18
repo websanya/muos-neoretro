@@ -1,0 +1,54 @@
+{
+  "name": "neoretro-standalone-smoke",
+  "output_dir": "artifacts/e2e/standalone-smoke",
+  "steps": [
+    {
+      "type": "screenshot",
+      "as": "01_main_menu"
+    },
+    {
+      "type": "assert_nonblank",
+      "screenshot": "01_main_menu"
+    },
+    {
+      "type": "press",
+      "button": "A"
+    },
+    {
+      "type": "sleep",
+      "seconds": 1.2
+    },
+    {
+      "type": "screenshot",
+      "as": "02_explore_standalone_list"
+    },
+    {
+      "type": "assert_nonblank",
+      "screenshot": "02_explore_standalone_list"
+    },
+    {
+      "type": "press",
+      "button": "DOWN"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "screenshot",
+      "as": "03_explore_next_system"
+    },
+    {
+      "type": "assert_nonblank",
+      "screenshot": "03_explore_next_system"
+    },
+    {
+      "type": "press",
+      "button": "B"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.8
+    }
+  ]
+}

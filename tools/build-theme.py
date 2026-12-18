@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoRetro v1.2.0 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
+"""NeoRetro v1.2.1 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
 
 Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
 all 5 official muOS resolutions:
@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2606.0_ANDROMEDA"
-RELEASE_SEMVER = "1.2.0"
+RELEASE_SEMVER = "1.2.1"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -70,22 +70,22 @@ PALETTES: dict[str, dict] = {
         "panel": "201B36",
         "panel2": "2A2447",
         "recess": "17132B",
-        "recess_line": (65, 56, 107, 150),
+        "recess_line": (110, 99, 166, 155),
         "border": "0A0814",
-        "hi": "41386B",
+        "hi": "6E63A6",
         "sh": (0, 0, 0, 130),
         "ink": "F6F1E6",
         "muted": "ACA3CE",
-        "accent": "E27996",             # Refined rose-coral
+        "accent": "E27996",             # Refined rose-coral (text/icons >= 6.5:1)
         "accent2": "56D4CA",
         "gold": "EBC25E",
         "list_foc_bg": "362E5C",        # Unified Focus Fill (matches Main Menu grid focus 1-to-1! 10.95:1 w/ F6F1E6)
         "list_foc_fg": "F6F1E6",
         "cell_def_bg": "1D1832",
-        "cell_def_bdr": "3A3160",       # Crisp inner bevel inside outer wall casing
+        "cell_def_bdr": "3A3160",       # Calm inner bevel (keeps >= 3.3:1 focus jump to C86A86; outer hi=6E63A6)
         "cell_def_fg": "E8E2D8",
         "cell_foc_bg": "362E5C",        # Elevated Cosmic Slate (identical to list_foc_bg)
-        "cell_foc_bdr": "E27996",       # Primary Rose focus rim
+        "cell_foc_bdr": "C86A86",       # Calm Rose focus rim (5.17:1 on #141122)
         "cell_foc_fg": "F6F1E6",
         "hdr_bg": "0C0918",
         "hdr_ink": "F6F1E6",
@@ -112,50 +112,50 @@ PALETTES: dict[str, dict] = {
     },
     "Light": {
         "mode": "light",
-        "bg": "F4EDE0",                 # Warm archival paper
-        "bg2": "EAE0D0",
-        "panel": "FFFDF7",
-        "panel2": "EDE3D1",
-        "recess": "FAF4E8",
-        "recess_line": (209, 195, 173, 255),
-        "border": "B3A38B",             # Soft warm stone-taupe (NO harsh black/blue outline!)
-        "hi": "FFFDF9",                 # Subtle warm paper inner highlight
+        "bg": "F8F4EC",                 # Warm ivory archival paper
+        "bg2": "EFE8DC",
+        "panel": "FFFFFF",
+        "panel2": "EFE8DC",
+        "recess": "F2ECE0",
+        "recess_line": (140, 125, 104, 150),
+        "border": "8C7D68",             # Warm stone-taupe (3.65:1 on #F8F4EC, 4.00:1 on #FFFFFF)
+        "hi": "FFFFFF",                 # Clean paper inner highlight
         "sh": (92, 76, 56, 36),         # Gentle warm sepia contact shadow
         "ink": "241D2E",                # Deep warm espresso ink
         "muted": "6C6076",
-        "accent": "A84B42",             # Muted editorial terracotta
-        "accent2": "26756A",            # Calm mineral teal
+        "accent": "8F3B33",             # Deep editorial terracotta (6.74:1 on #F8F4EC)
+        "accent2": "1B5A51",            # Deep mineral jade (7.28:1 on #F8F4EC)
         "gold": "996116",               # Warm ochre
-        "list_foc_bg": "E5DAC6",        # Warm Toasted Linen (10.7:1 w/ 241D2E — NO dark patch!)
+        "list_foc_bg": "EAE2D3",        # Warm Toasted Linen (12.65:1 w/ 241D2E)
         "list_foc_fg": "241D2E",
-        "cell_def_bg": "FFFDF7",
-        "cell_def_bdr": "EFE6D7",       # Gentle inner bevel inside warm stone wall casing
+        "cell_def_bg": "FFFFFF",
+        "cell_def_bdr": "DFD6C7",       # Gentle inner bevel inside warm stone wall casing
         "cell_def_fg": "3A3147",
-        "cell_foc_bg": "E5DAC6",        # Matching warm linen focus keycap
-        "cell_foc_bdr": "A84B42",       # Crisp muted terracotta focus rim
+        "cell_foc_bg": "EAE2D3",        # Matching warm linen focus keycap
+        "cell_foc_bdr": "B5584F",       # Softened terracotta focus rim (4.28:1 on #F8F4EC)
         "cell_foc_fg": "241D2E",
-        "hdr_bg": "FAF3E6",
+        "hdr_bg": "FCF9F2",
         "hdr_ink": "241D2E",
-        "hdr_div": "D5C8B3",
-        "bat_norm": "26756A",
+        "hdr_div": "CFC4B2",
+        "bat_norm": "1B5A51",
         "bat_act": "996116",
-        "bat_low": "A84B42",
+        "bat_low": "8F3B33",
         "net_norm": "786D84",
-        "net_act": "26756A",
+        "net_act": "1B5A51",
         "bt_norm": "786D84",
-        "bt_act": "26756A",
-        "nav_a": "A84B42",              # Primary Terracotta ONLY on (A); all other controls calm neutral!
+        "bt_act": "1B5A51",
+        "nav_a": "8F3B33",              # Primary Terracotta ONLY on (A); all other controls calm neutral!
         "nav_b": "6C6076",
         "nav_x": "6C6076",
         "nav_y": "6C6076",
         "nav_menu": "6C6076",
-        "bar_track": "DFD4C1",
+        "bar_track": "E2D9C9",
         "dot": (92, 76, 56, 12),
         "foc_text": "241D2E",
         "rgb_left": (255, 176, 79),     # #FFB04F warm amber
         "rgb_right": (255, 176, 79),
         "rgb_bri": 95,                  # Crisp ~37% warm daytime glow
-        "bay_bg": "FAF4E8",             # Identical to Explore/Collection/PortMaster recessed stage!
+        "bay_bg": "F2ECE0",             # Identical to Explore/Collection/PortMaster recessed stage!
     },
 }
 
@@ -168,7 +168,7 @@ PALETTES["Dark_Cyan"] = {
     "list_foc_bg": "26444E",
     "list_foc_fg": "F6F1E6",
     "cell_foc_bg": "26444E",
-    "cell_foc_bdr": "56D4CA",
+    "cell_foc_bdr": "3FA8A0",
     "cell_foc_fg": "F6F1E6",
     "nav_a": "56D4CA",
     "nav_menu": "ACA3CE",
@@ -183,7 +183,7 @@ PALETTES["Dark_Amber"] = {
     "list_foc_bg": "463925",
     "list_foc_fg": "F6F1E6",
     "cell_foc_bg": "463925",
-    "cell_foc_bdr": "DFC07A",
+    "cell_foc_bdr": "C9A14A",
     "cell_foc_fg": "F6F1E6",
     "nav_a": "DFC07A",
     "nav_menu": "ACA3CE",
@@ -192,30 +192,30 @@ PALETTES["Dark_Amber"] = {
 }
 PALETTES["Light_Jade"] = {
     **PALETTES["Light"],
-    "accent": "26756A",
-    "accent2": "A84B42",
+    "accent": "1B5A51",
+    "accent2": "8F3B33",
     "gold": "996116",
     "list_foc_bg": "D6E5DE",
     "list_foc_fg": "1D2B27",
     "cell_foc_bg": "D6E5DE",
-    "cell_foc_bdr": "26756A",
+    "cell_foc_bdr": "338075",
     "cell_foc_fg": "1D2B27",
-    "nav_a": "26756A",
+    "nav_a": "1B5A51",
     "nav_menu": "6C6076",
     "rgb_left": (72, 200, 160),
     "rgb_right": (72, 200, 160),
 }
 PALETTES["Light_Cobalt"] = {
     **PALETTES["Light"],
-    "accent": "3C628F",
-    "accent2": "26756A",
+    "accent": "2C4D75",
+    "accent2": "1B5A51",
     "gold": "996116",
     "list_foc_bg": "D9E2EC",
     "list_foc_fg": "1E2734",
     "cell_foc_bg": "D9E2EC",
-    "cell_foc_bdr": "3C628F",
+    "cell_foc_bdr": "4D729E",
     "cell_foc_fg": "1E2734",
-    "nav_a": "3C628F",
+    "nav_a": "2C4D75",
     "nav_menu": "6C6076",
     "rgb_left": (100, 155, 225),
     "rgb_right": (100, 155, 225),
@@ -241,7 +241,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] OPEN   [X] CORE   [Y] COLLECT",
         "accentN": "E27996",
-        "accentD": "A84B42",
+        "accentD": "8F3B33",
     },
     {
         "id": "collection",
@@ -275,7 +275,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] RESUME   [X] CLEAR   [Y] COLLECT",
         "accentN": "56D4CA",
-        "accentD": "26756A",
+        "accentD": "1B5A51",
     },
     {
         "id": "apps",
@@ -343,7 +343,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] CONFIRM REBOOT",
         "accentN": "56D4CA",
-        "accentD": "26756A",
+        "accentD": "1B5A51",
     },
     {
         "id": "shutdown",
@@ -360,7 +360,7 @@ LAUNCH_ITEMS = [
         ],
         "keys": "[A] CONFIRM SHUTDOWN",
         "accentN": "E27996",
-        "accentD": "A84B42",
+        "accentD": "8F3B33",
     },
 ]
 
@@ -1151,8 +1151,8 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
         bracket_alpha = 145
         halo_peak = 36
     else:
-        base_bg = draw_dither_bg(spec.w, spec.h, "F4EDE0", "EAE0D0", (92, 76, 56, 12)).convert("RGB")
-        bg_ref = (238, 229, 215)
+        base_bg = draw_dither_bg(spec.w, spec.h, "F8F4EC", "EFE8DC", (92, 76, 56, 12)).convert("RGB")
+        bg_ref = (244, 239, 230)
         title_rgb_col = (36, 29, 46)
         spark_rgb = (176, 108, 24)
         sh_rgba = (92, 76, 56, 42)
@@ -1445,7 +1445,7 @@ def _render_splash_card(
     rgb = img.convert("RGB")
     d = ImageDraw.Draw(rgb, "RGBA")
     # Unified monolithic header bar (matches Explore / Collection cards 1-to-1!)
-    hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+    hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
     hdr_fg = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
     stripe_col = h2rgba(bar_fill_hex)
     stripe_w = max(4, round(5 * sc))
@@ -1594,7 +1594,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "charge":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="BATTERY CHARGING  •  5V USB",
             hero_path=DEVICES_DIR / "neoretro_emblem.png",
             headline="CHARGING BATTERY",
@@ -1608,7 +1608,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "reboot":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="SYSTEM CONTROL  •  WARM RESTART",
             hero_path=ICONS_DIR / "icon_reboot.png",
             headline="SYSTEM REBOOT",
@@ -1623,7 +1623,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "shutdown":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="POWER MANAGEMENT  •  SAFE SHUTDOWN",
             hero_path=ICONS_DIR / "icon_shutdown.png",
             headline="SAFE SHUTDOWN",
@@ -1638,7 +1638,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
     if kind == "load":
         return _render_splash_card(
             pal_name, spec,
-            header_bg_hex="2D264C" if is_dark else "E5DAC6",
+            header_bg_hex="2D264C" if is_dark else "EAE2D3",
             header_label="NEORETRO  •  CARTRIDGE LOADER",
             hero_path=ICONS_DIR / "icon_explore.png",
             headline="NOW LOADING...",
@@ -1911,7 +1911,7 @@ def render_module_wall(pal_name: str, kind: str, base_bg: Image.Image, spec: Res
         rd = ImageDraw.Draw(rgb, "RGBA")
         pad = round(16 * sc)
         hdr_h = round(32 * sc)
-        hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+        hdr_bg = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
         hdr_fg = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
         stripe_w = max(4, round(5 * sc))
         rd.rounded_rectangle([x0 + pad, y0 + pad, x0 + cw - pad, y0 + pad + hdr_h], radius=6, fill=hdr_bg)
@@ -2114,9 +2114,9 @@ def render_full_preview(
         d = ImageDraw.Draw(img, "RGBA")
         hdr_bar = cm["folder_hdr_bar"]
         f_st = cm["folder_stage"]
-        hdr_fill = h2rgba("2D264C") if is_dark else h2rgba("E5DAC6")
+        hdr_fill = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
         hdr_ink = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
-        st_outline = h2rgba("41386B") if is_dark else h2rgba("C9BA9F")
+        st_outline = h2rgba("6E63A6") if is_dark else h2rgba("8C7D68")
         stripe_w = max(4, round(4 * sc))
         d.rounded_rectangle(hdr_bar, radius=cm["folder_hdr_r"], fill=hdr_fill)
         d.rounded_rectangle([hdr_bar[0], hdr_bar[1], hdr_bar[0] + stripe_w, hdr_bar[3]], radius=3, fill=h2rgba(p["accent"]))
@@ -2333,7 +2333,7 @@ LIST_FOCUS_SHADOW_Y_OFFSET = 0
 [help]
 HELP_BACKGROUND = {p['panel']}
 HELP_BACKGROUND_ALPHA = 250
-HELP_BORDER = {p['accent']}
+HELP_BORDER = {p['cell_foc_bdr']}
 HELP_BORDER_ALPHA = 220
 HELP_TITLE = {p['accent']}
 HELP_CONTENT = {p['ink']}
@@ -2342,7 +2342,7 @@ HELP_RADIUS = 10
 [dialogue]
 DIALOGUE_BACKGROUND = {p['panel']}
 DIALOGUE_BACKGROUND_ALPHA = 250
-DIALOGUE_BORDER = {p['accent']}
+DIALOGUE_BORDER = {p['cell_foc_bdr']}
 DIALOGUE_BORDER_ALPHA = 220
 DIALOGUE_TITLE = {p['accent']}
 DIALOGUE_CONTENT = {p['ink']}
@@ -2356,7 +2356,7 @@ DIALOGUE_RADIUS_BUTTON = 6
 [keyboard]
 OSK_BACKGROUND = {p['panel']}
 OSK_BACKGROUND_ALPHA = 252
-OSK_BORDER = {p['accent']}
+OSK_BORDER = {p['cell_foc_bdr']}
 OSK_BORDER_ALPHA = 220
 OSK_RADIUS = 10
 OSK_TEXT = {p['ink']}
@@ -2369,14 +2369,14 @@ OSK_ITEM_BACKGROUND_FOCUS = {p['list_foc_bg']}
 OSK_ITEM_BACKGROUND_FOCUS_ALPHA = 255
 OSK_ITEM_BORDER = {p['border']}
 OSK_ITEM_BORDER_ALPHA = 210
-OSK_ITEM_BORDER_FOCUS = {p['accent']}
+OSK_ITEM_BORDER_FOCUS = {p['cell_foc_bdr']}
 OSK_ITEM_BORDER_FOCUS_ALPHA = 255
 OSK_ITEM_RADIUS = 6
 
 [bar]
 BAR_BACKGROUND = {p['hdr_bg']}
 BAR_BACKGROUND_ALPHA = 252
-BAR_BORDER = {p['accent']}
+BAR_BORDER = {p['cell_foc_bdr']}
 BAR_BORDER_ALPHA = 240
 BAR_PROGRESS_BACKGROUND = {p['bar_track']}
 BAR_PROGRESS_BACKGROUND_ALPHA = 255
@@ -2403,14 +2403,14 @@ ROLL_SELECT_TEXT_ALPHA = 255
 ROLL_SELECT_BACKGROUND = {p['list_foc_bg']}
 ROLL_SELECT_BACKGROUND_ALPHA = 255
 ROLL_SELECT_RADIUS = 6
-ROLL_BORDER_COLOUR = {p['accent']}
+ROLL_BORDER_COLOUR = {p['cell_foc_bdr']}
 ROLL_BORDER_ALPHA = 220
 ROLL_BORDER_RADIUS = 8
 
 [notification]
 MSG_BACKGROUND = {p['hdr_bg']}
 MSG_BACKGROUND_ALPHA = 248
-MSG_BORDER = {p['accent']}
+MSG_BORDER = {p['cell_foc_bdr']}
 MSG_BORDER_ALPHA = 220
 MSG_TEXT = {p['hdr_ink']}
 MSG_TEXT_ALPHA = 255
@@ -2653,8 +2653,17 @@ CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
     for scr in ("muxcollect", "muxhistory", "muxactivity", "muxstart"):
         (sch_dir / f"{scr}.ini").write_text(dual_txt, encoding="utf-8")
 
-    # 3b. muxplore.ini — supports BOTH List Mode (gridmodecontent=0 / .nogrid)
-    #     AND Direction A v3 Horizontal Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3)
+    # 3b. Explore ships as a List. muOS 2606.0 uses a theme [grid] for folders that hold only
+    #     subfolders (the ROMS root) even with Grid Mode off, and standalone installs have no
+    #     carousel art, so a grid in muxplore.ini left Content Explorer blank. The List and
+    #     Carousel files below are swap sources for Companion's Explore View Mode, which copies
+    #     one of them over muxplore.ini together with the matching wall.
+    for scr in ("muxplore", "muxplore_list"):
+        (sch_dir / f"{scr}.ini").write_text(dual_txt, encoding="utf-8")
+
+    # 3c. Direction A v3 Horizontal Carousel ([grid] ROW_COUNT=1, COLUMN_COUNT=3).
+    #     Keep [grid] NAVIGATION_TYPE = 0. muOS 2606.0 swaps the D-pad axes for grid types 1-5,
+    #     and type 4 (two even rows) then wraps Left/Right inside the first 3 carousel items.
     cm = spec.carousel_metrics()
     plore_txt = f"""[misc]
 CONTENT_ITEM_COUNT = {spec.list_item_count}
@@ -2672,7 +2681,7 @@ IMAGE_LIST_RECOLOUR = 000000
 IMAGE_LIST_RECOLOUR_ALPHA = 0
 
 [grid]
-NAVIGATION_TYPE = 4
+NAVIGATION_TYPE = 0
 LOCATION_X = {cm['loc_x']}
 LOCATION_Y = {cm['loc_y']}
 ALIGNMENT_X_OFFSET = 0
@@ -2706,7 +2715,7 @@ CELL_DEFAULT_IMAGE_RECOLOUR = {p['ink']}
 CELL_DEFAULT_IMAGE_RECOLOUR_ALPHA = 0
 CELL_FOCUS_BACKGROUND = {p['bg']}
 CELL_FOCUS_BACKGROUND_ALPHA = 0
-CELL_FOCUS_BORDER = {p['accent']}
+CELL_FOCUS_BORDER = {p['cell_foc_bdr']}
 CELL_FOCUS_BORDER_ALPHA = 0
 CELL_FOCUS_TEXT = {p['ink']}
 CELL_FOCUS_TEXT_ALPHA = 0
@@ -2738,7 +2747,7 @@ CURRENT_ITEM_LABEL_TEXT_PADDING_LEFT = 12
 CURRENT_ITEM_LABEL_TEXT_PADDING_RIGHT = 12
 CURRENT_ITEM_LABEL_LABEL_LONG_MODE = 1
 """
-    (sch_dir / "muxplore.ini").write_text(plore_txt, encoding="utf-8")
+    (sch_dir / "muxplore_carousel.ini").write_text(plore_txt, encoding="utf-8")
 
     # 4. Theme Picker / Theme Downloader
     rx0 = spec.right_box[0]
@@ -2823,23 +2832,23 @@ NAV_Z_GLYPH = {p['nav_y']}
 NAV_MENU_GLYPH = {p['nav_menu']}
 
 [help]
-HELP_BORDER = {p['accent']}
+HELP_BORDER = {p['cell_foc_bdr']}
 HELP_TITLE = {p['accent']}
 
 [dialogue]
-DIALOGUE_BORDER = {p['accent']}
+DIALOGUE_BORDER = {p['cell_foc_bdr']}
 DIALOGUE_TITLE = {p['accent']}
 DIALOGUE_SELECTION = {p['accent']}
 
 [keyboard]
-OSK_BORDER = {p['accent']}
+OSK_BORDER = {p['cell_foc_bdr']}
 OSK_TEXT_FOCUS = {p['list_foc_fg']}
 OSK_ITEM_BACKGROUND_FOCUS = {p['list_foc_bg']}
-OSK_ITEM_BORDER_FOCUS = {p['accent']}
+OSK_ITEM_BORDER_FOCUS = {p['cell_foc_bdr']}
 
 [bar]
 BAR_BACKGROUND = {p['hdr_bg']}
-BAR_BORDER = {p['accent']}
+BAR_BORDER = {p['cell_foc_bdr']}
 BAR_PROGRESS_BACKGROUND = {p['bar_track']}
 BAR_PROGRESS_ACTIVE_BACKGROUND = {p['accent']}
 BAR_ICON = {p['hdr_ink']}
@@ -2847,11 +2856,11 @@ BAR_ICON = {p['hdr_ink']}
 [roll]
 ROLL_SELECT_TEXT = {p['list_foc_fg']}
 ROLL_SELECT_BACKGROUND = {p['list_foc_bg']}
-ROLL_BORDER_COLOUR = {p['accent']}
+ROLL_BORDER_COLOUR = {p['cell_foc_bdr']}
 
 [notification]
 MSG_BACKGROUND = {p['hdr_bg']}
-MSG_BORDER = {p['accent']}
+MSG_BORDER = {p['cell_foc_bdr']}
 MSG_TEXT = {p['hdr_ink']}
 """
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2936,15 +2945,15 @@ def render_overlay_hud_pill(pal_name: str, kind: str, step: int, spec: Resolutio
     # Dark = OPT 2 (Solid Obsidian), Light = L1 (Warm Archival Stone + crisp 1px outer hairline)
     d = ImageDraw.Draw(canvas, "RGBA")
     if is_light:
-        fill_col = (234, 224, 208, 255)        # #EAE0D0 warm archival stone
+        fill_col = (239, 232, 220, 255)        # #EFE8DC warm ivory stone (matches bg2)
         hairline_col = (92, 82, 110, 255)      # #5C526E crisp 1px outer rim for bright sky/game scenes
-        outer_bdr = (138, 122, 100, 255)       # #8A7A64 bronze-taupe structural border
-        inner_hi = (252, 248, 240, 255)        # warm paper inner highlight
+        outer_bdr = (140, 125, 104, 255)       # #8C7D68 warm stone structural border
+        inner_hi = (255, 255, 255, 255)        # crisp white paper inner highlight
     else:
         fill_col = (22, 18, 36, 255)           # #161224 solid obsidian
         hairline_col = None
         outer_bdr = (8, 6, 16, 255)            # deep dark rim
-        inner_hi = (78, 68, 122, 255)          # crisp cosmic inner highlight
+        inner_hi = (110, 99, 166, 255)         # #6E63A6 calm cosmic inner highlight
 
     if kind == "battery" and step <= 1:
         # Subtle alert rim when battery is critical (steps 0..1)
@@ -3128,9 +3137,9 @@ def render_carousel_stage_wall(pal_name: str, spec: ResolutionSpec) -> Image.Ima
     cm = spec.carousel_metrics()
 
     if is_light:
-        bg_top = (250, 244, 232)   # #FAF4E8 luminous archival paper
-        bg_bot = (239, 230, 214)   # #EFE6D6 crisp warm ivory
-        accent = (166, 61, 54)     # #A63D36 terracotta
+        bg_top = (248, 244, 236)   # #F8F4EC warm ivory archival paper
+        bg_bot = (239, 232, 220)   # #EFE8DC warm ivory stone (matches bg2)
+        accent = (143, 59, 51)     # #8F3B33 deep editorial terracotta
     else:
         bg_top = (20, 17, 34)      # #141122
         bg_bot = (12, 10, 23)      # #0C0A17
@@ -3171,107 +3180,6 @@ def render_carousel_stage_wall(pal_name: str, spec: ResolutionSpec) -> Image.Ima
     canvas = Image.alpha_composite(canvas, glow)
 
     return draw_wall_chrome_dividers(canvas, pal_name, spec)
-
-
-def render_carousel_default_tile(
-    pal_name: str,
-    spec: ResolutionSpec,
-    icon: Image.Image,
-    focused: bool,
-) -> Image.Image:
-    """Render Direction A v3 fallback tile (default.png / default_focused.png) for muxplore grid."""
-    from PIL import ImageEnhance
-
-    p = PALETTES[pal_name]
-    is_light = p["mode"] == "light"
-    cm = spec.carousel_metrics()
-    cw, ch = cm["cell_w"], cm["cell_h"]
-    sc = spec.scale_min
-
-    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-    accent = (166, 61, 54) if is_light else tuple(h2rgb(p["accent"]))
-
-    if focused:
-        m = cm["ped_margin"]
-        x0, y0, x1, y1 = m, m, cw - m - 1, ch - m - 1
-        rad = cm["ped_r"]
-        pw, ph = x1 - x0 + 1, y1 - y0 + 1
-
-        # Shadow
-        sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        if is_light:
-            off_x, off_y = max(2, round(2 * sc)), max(3, round(3 * sc))
-            ImageDraw.Draw(sh).rounded_rectangle([x0 + off_x, y0 + off_y, x1 + off_x, y1 + off_y], radius=rad, fill=(39, 32, 56, 34))
-            canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(2.0, 2.5 * sc))))
-        else:
-            ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + max(3, round(4 * sc)), x1, y1 + max(4, round(5 * sc))], radius=rad, fill=(0, 0, 0, 145))
-            canvas = Image.alpha_composite(canvas, sh.filter(ImageFilter.GaussianBlur(max(3.5, 4.5 * sc))))
-
-        # 100% opaque pedestal interior
-        card_fill = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-        cfd = ImageDraw.Draw(card_fill)
-        if is_light:
-            for y in range(ph):
-                t = max(0.0, (y / max(1, ph - 1) - 0.72) / 0.28)
-                c = (
-                    int(255 * (1 - t) + 250 * t),
-                    int(253 * (1 - t) + 244 * t),
-                    int(247 * (1 - t) + 232 * t),
-                )
-                cfd.line([(0, y), (pw, y)], fill=(*c, 255))
-        else:
-            c1, c2 = (33, 27, 56), (24, 19, 43)
-            for y in range(ph):
-                t = y / max(1, ph - 1)
-                c = tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
-                cfd.line([(0, y), (pw, y)], fill=(*c, 255))
-            ig = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-            ImageDraw.Draw(ig).ellipse([round(pw * 0.08), round(ph * 0.16), round(pw * 0.92), round(ph * 0.88)], fill=(*accent, 48))
-            card_fill = Image.alpha_composite(card_fill, ig.filter(ImageFilter.GaussianBlur(max(16, round(28 * sc)))))
-        canvas.alpha_composite(_round_rgba_mask(card_fill, rad), (x0, y0))
-
-        # Crisp 3-layer rim + inner corner brackets
-        ov = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        d = ImageDraw.Draw(ov)
-        bw = max(2, round(2 * sc))
-        d.rounded_rectangle([x0, y0, x1, y1], radius=rad, outline=(*accent, 255), width=bw)
-        hi_c = (255, 255, 255, 240) if is_light else (75, 65, 120, 175)
-        d.rounded_rectangle([x0 + bw, y0 + bw, x1 - bw, y1 - bw], radius=max(4, rad - bw), outline=hi_c, width=1)
-        bm = max(10, round(11 * sc))
-        bl = max(10, round(11 * sc))
-        bc = (*accent, 185 if is_light else 175)
-        for (px, py, dx, dy) in [
-            (x0 + bm, y0 + bm, bl, bl),
-            (x1 - bm, y0 + bm, -bl, bl),
-            (x0 + bm, y1 - bm, bl, -bl),
-            (x1 - bm, y1 - bm, -bl, -bl),
-        ]:
-            d.line([(px, py), (px + dx, py)], fill=bc, width=bw)
-            d.line([(px, py), (px, py + dy)], fill=bc, width=bw)
-        canvas = Image.alpha_composite(canvas, ov)
-
-        max_s = round(min(pw * 0.72, ph * 0.56))
-    else:
-        max_s = round(min(cw * 0.56, ch * 0.44))
-
-    ic = icon.convert("RGBA")
-    scale = min(max_s / ic.width, max_s / ic.height)
-    fitted = ic.resize((max(1, round(ic.width * scale)), max(1, round(ic.height * scale))), Image.Resampling.LANCZOS)
-    if not focused:
-        if is_light:
-            rgb = ImageEnhance.Color(fitted.convert("RGB")).enhance(0.78)
-            lifted = Image.blend(rgb, Image.new("RGB", rgb.size, (252, 248, 240)), 0.40)
-            _, _, _, a = fitted.split()
-            a = a.point(lambda v: int(v * 0.90))
-            r, g, b = lifted.split()
-            fitted = Image.merge("RGBA", (r, g, b, a))
-        else:
-            r, g, b, a = fitted.split()
-            a = a.point(lambda v: int(v * 0.56))
-            fitted = Image.merge("RGBA", (r, g, b, a))
-
-    canvas.alpha_composite(fitted, ((cw - fitted.width) // 2, (ch - fitted.height) // 2))
-    return canvas
 
 
 # ---------------------------------------------------------------------------
@@ -3324,17 +3232,9 @@ def build_resolution_tree(
     for wname in ("muxplore.png", "muxplore_list.png", "muxcollect.png", "muxhistory.png", "muxactivity.png", "muxstart.png", "muxpicker.png", "muxthemedown.png"):
         save_png_opt(dual_rgb, wall_dir / wname, quantize_opaque=False)
 
-    # Direction A v3 Horizontal Carousel Explore wall + default/default_focused fallback tiles
+    # Direction A v3 Horizontal Carousel Explore wall (Companion renders catalogue/Folder/grid)
     carousel_wall = render_carousel_stage_wall(default_pal, spec)
     save_png_opt(carousel_wall.convert("RGB"), wall_dir / "muxplore_carousel.png", quantize_opaque=False)
-    plore_grid_dir = img_dir / "grid/muxplore"
-    plore_grid_dir.mkdir(parents=True, exist_ok=True)
-    render_carousel_default_tile(default_pal, spec, icons_cache["explore"], focused=False).save(
-        plore_grid_dir / "default.png", optimize=True
-    )
-    render_carousel_default_tile(default_pal, spec, icons_cache["explore"], focused=True).save(
-        plore_grid_dir / "default_focused.png", optimize=True
-    )
 
     for mkind in ("muxconfig", "muxapp", "muxinfo", "muxcharge", "muxmessage"):
         mw = render_module_wall(default_pal, mkind, base_bg, spec)
