@@ -558,7 +558,7 @@ def render_unknown_console_tile(
 
     accent = "#8F3B33" if is_light else "#E27996"
     ink = "#241D2E" if is_light else "#F6F1E6"
-    badge_bg = "#EAE2D3" if is_light else "#262040"
+    badge_bg = "#EFE8DC" if is_light else "#262040"
     badge_stroke = "#8C7D68" if is_light else "#6E63A6"
     monogram = _folder_monogram(folder_name) if monogram_override is None else monogram_override
     label = folder_name.strip()[:18].upper() if label_override is None else label_override
