@@ -112,9 +112,15 @@ class ReleaseArtifactsTest(unittest.TestCase):
                     self.assertEqual(nb_sz, (sp.card_w, sp.card_h))
 
     def test_rg40xx_h_preview_sequence_and_optional_companion_credits(self) -> None:
-        from PIL import Image
+        from PIL import Image, ImageChops
+
+        def mean_abs_diff(a: Image.Image, b: Image.Image) -> float:
+            diff = ImageChops.difference(a, b).convert("L")
+            hist = diff.histogram()
+            return sum(i * c for i, c in enumerate(hist)) / (diff.width * diff.height)
 
         for archive in (self.dark_zip, self.light_zip):
+            mode = "dark" if archive.stem.endswith("Dark") else "light"
             with zipfile.ZipFile(archive) as zf:
                 names = set(zf.namelist())
                 self.assertEqual({name for name in names if name.endswith("/preview.gif")}, {"640x480/preview.gif"})
@@ -129,6 +135,33 @@ class ReleaseArtifactsTest(unittest.TestCase):
                         size, _ = _png_size_and_text(zf.read(f"{prefix}preview.{index}.png"))
                         self.assertEqual(size, gif.size)
                 self.assertEqual(zf.read(prefix + "preview.png"), zf.read(prefix + "preview.0.png"))
+
+                # All 5 resolutions ship 4 native preview slides plus the preview.png twin.
+                slide1_640: Image.Image | None = None
+                for res, sp in SPECS.items():
+                    rprefix = f"{res}/"
+                    for index in range(4):
+                        data = zf.read(f"{rprefix}preview.{index}.png")
+                        self.assertEqual(
+                            _png_size_and_text(data)[0], (sp.preview_w, sp.preview_h),
+                            f"{res}/preview.{index}.png",
+                        )
+                        if res == "640x480" and index == 1:
+                            slide1_640 = Image.open(io.BytesIO(data)).convert("RGB")
+                    self.assertEqual(_png_size_and_text(zf.read(rprefix + "preview.png"))[0], (sp.preview_w, sp.preview_h))
+                    self.assertEqual(zf.read(rprefix + "preview.png"), zf.read(rprefix + "preview.0.png"))
+
+                # 640x480 preview.1.png is the Explore List capture, not the carousel.
+                assert slide1_640 is not None
+
+                def resized_capture(name: str) -> Image.Image:
+                    with Image.open(REPO_ROOT / f"site/assets/screens/{name}.webp") as cap:
+                        return cap.convert("RGB").resize((288, 216), Image.Resampling.LANCZOS)
+
+                diff_list = mean_abs_diff(slide1_640, resized_capture(f"{mode}_list"))
+                self.assertLess(diff_list, 5.0)
+                self.assertLess(diff_list * 5.0, mean_abs_diff(slide1_640, resized_capture(f"{mode}_carousel")))
+
                 credits = zf.read("credits.txt").decode("utf-8").splitlines()
                 self.assertEqual(credits[0], "by: Websanya")
                 self.assertTrue(any("Optional Companion:" in line for line in credits))

@@ -31,8 +31,6 @@ Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=Neo
 
 ![Pickles pause menu, compact HUD and Companion tasks on Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
 
-![NeoRetro v1.1.0 Horizontal Explore Carousel & Compact Menu Bar on RG 40XX H](assets/previews/v1.1-carousel-and-bar-live.png)
-
 ![NeoRetro v1.2.0 RetroArch Theme Sync (Ozone, XMB, and RGUI in Dark & Light) on RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
 
 > I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, the Companion Task Toolkit hub (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1,094 custom menu glyphs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.

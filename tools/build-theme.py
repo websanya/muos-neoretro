@@ -2044,6 +2044,7 @@ def render_full_preview(
     dual_wall: Image.Image,
     icons_cache: dict[str, Image.Image],
     showcase_style: str = "weblate",
+    full_wall: Image.Image | None = None,
 ) -> Image.Image:
     p = PALETTES[pal_name]
     is_dark = p["mode"] == "dark"
@@ -2054,7 +2055,7 @@ def render_full_preview(
     f_sub = load_font(FONT_MONO_BOLD, max(10, round(11 * sc)))
     f_foot = load_font(FONT_SANS_SEMI, spec.font_footer)
 
-    if kind == "main":
+    if kind in ("main", "bar"):
         img = Image.alpha_composite(muxlaunch_wall.convert("RGBA"), explore_overlay)
         d = ImageDraw.Draw(img, "RGBA")
         if showcase_style == "weblate":
@@ -2080,6 +2081,65 @@ def render_full_preview(
             d = ImageDraw.Draw(img, "RGBA")
             d.text(((ix0 + ix1) // 2, iy1 - max(13, round(15 * sc))), short_names[it["id"]], font=f_lbl, fill=tx, anchor="mm")
         title_txt = "Main Menu"
+        if kind == "bar":
+            # Centered compact [bar] volume capsule matching Andromeda per-resolution BAR_* geometry.
+            bw, bh = spec.bar_w, spec.bar_h
+            bx0 = (spec.w - bw) // 2
+            by0 = spec.bar_y_pos
+            draw_retro_box(
+                img, bx0, by0, bw, bh,
+                h2rgba(p["panel"], 252),
+                h2rgba(p["border"]),
+                h2rgba(p["hi"], 200),
+                p["sh"],
+                r=max(6, bh // 2),
+                shadow_off=spec.shadow_off,
+            )
+            d = ImageDraw.Draw(img, "RGBA")
+            cy = by0 + bh // 2
+            pad = max(10, round(14 * sc))
+            ic_cx = bx0 + pad + max(6, round(8 * sc))
+            sp = max(5, round(7 * sc))
+            d.rounded_rectangle([ic_cx - sp, cy - sp // 2, ic_cx, cy + sp // 2], radius=2, fill=h2rgba(p["ink"]))
+            d.polygon(
+                [
+                    (ic_cx, cy - sp),
+                    (ic_cx + sp + max(3, round(4 * sc)), cy - sp - max(3, round(4 * sc))),
+                    (ic_cx + sp + max(3, round(4 * sc)), cy + sp + max(3, round(4 * sc))),
+                    (ic_cx, cy + sp),
+                ],
+                fill=h2rgba(p["ink"]),
+            )
+            tr_x0 = ic_cx + sp + max(10, round(12 * sc))
+            tr_x1 = bx0 + bw - pad
+            tr_h = max(8, spec.bar_prog_h)
+            tr_y0 = cy - tr_h // 2
+            d.rounded_rectangle([tr_x0, tr_y0, tr_x1, tr_y0 + tr_h], radius=tr_h // 2, fill=h2rgba(p["recess"]))
+            fill_w = round((tr_x1 - tr_x0) * spec.bar_prog_w / bw)
+            if fill_w > tr_h:
+                d.rounded_rectangle([tr_x0, tr_y0, tr_x0 + fill_w, tr_y0 + tr_h], radius=tr_h // 2, fill=h2rgba(p["accent"]))
+    elif kind == "config":
+        img = (full_wall if full_wall is not None else muxlaunch_wall).convert("RGBA")
+        d = ImageDraw.Draw(img, "RGBA")
+        sample_rows = [
+            "General", "Customisation", "Connectivity", "Profiles",
+            "Cores", "Power", "Storage", "Backup",
+        ][: spec.list_item_count]
+        lx0 = spec.stage_x0 + spec.list_pad_inner
+        lx1 = spec.stage_x1 - spec.list_pad_inner
+        ly0 = spec.stage_y0 + spec.list_pad_inner
+        ly1 = spec.stage_y1 - spec.list_pad_inner
+        row_h = (ly1 - ly0) // len(sample_rows)
+        for idx, name in enumerate(sample_rows):
+            ry0 = ly0 + idx * row_h
+            foc = idx == 0
+            fill = h2rgba(p["list_foc_bg"]) if foc else h2rgba(p["panel"], 235)
+            ink = h2rgba(p["list_foc_fg"]) if foc else h2rgba(p["ink"], 245)
+            d.rounded_rectangle([lx0, ry0, lx1, ry0 + row_h - 3], radius=6, fill=fill)
+            if foc:
+                d.rounded_rectangle([lx0, ry0, lx0 + max(4, round(4 * sc)), ry0 + row_h - 3], radius=3, fill=h2rgba(p["accent"]))
+            d.text((lx0 + round(12 * sc), ry0 + (row_h - 3) // 2), name, font=f_list, fill=ink, anchor="lm")
+        title_txt = "Configuration"
     else:
         img = dual_wall.convert("RGBA")
         d = ImageDraw.Draw(img, "RGBA")
@@ -2161,8 +2221,8 @@ def render_full_preview(
     ax = spec.margin + br
     d.ellipse([ax - br, fcy - br, ax + br, fcy + br], outline=h2rgba(p["nav_a"]), width=2)
     d.text((ax, fcy), "A", font=f_sub, fill=h2rgba(p["nav_a"]), anchor="mm")
-    d.text((ax + br + 5, fcy), "Open", font=f_foot, fill=h2rgba(p["hdr_ink"]), anchor="lm")
-    if kind != "main":
+    d.text((ax + br + 5, fcy), "Select" if kind == "config" else "Open", font=f_foot, fill=h2rgba(p["hdr_ink"]), anchor="lm")
+    if kind not in ("main", "bar"):
         bx = ax + br + 5 + round(44 * sc) + round(22 * sc) + br
         d.ellipse([bx - br, fcy - br, bx + br, fcy + br], outline=h2rgba(p["nav_b"]), width=2)
         d.text((bx, fcy), "B", font=f_sub, fill=h2rgba(p["nav_b"]), anchor="mm")
@@ -3296,7 +3356,7 @@ def build_resolution_tree(
     if with_mp4 and shutil.which("ffmpeg"):
         render_screensaver_mp4(default_pal, spec, img_dir / "screensaver.mp4")
 
-    # Previews (preview.png, preview.0.png, preview.1.png)
+    # Previews (preview.png + 4 native slides preview.0..3.png on every resolution)
     prev0 = render_full_preview(
         default_pal, "main", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache, showcase_style=showcase_style
     )
@@ -3308,7 +3368,7 @@ def build_resolution_tree(
         mode = default_pal.lower()
         screens = REPO_ROOT / "site/assets/screens"
         frames = []
-        for view in ("main", "carousel", "bar", "config"):
+        for view in ("main", "list", "bar", "config"):
             with Image.open(screens / f"{mode}_{view}.webp") as capture:
                 frames.append(capture.convert("RGB").resize(size, Image.Resampling.LANCZOS))
         frames[0].save(
@@ -3316,7 +3376,15 @@ def build_resolution_tree(
             duration=1300, loop=0, optimize=True,
         )
     else:
-        frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1)]
+        prev2 = render_full_preview(
+            default_pal, "bar", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
+            showcase_style=showcase_style, full_wall=full_wall,
+        )
+        prev3 = render_full_preview(
+            default_pal, "config", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
+            showcase_style=showcase_style, full_wall=full_wall,
+        )
+        frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1, prev2, prev3)]
     save_png_opt(frames[0], res_dir / "preview.png")
     for idx, frame in enumerate(frames):
         save_png_opt(frame, res_dir / f"preview.{idx}.png")

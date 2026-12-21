@@ -31,8 +31,6 @@
 
 ![Меню паузы Pickles, компактная шкала и задачи Companion на Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
 
-![Горизонтальная карусель Explore v1.1.0 и компактная шкала громкости на RG 40XX H](assets/previews/v1.1-carousel-and-bar-live.png)
-
 ![Синхронизация тем RetroArch v1.2.0 (Ozone, XMB и RGUI в Dark и Light) на RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
 
 > Я проверил тему вживую на Anbernic RG 40XX H (`640×480`): меню паузы Pickles в Dark и Light, непрозрачные HUD-оверлеи `0..9` поверх игр, все 6 режимов RetroArch (`Ozone`, `XMB` и `RGUI` в темной и светлой палитре) с точным поключевым откатом всех 33 ключей, единый хаб Companion (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1 094 иконки меню, горизонтальную карусель `Explore` и все 5 разрешений методом из muOS FAQ #48. Если у вас консоль на `720×480`, `720×720`, `1024×768` или `1280×720`, присылайте скриншоты в Issues или PR.
