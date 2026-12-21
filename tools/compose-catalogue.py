@@ -187,7 +187,7 @@ def _srgb_lum(rgb: tuple[int, int, int]) -> float:
     def ch(c: int) -> float:
         x = c / 255.0
         return x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
-    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.7152 * 0 + 0.0722 * ch(rgb[2])
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
 
 
 def header_fill_for_white(acc_hex: str, sat_mult: float = 1.0, min_cr: float = 5.05) -> tuple[int, int, int, int]:
@@ -220,27 +220,39 @@ def load_font(path: Path, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(path), size=max(8, int(round(size))))
 
 
-def save_with_nrv_tag(img: Image.Image, out_path: Path, stage_rect: tuple[int, int, int, int]) -> None:
+def save_with_nrv_tag(
+    img: Image.Image,
+    out_path: Path,
+    stage_rect: tuple[int, int, int, int],
+    colors: int = 256,
+) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     meta = PngImagePlugin.PngInfo()
     x0, y0, x1, y1 = stage_rect
-    meta.add_text("NRV_Card", f"v1;stage={x0},{y0},{x1 - x0},{y1 - y0}")
+    meta.add_text("NRV_Card", f"v3;stage={x0},{y0},{x1 - x0},{y1 - y0}")
     # LIBIMAGEQUANT preserves exact warm ivory (#FAF4E8) & chassis (#FFFDF7) without FASTOCTREE octree tint drift,
-    # while keeping all 330 multi-res cards lean (~10 MB total in NeoRetro-Companion.muxzip)!
+    # while keeping all 330 multi-res cards lean!
     try:
-        q = img.convert("RGBA").quantize(colors=256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.FLOYDSTEINBERG)
+        q = img.convert("RGBA").quantize(colors=colors, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.FLOYDSTEINBERG)
     except Exception:
-        q = img.convert("RGBA").quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
+        q = img.convert("RGBA").quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
     q.save(out_path, optimize=True, pnginfo=meta)
 
 
 def draw_card_shell(canvas: Image.Image, cm: dict, th: dict) -> None:
     x0, y0, x1, y1 = cm["card"]
     r = cm["radius"]
-    # NOTE: Do NOT draw a second outer drop shadow here — wall/muxplore.png already renders
-    # the exact 1x shadow matching the left container! Stacking a second shadow made right=2x.
+    sh_off = int(cm.get("shadow_off", 2))
+    # Draw the card's own 1x contact shadow inside the (card_w, card_h) canvas
+    # (the dual-vitrine wallpaper no longer draws a rigid right-hand card border/shadow).
     body = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     bd = ImageDraw.Draw(body, "RGBA")
+    if sh_off > 0:
+        bd.rounded_rectangle(
+            [x0 + sh_off, y0 + sh_off, x1 + sh_off, y1 + sh_off],
+            radius=r,
+            fill=th["shadow"],
+        )
     bd.rounded_rectangle([x0, y0, x1, y1], radius=r, fill=th["chassis"], outline=th["border"], width=2)
     bd.rounded_rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], radius=max(4, r - 2), outline=th["hi"], width=1)
     canvas.alpha_composite(body)
@@ -265,7 +277,7 @@ def render_folder_card(
     acc_rgb = th["accent"][:3]
     outline_col = th["stage_bd"]
 
-    canvas = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+    canvas = Image.new("RGBA", (cm["card_w"], cm["card_h"]), (0, 0, 0, 0))
     draw_card_shell(canvas, cm, th)
     d = ImageDraw.Draw(canvas, "RGBA")
 
@@ -332,6 +344,67 @@ def render_folder_card(
     d.text((tx, sy1 + round(51 * spec.scale_y)), f"VID: {vid[:32]}", font=f_mono, fill=th["muted"])
     d.text((tx, sy1 + round(70 * spec.scale_y)), f"SND: {snd[:32]}", font=f_mono, fill=th["accent2"])
     return canvas
+
+
+STANDALONE_FOLDER_ALIASES: dict[str, str] = {
+    "gb": "gb",
+    "gbc": "gbc",
+    "gba": "gba",
+    "nes": "fc",
+    "fc": "fc",
+    "snes": "sfc",
+    "sfc": "sfc",
+    "n64": "n64",
+    "nds": "nds",
+    "md": "md",
+    "genesis": "md",
+    "sms": "sms",
+    "gg": "gg",
+    "psx": "ps",
+    "psp": "psp",
+    "dc": "dc",
+    "arcade": "arcade",
+    "fbneo": "fbneo",
+    "neogeo": "neogeo",
+    "pce": "pce",
+    "ports": "ports",
+    "pico8": "pico8",
+}
+
+
+def build_standalone_folder_pack(
+    out_root: Path,
+    resolutions: tuple[str, ...] = ALL_RESOLUTIONS,
+    modes: tuple[str, ...] = ("dark", "light"),
+) -> None:
+    """Write lean 128-color universal short ROM folder aliases for standalone `.muxthm`.
+
+    Intentionally omits `default.png`: in muOS 2606.0 `catalogue.c` checks extensions on the
+    outer loop (`png` before `jpg`), so a theme `default.png` would shadow user `.jpg` Folder
+    packs. Unrecognized folders fall back cleanly to `<theme>/<res>/image/none_box.png`.
+    """
+    plat_by_aid = {p[0]: p for p in PLATFORMS}
+    for mode in modes:
+        for rname in resolutions:
+            spec = SPECS[rname]
+            cm = spec.card_metrics()
+            st = tuple(cm["folder_stage"])
+            bdir = out_root / mode / rname
+            bdir.mkdir(parents=True, exist_ok=True)
+            # Cache quantized PNG bytes per aid so duplicate aliases (nes/fc, snes/sfc, md/genesis) stay identical & fast
+            rendered_cache: dict[str, bytes] = {}
+            for alias, aid in STANDALONE_FOLDER_ALIASES.items():
+                dst = bdir / f"{alias}.png"
+                if aid not in rendered_cache:
+                    card = render_folder_card(plat_by_aid[aid], spec, mode=mode)
+                    save_with_nrv_tag(card, dst, st, colors=128)
+                    rendered_cache[aid] = dst.read_bytes()
+                else:
+                    dst.write_bytes(rendered_cache[aid])
+    print(
+        f"Composed standalone Folder pack ({len(STANDALONE_FOLDER_ALIASES)} aliases, no default.png) "
+        f"x {len(resolutions)} res x {len(modes)} modes -> {out_root}"
+    )
 
 
 def build_folder_pack(out_root: Path, resolutions: tuple[str, ...] = ALL_RESOLUTIONS, modes: tuple[str, ...] = ("dark", "light")) -> None:

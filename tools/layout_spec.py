@@ -21,6 +21,11 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 
+BOXART_TARGET_SCALE = 47
+BOXART_COMPANION_PADDING = 12
+BOXART_STOCK_PADDING = 15
+
+
 @dataclass(frozen=True)
 class ResolutionSpec:
     name: str
@@ -257,11 +262,31 @@ class ResolutionSpec:
             "card_stage": [st[0], st[1], cm_card["stage_w"], cm_card["stage_h"]],
         }
 
-    # ---- Right Vitrine Card Internal Geometry (Unified Variant B for Games & Collections!) ----
+    # ---- Right-Pane Self-Framed Card Canvas (`NRV_Card=v3`) ----
+    @property
+    def boxart_content_h(self) -> int:
+        return self.h - self.hdr_h - self.ftr_h - 4
+
+    @property
+    def stock_boxart_pad(self) -> int:
+        return (self.boxart_content_h * BOXART_STOCK_PADDING) // 400
+
+    @property
+    def card_w(self) -> int:
+        return (self.w * BOXART_TARGET_SCALE) // 100
+
+    @property
+    def card_h(self) -> int:
+        return self.boxart_content_h - 2 * self.stock_boxart_pad
+
+    # ---- Right Vitrine Card Internal Geometry (Unified Variant B, local to card_w x card_h) ----
     def card_metrics(self) -> dict[str, Any]:
-        rx0, ry0, rx1, ry1 = self.right_box
-        cw = rx1 - rx0 + 1
-        ch = ry1 - ry0 + 1
+        cw = self.card_w
+        ch = self.card_h
+        sh_off = self.shadow_off
+        x0, y0 = 0, 0
+        x1 = cw - 1 - sh_off
+        y1 = ch - 1 - sh_off
         pad = max(8, round(8 * self.scale_min))
         hdr_bar_h = max(24, round(26 * self.scale_y))
         folder_hdr_h = max(28, round(32 * self.scale_y))
@@ -269,34 +294,36 @@ class ResolutionSpec:
         # Game & Collection Variant B share exact stage_y0..stage_y1 horizontal baseline!
         # Footer below stage holds clean 2-line telemetry + right counter pill (~19.5% of card height)
         footer_h = max(68, round(77 * self.scale_y))
-        stage_x0 = rx0 + pad
-        stage_x1 = rx1 - pad
-        stage_y0 = ry0 + pad + hdr_bar_h + max(5, round(6 * self.scale_y))
-        stage_y1 = ry1 - footer_h
+        stage_x0 = x0 + pad
+        stage_x1 = x1 - pad
+        stage_y0 = y0 + pad + hdr_bar_h + max(5, round(6 * self.scale_y))
+        stage_y1 = y1 - footer_h
         if stage_y1 - stage_y0 < 120:
-            stage_y1 = ry1 - 64
+            stage_y1 = y1 - 64
 
         # Folder card has slightly taller header + 4-line timeless hardware telemetry footer
         f_footer_h = max(106, round(118 * self.scale_y))
-        f_stage_y0 = ry0 + pad + folder_hdr_h + max(7, round(8 * self.scale_y))
-        f_stage_y1 = ry1 - f_footer_h
+        f_stage_y0 = y0 + pad + folder_hdr_h + max(7, round(8 * self.scale_y))
+        f_stage_y1 = y1 - f_footer_h
 
         return {
             "res": self.name,
             "w": self.w,
             "h": self.h,
             "scale_min": round(self.scale_min, 4),
-            "card": [rx0, ry0, rx1, ry1],
+            "screen_card": list(self.right_box),
+            "card_canvas": [cw, ch],
+            "card": [x0, y0, x1, y1],
             "card_w": cw,
             "card_h": ch,
             "radius": self.card_radius,
-            "shadow_off": self.shadow_off,
+            "shadow_off": sh_off,
             "pad": pad,
             # Header strip (Game & Collection)
-            "hdr_bar": [rx0 + pad, ry0 + pad, rx1 - pad, ry0 + pad + hdr_bar_h],
+            "hdr_bar": [x0 + pad, y0 + pad, x1 - pad, y0 + pad + hdr_bar_h],
             "hdr_bar_r": max(5, round(5 * self.scale_min)),
             # Folder header strip
-            "folder_hdr_bar": [rx0 + pad, ry0 + pad, rx1 - pad, ry0 + pad + folder_hdr_h],
+            "folder_hdr_bar": [x0 + pad, y0 + pad, x1 - pad, y0 + pad + folder_hdr_h],
             "folder_hdr_r": max(6, round(6 * self.scale_min)),
             # Unified Stage (Game & Collection Variant B)
             "stage": [stage_x0, stage_y0, stage_x1, stage_y1],
@@ -310,8 +337,8 @@ class ResolutionSpec:
             # Variant B 2-line Collection / Game footer coordinates
             "line1_y": stage_y1 + max(10, round(12 * self.scale_y)),
             "line2_y": stage_y1 + max(34, round(38 * self.scale_y)),
-            "text_x": rx0 + pad + max(3, round(4 * self.scale_min)),
-            "text_right_x": rx1 - pad - max(3, round(4 * self.scale_min)),
+            "text_x": x0 + pad + max(3, round(4 * self.scale_min)),
+            "text_right_x": x1 - pad - max(3, round(4 * self.scale_min)),
             # Typography sizes inside cards
             "font_hdr": max(11, round(12 * self.scale_min)),
             "font_title": max(13, round(14 * self.scale_min)),
@@ -500,6 +527,10 @@ def verify_all_specs() -> None:
         assert lx0 == s.margin and rx1 == s.w - 1 - s.margin, f"{name}: bad outer edges"
         assert rx0 - lx1 - 1 == s.gutter, f"{name}: center gutter mismatch"
         assert (lx1 - lx0) == (rx1 - rx0), f"{name}: asymmetric dual columns {(lx1-lx0)} vs {(rx1-rx0)}"
+        assert s.card_w == (s.w * BOXART_TARGET_SCALE) // 100, f"{name}: bad card_w {s.card_w}"
+        assert s.card_h <= s.boxart_content_h, f"{name}: card_h {s.card_h} > boxart_content_h {s.boxart_content_h}"
+        stock_x0 = s.w - s.stock_boxart_pad - s.card_w
+        assert stock_x0 > lx1, f"{name}: stock standalone card x0={stock_x0} overlaps left_box x1={lx1}"
 
 
 verify_all_specs()

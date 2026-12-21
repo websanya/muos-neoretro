@@ -19,14 +19,21 @@ import bulk_game_framer as bgf  # noqa: E402
 
 
 def _make_png_with_tag(
-    tag_value: str | None = None, size: tuple[int, int] = (2, 2), color_type: int = 2
+    tag_value: str | None = None,
+    size: tuple[int, int] = (2, 2),
+    color_type: int = 2,
+    corner_alpha: int = 0,
 ) -> bytes:
     def chunk(ctype: bytes, data: bytes) -> bytes:
         crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
         return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
 
     ihdr = struct.pack(">IIBBBBB", size[0], size[1], 8, color_type, 0, 0, 0)
-    raw = zlib.compress(b"\x00\x10\x20\x30\x10\x20\x30\x00\x10\x20\x30\x10\x20\x30")
+    if color_type == 6:
+        row0 = b"\x00" + (bytes([16, 32, 48, corner_alpha]) * size[0])
+        raw = zlib.compress(row0)
+    else:
+        raw = zlib.compress(b"\x00\x10\x20\x30\x10\x20\x30\x00\x10\x20\x30\x10\x20\x30")
     out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
     if tag_value is not None:
         out += chunk(b"tEXt", b"NRV_Card\x00" + tag_value.encode("utf-8"))
@@ -74,12 +81,16 @@ class BulkGameFramerTest(unittest.TestCase):
             raw.write_bytes(_make_png_with_tag(None))
             v1.write_bytes(_make_png_with_tag("v1;stage=10,10,200,200"))
             v2.write_bytes(_make_png_with_tag("v2;stage=10,10,200,200"))
+            v3 = root / "v3.png"
+            v3.write_bytes(_make_png_with_tag("v3;stage=8,39,282,248"))
             bk.write_bytes(_make_png_with_tag(None))
 
             self.assertTrue(bgf.needs_framing(raw, missing_bk))
             self.assertTrue(bgf.needs_framing(v1, bk))
+            self.assertTrue(bgf.needs_framing(v2, bk))
             self.assertFalse(bgf.needs_framing(v1, missing_bk))
-            self.assertFalse(bgf.needs_framing(v2, bk))
+            self.assertFalse(bgf.needs_framing(v2, missing_bk))
+            self.assertFalse(bgf.needs_framing(v3, bk))
 
     def test_frame_one_centers_resized_cover_with_extent_and_tags_v2(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -92,6 +103,7 @@ class BulkGameFramerTest(unittest.TestCase):
                     {
                         "h": 480,
                         "scale_min": 1.0,
+                        "card_version": "v3",
                         "hdr_bar": [336, 48, 624, 72],
                         "hdr_bar_r": 4,
                         "stage": [336, 80, 624, 340],
@@ -132,7 +144,7 @@ class BulkGameFramerTest(unittest.TestCase):
             self.assertIn("-extent", cmd)
             idx = cmd.index("-extent")
             self.assertEqual(cmd[idx + 1], "264x236")
-            self.assertIn("v2;stage=336,80,288,260", cmd)
+            self.assertIn("v3;stage=336,80,288,260", cmd)
 
     def test_nrv_state_active_is_light_and_all_companion_refs_exist(self) -> None:
         import re
@@ -169,6 +181,7 @@ class BulkGameFramerTest(unittest.TestCase):
                 {
                     "h": 480,
                     "scale_min": 1.0,
+                    "card_version": "v3",
                     "hdr_bar": [336, 48, 624, 72],
                     "hdr_bar_r": 4,
                     "stage": [336, 80, 624, 340],
@@ -214,10 +227,15 @@ class BulkGameFramerTest(unittest.TestCase):
             bk_framed.write_bytes(_make_png_with_tag_after_idat("v2;stage=336,80,288,260"))
             missing = root / "missing.png"
 
-            # v2 after-IDAT cards never need re-framing, with or without a backup.
-            self.assertFalse(bgf.needs_framing(p_v2, bk_raw))
+            # v3 after-IDAT cards never need re-framing, with or without a backup.
+            p_v3 = root / "p_v3.png"
+            p_v3.write_bytes(_make_png_with_tag_after_idat("v3;stage=8,39,282,248"))
+            self.assertFalse(bgf.needs_framing(p_v3, bk_raw))
+            self.assertFalse(bgf.needs_framing(p_v3, missing))
+            # v1 and v2 after-IDAT cards upgrade only from a true raw backup.
             self.assertFalse(bgf.needs_framing(p_v2, missing))
-            # v1 after-IDAT cards upgrade only from a true raw backup.
+            self.assertFalse(bgf.needs_framing(p_v2, bk_framed))
+            self.assertTrue(bgf.needs_framing(p_v2, bk_raw))
             self.assertFalse(bgf.needs_framing(p_v1, missing))
             self.assertFalse(bgf.needs_framing(p_v1, bk_framed))
             self.assertTrue(bgf.needs_framing(p_v1, bk_raw))
@@ -264,7 +282,7 @@ class BulkGameFramerTest(unittest.TestCase):
                 pos += 12 + length
             self.assertEqual(order[:2], [b"IHDR", b"tEXt"])
             self.assertEqual(order[-1], b"IEND")
-            self.assertEqual(bgf.read_nrv_tag(out), "v2;stage=336,80,288,260")
+            self.assertEqual(bgf.read_nrv_tag(out), "v3;stage=336,80,288,260")
 
     def test_main_backup_guard_never_copies_framed_and_skips_framed_backup(self) -> None:
         import contextlib
@@ -327,7 +345,7 @@ class BulkGameFramerTest(unittest.TestCase):
             self.assertIn("Skip raw.png", stdout)
             # 3) The happy path still framed raw2.png from its fresh raw backup.
             self.assertEqual((bk_sys / "raw2.png").read_bytes(), raw_png)
-            self.assertEqual(bgf.read_nrv_tag(box / "raw2.png"), "v2;stage=336,80,288,260")
+            self.assertEqual(bgf.read_nrv_tag(box / "raw2.png"), "v3;stage=336,80,288,260")
             self.assertEqual(len(captured), 2)  # dark + light for raw2.png only
 
     def test_read_png_text_ztxt_size_cap_and_corruption(self) -> None:
@@ -368,6 +386,8 @@ class BulkGameFramerTest(unittest.TestCase):
             canvas_rgba.write_bytes(_make_png_with_tag(None, size=(640, 480), color_type=6))
             canvas_rgb = root / "canvas_rgb.png"
             canvas_rgb.write_bytes(_make_png_with_tag(None, size=(640, 480), color_type=2))
+            canvas_opaque = root / "canvas_opaque.png"
+            canvas_opaque.write_bytes(_make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=255))
             small = root / "small.png"
             small.write_bytes(_make_png_with_tag(None, size=(100, 100), color_type=6))
 
@@ -385,8 +405,9 @@ class BulkGameFramerTest(unittest.TestCase):
             ):
                 # 1) NeoRetro RGBA card matches (left transparent + flat Dark hdr_bg rect).
                 self.assertTrue(bgf.is_fullscreen_vitrine_card(canvas_rgba))
-                # 2) Opaque RGB 640x480 and 100x100 are filtered out without spawning magick.
+                # 2) Opaque RGB 640x480, opaque-corner RGBA 640x480, and 100x100 are filtered out without spawning magick.
                 self.assertFalse(bgf.is_fullscreen_vitrine_card(canvas_rgb))
+                self.assertFalse(bgf.is_fullscreen_vitrine_card(canvas_opaque))
                 self.assertFalse(bgf.is_fullscreen_vitrine_card(small))
                 # 3) Raw Scrappy 640x480 RGBA cover with transparent left + pure white art must NOT match.
                 reply[0] = b"1.0 0.000 255 255 255 0.000\n"
@@ -559,7 +580,7 @@ class BulkGameFramerTest(unittest.TestCase):
     def test_frame_boxart_task_numbers_options_and_prepends_frame_all(self) -> None:
         import subprocess as sp
 
-        task_sh = REPO_ROOT / "companion/scripts/tasks/NeoRetro - Frame System Boxart.sh"
+        task_sh = REPO_ROOT / "companion/scripts/tasks/1. NeoRetro Setup & Menu.sh"
         pager_sh = REPO_ROOT / "companion/prompt_pager.sh"
         src = task_sh.read_text(encoding="utf-8")
         self.assertIn("neoretro_format_frame_list", src)
@@ -606,6 +627,370 @@ printf '%s\\n' "$(neoretro_parse_frame_pick "5. A%sB (2)")"
         self.assertEqual(lines[3], "3DO (USA) v1.0")
         self.assertEqual(lines[4], "1. Weird (99)")
         self.assertEqual(lines[5], "A%sB")
+
+    def test_list_systems_to_frame_is_pure_stdlib_zero_magick(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cat = root / "cat"
+            bk = root / "bk"
+            gba_box = cat / "Nintendo Game Boy Advance" / "box"
+            gba_box.mkdir(parents=True)
+            bk.mkdir(parents=True)
+
+            # Raw 640x480 RGBA cover with transparent corners (Scrappy/Artie style) -> counted, 0 magick calls
+            (gba_box / "raw_640.png").write_bytes(
+                _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            )
+            # Tagged v3 card -> skipped
+            (gba_box / "tagged_v3.png").write_bytes(
+                _make_png_with_tag("v3;stage=8,48,281,203", size=(300, 372), color_type=6, corner_alpha=0)
+            )
+            # Untagged 300x372 RGBA with transparent corners -> classified v3, skipped
+            (gba_box / "untagged_v3.png").write_bytes(
+                _make_png_with_tag(None, size=(300, 372), color_type=6, corner_alpha=0)
+            )
+            # Legacy v2 without backup -> legacy_unbacked, skipped
+            (gba_box / "legacy_unbacked.png").write_bytes(
+                _make_png_with_tag("v2;stage=332,91,287,262", size=(640, 480), color_type=6, corner_alpha=0)
+            )
+            # Legacy v2 with raw backup -> legacy_migratable, counted
+            (gba_box / "legacy_backed.png").write_bytes(
+                _make_png_with_tag("v2;stage=332,91,287,262", size=(640, 480), color_type=6, corner_alpha=0)
+            )
+            bk_gba = bk / "Nintendo Game Boy Advance"
+            bk_gba.mkdir(parents=True)
+            (bk_gba / "legacy_backed.png").write_bytes(
+                _make_png_with_tag(None, size=(200, 200), color_type=2)
+            )
+
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(bgf.subprocess, "check_output") as m_magick:
+                res = bgf.list_systems_to_frame()
+                m_magick.assert_not_called()
+
+            self.assertEqual(res, [("Nintendo Game Boy Advance", 2)])
+
+    # --- right-half crop pass: legacy 640x480 / LEGACY_CANVASES -> v3 right-pane cards ---
+
+    def test_is_right_half_bbox_and_parse_trim_bbox(self) -> None:
+        # Right-half art on a 640x480 legacy canvas: strictly right of the midline.
+        self.assertTrue(bgf.is_right_half_bbox(640, 480, 310, 390, 324, 47))
+        # Full-width legacy art must never match (starts left of 45% and is too wide).
+        self.assertFalse(bgf.is_right_half_bbox(640, 480, 480, 480, 160, 0))
+        self.assertFalse(bgf.is_right_half_bbox(640, 480, 522, 480, 118, 0))
+        # Strict boundary behaviour of the four inequalities.
+        self.assertTrue(bgf.is_right_half_bbox(640, 480, 358, 300, 288, 200))   # bw max, bx min
+        self.assertFalse(bgf.is_right_half_bbox(640, 480, 359, 300, 288, 200))  # bw > 56%
+        self.assertFalse(bgf.is_right_half_bbox(640, 480, 300, 191, 300, 200))  # bh < 40%
+        self.assertFalse(bgf.is_right_half_bbox(640, 480, 300, 300, 287, 200))  # bx < 45%
+        self.assertTrue(bgf.is_right_half_bbox(640, 480, 256, 300, 288, 200))   # bx+bw == 85%
+        self.assertFalse(bgf.is_right_half_bbox(640, 480, 255, 300, 288, 200))  # bx+bw < 85%
+        # Standard and ImageMagick 7 double-plus '%@' geometries.
+        self.assertEqual(bgf.parse_trim_bbox("310x390+324+47"), (310, 390, 324, 47))
+        self.assertEqual(bgf.parse_trim_bbox("310x390++324++47"), (310, 390, 324, 47))
+        self.assertEqual(bgf.parse_trim_bbox("480x480+160+0"), (480, 480, 160, 0))
+        self.assertIsNone(bgf.parse_trim_bbox("garbage"))
+        self.assertIsNone(bgf.parse_trim_bbox("310x390"))
+
+    def test_crop_right_half_cards_backup_crop_siblings_and_checked_cache(self) -> None:
+        import contextlib
+        import io
+        import os
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cat = root / "cat"
+            bk = root / "bk"
+            sysd = cat / "TestSys"
+            box = sysd / "box"
+            box_dark = sysd / "box_dark"
+            box_light = sysd / "box_light"
+            for d in (box, box_dark, box_light):
+                d.mkdir(parents=True)
+
+            rh_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            wide_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=8)
+            v2_rh_bytes = _make_png_with_tag(
+                "v2;stage=332,91,287,262", size=(640, 480), color_type=6, corner_alpha=0
+            )
+            (box / "rh [!].png").write_bytes(rh_bytes)
+            (box / "wide.png").write_bytes(wide_bytes)
+            (box / "old_v2.png").write_bytes(v2_rh_bytes)
+            (box / "kept_bk.png").write_bytes(rh_bytes)
+            (box_dark / "rh [!].png").write_bytes(rh_bytes)
+            (box_light / "rh [!].png").write_bytes(rh_bytes)
+            # A pre-existing VALID raw backup must never be overwritten by the crop pass.
+            sentinel_bk = _make_png_with_tag(None, size=(64, 64), color_type=2)
+            (bk / "TestSys").mkdir(parents=True)
+            (bk / "TestSys" / "kept_bk.png").write_bytes(sentinel_bk)
+
+            identify_calls: list[list[str]] = []
+            crop_calls: list[list[str]] = []
+            crop_inputs: list[bytes] = []
+
+            def fake_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+                if len(cmd) > 1 and cmd[1] == "identify":
+                    identify_calls.append(cmd)
+                    lines = []
+                    for arg in cmd[4:]:
+                        target = Path(os.readlink(arg)).name
+                        # IM7-on-muOS doubled plus for right-half art; full-width for wide.png
+                        bbox = "480x480+160+0" if target == "wide.png" else "310x390++324++47"
+                        lines.append(f"{Path(arg).name}|640x480|{bbox}")
+                    return mock.Mock(returncode=0, stdout=("\n".join(lines) + "\n").encode(), stderr=b"")
+                crop_calls.append(cmd)
+                crop_inputs.append(kwargs["input"])
+                # Crop output now flows over stdout ('png:-') — zero temp file paths.
+                return mock.Mock(
+                    returncode=0,
+                    stdout=_make_png_with_tag(
+                        "v3;cropped_from=640x480", size=(310, 390), color_type=6, corner_alpha=0
+                    ),
+                    stderr=b"",
+                )
+
+            buf = io.StringIO()
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(bgf.subprocess, "run", side_effect=fake_run), contextlib.redirect_stdout(buf):
+                cropped, checked_n, errors = bgf.crop_right_half_cards()
+
+            self.assertEqual((cropped, checked_n, errors), (5, 1, 0))
+            self.assertEqual(len(identify_calls), 1)  # 6 candidates -> a single batched probe
+            self.assertEqual(len(crop_calls), 5)
+            # Symlink batch: identify sees 000.png..005.png, never the '[!]' real names.
+            id_names = {Path(a).name for a in identify_calls[0][4:]}
+            self.assertEqual(id_names, {"000.png", "001.png", "002.png", "003.png", "004.png", "005.png"})
+            self.assertIn("png:-", crop_calls[0])
+            self.assertTrue(crop_inputs and all(data in (rh_bytes, v2_rh_bytes) for data in crop_inputs))
+            # Cropped cards carry the v3 tag and the right-pane canvas.
+            for rel in (
+                "box/rh [!].png",
+                "box/old_v2.png",
+                "box/kept_bk.png",
+                "box_dark/rh [!].png",
+                "box_light/rh [!].png",
+            ):
+                card = sysd / rel
+                self.assertEqual(bgf.nrv_state.read_png_dimensions(card), (310, 390))
+                self.assertEqual(bgf.read_nrv_tag(card), "v3;cropped_from=640x480")
+                self.assertEqual(bgf.nrv_state.classify_png_card(card), "v3")
+            # Raw backups: box/ -> <sys>/<name>, siblings -> <sys>/<subdir>/<name>, once.
+            self.assertEqual((bk / "TestSys" / "rh [!].png").read_bytes(), rh_bytes)
+            self.assertEqual((bk / "TestSys" / "box_dark" / "rh [!].png").read_bytes(), rh_bytes)
+            self.assertEqual((bk / "TestSys" / "box_light" / "rh [!].png").read_bytes(), rh_bytes)
+            self.assertEqual((bk / "TestSys" / "kept_bk.png").read_bytes(), sentinel_bk)
+            # wide.png untouched + recorded in the checked cache with its live stat.
+            self.assertEqual((box / "wide.png").read_bytes(), wide_bytes)
+            st_wide = (box / "wide.png").stat()
+            cache_p = bk / bgf.RIGHT_HALF_CACHE_NAME
+            checked = json.loads(cache_p.read_text(encoding="utf-8"))
+            self.assertEqual(checked["TestSys/box/wide.png"], [st_wide.st_size, st_wide.st_mtime_ns])
+            self.assertIn("Cropping right-half cards (TestSys)", buf.getvalue())
+
+            # Second run: everything is v3-tagged or checked -> 0 magick calls, 0 work.
+            n_id, n_crop = len(identify_calls), len(crop_calls)
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(bgf.subprocess, "run", side_effect=fake_run):
+                again = bgf.crop_right_half_cards()
+            self.assertEqual(again, (0, 0, 0))
+            self.assertEqual(len(identify_calls), n_id)
+            self.assertEqual(len(crop_calls), n_crop)
+
+            # An in-place mtime bump invalidates the checked entry -> wide.png re-probed.
+            os.utime(box / "wide.png", ns=(st_wide.st_atime_ns + 1, st_wide.st_mtime_ns + 1_000_000))
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(bgf.subprocess, "run", side_effect=fake_run):
+                again2 = bgf.crop_right_half_cards()
+            self.assertEqual(again2, (0, 1, 0))
+            self.assertEqual(len(identify_calls), n_id + 1)
+
+    def test_crop_right_half_cards_stdin_fallback_when_symlinks_fail(self) -> None:
+        import os
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cat = root / "cat"
+            bk = root / "bk"
+            box = cat / "TestSys" / "box"
+            box.mkdir(parents=True)
+            rh_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            (box / "rh [!].png").write_bytes(rh_bytes)
+
+            calls: list[tuple[list[str], bytes | None]] = []
+
+            def fake_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+                calls.append((cmd, kwargs.get("input")))
+                if len(cmd) > 1 and cmd[1] == "identify":
+                    return mock.Mock(returncode=0, stdout=b"640x480|310x390++324++47\n", stderr=b"")
+                # Crop output now flows over stdout ('png:-') — zero temp file paths.
+                return mock.Mock(
+                    returncode=0,
+                    stdout=_make_png_with_tag(
+                        "v3;cropped_from=640x480", size=(310, 390), color_type=6, corner_alpha=0
+                    ),
+                    stderr=b"",
+                )
+
+            def failing_symlink(src: object, dst: object, **kw: object) -> None:
+                raise OSError("symlinks refused")
+
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(bgf.subprocess, "run", side_effect=fake_run), mock.patch.object(
+                os, "symlink", side_effect=failing_symlink
+            ):
+                cropped, checked_n, errors = bgf.crop_right_half_cards()
+
+            self.assertEqual((cropped, checked_n, errors), (1, 0, 0))
+            # One per-file stdin identify ('png:-') with the raw bytes as input.
+            id_calls = [(cmd, data) for cmd, data in calls if len(cmd) > 1 and cmd[1] == "identify"]
+            self.assertEqual(len(id_calls), 1)
+            self.assertEqual(id_calls[0][0], [bgf.MAGICK, "identify", "-format", "%wx%h|%@\n", "png:-"])
+            self.assertEqual(id_calls[0][1], rh_bytes)
+            self.assertEqual(bgf.read_nrv_tag(box / "rh [!].png"), "v3;cropped_from=640x480")
+
+    # --- Opus review hardening: fail-closed crop pass (failed probes, TOCTOU, stdout PNG) ---
+
+    def test_crop_right_half_failed_probe_counts_error_and_writes_no_cache(self) -> None:
+        """HIGH #1: a failed probe (bbox None) increments errors and never touches the cache."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cat = root / "cat"
+            bk = root / "bk"
+            box = cat / "TestSys" / "box"
+            box.mkdir(parents=True)
+            rh_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            (box / "cover.png").write_bytes(rh_bytes)
+
+            def fake_probe(paths: list[Path]) -> dict[Path, tuple[int, int, int, int] | None]:
+                return {p: None for p in paths}
+
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(
+                bgf, "_probe_trim_bboxes", side_effect=fake_probe
+            ):
+                cropped, checked_n, errors = bgf.crop_right_half_cards()
+
+            self.assertEqual((cropped, checked_n, errors), (0, 0, 1))
+            # A failed probe is never cached: right_half_checked.json must not exist.
+            self.assertFalse((bk / bgf.RIGHT_HALF_CACHE_NAME).exists())
+            self.assertEqual((box / "cover.png").read_bytes(), rh_bytes)
+
+    def test_crop_one_right_half_dangling_symlink_backup_fails_closed(self) -> None:
+        """HIGH #2: a symlinked backup path fails closed; p and the symlink stay untouched."""
+        import os
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p = root / "cover.png"
+            rh_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            p.write_bytes(rh_bytes)
+            st = p.stat()
+            bk = root / "bk.png"
+            os.symlink(str(root / "missing.png"), bk)
+
+            def exploding_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+                raise AssertionError("magick must not run on an unsafe backup path")
+
+            with mock.patch.object(bgf.subprocess, "run", side_effect=exploding_run):
+                ok = bgf._crop_one_right_half(
+                    p, bk, 640, 480, 310, 390, 324, 47, st.st_size, st.st_mtime_ns
+                )
+
+            self.assertFalse(ok)
+            self.assertEqual(p.read_bytes(), rh_bytes)
+            self.assertTrue(bk.is_symlink())
+
+    def test_crop_right_half_toctou_stat_mismatch_skips_without_touching_p(self) -> None:
+        """HIGH #2: a (size, mtime) race between probe and crop skips the crop safely."""
+        import contextlib
+        import io
+        import os
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cat = root / "cat"
+            bk = root / "bk"
+            box = cat / "TestSys" / "box"
+            box.mkdir(parents=True)
+            rh_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            p = box / "cover.png"
+            p.write_bytes(rh_bytes)
+            st = p.stat()
+            bk_p = bk / "TestSys" / "cover.png"
+
+            # 1) Direct call with a stale (raced) expected size fails closed before any read.
+            with mock.patch.object(bgf.subprocess, "run") as mrun:
+                ok = bgf._crop_one_right_half(
+                    p, bk_p, 640, 480, 310, 390, 324, 47, st.st_size + 1, st.st_mtime_ns
+                )
+            self.assertFalse(ok)
+            mrun.assert_not_called()
+            self.assertEqual(p.read_bytes(), rh_bytes)
+            self.assertFalse(bk_p.exists())
+
+            # 2) End-to-end: the probe returns a right-half bbox, then the file's mtime is
+            #    bumped (a replacement raced in between), so the crop pass must skip it.
+            def race_probe(paths: list[Path]) -> dict[Path, tuple[int, int, int, int] | None]:
+                for pth in paths:
+                    cur = pth.stat()
+                    os.utime(pth, ns=(cur.st_atime_ns, cur.st_mtime_ns + 1_000_000))
+                return {pth: (310, 390, 324, 47) for pth in paths}
+
+            buf = io.StringIO()
+            with mock.patch.object(bgf, "CAT_ROOT", cat), mock.patch.object(
+                bgf, "BACKUP_ROOT", bk
+            ), mock.patch.object(
+                bgf, "_probe_trim_bboxes", side_effect=race_probe
+            ), contextlib.redirect_stdout(buf):
+                cropped, checked_n, errors = bgf.crop_right_half_cards()
+
+            self.assertEqual((cropped, checked_n, errors), (0, 0, 1))
+            self.assertEqual(p.read_bytes(), rh_bytes)
+            self.assertFalse(bk_p.exists())
+            self.assertFalse((bk / bgf.RIGHT_HALF_CACHE_NAME).exists())
+
+    def test_crop_one_right_half_wrong_dimension_stdout_fails_closed(self) -> None:
+        """HIGH #2: magick stdout with wrong IHDR dimensions (or non-PNG) never replaces p."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p = root / "cover.png"
+            rh_bytes = _make_png_with_tag(None, size=(640, 480), color_type=6, corner_alpha=0)
+            p.write_bytes(rh_bytes)
+            st = p.stat()
+            bk = root / "bk.png"
+
+            def wrong_dim_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+                return mock.Mock(
+                    returncode=0,
+                    stdout=_make_png_with_tag(None, size=(200, 200), color_type=2),
+                    stderr=b"",
+                )
+
+            with mock.patch.object(bgf.subprocess, "run", side_effect=wrong_dim_run):
+                ok = bgf._crop_one_right_half(
+                    p, bk, 640, 480, 310, 390, 324, 47, st.st_size, st.st_mtime_ns
+                )
+            self.assertFalse(ok)
+            # The raw backup was still made (harmless); p itself was never replaced.
+            self.assertEqual(p.read_bytes(), rh_bytes)
+            self.assertEqual(bk.read_bytes(), rh_bytes)
+
+            # Non-PNG stdout bytes also fail closed.
+            def junk_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+                return mock.Mock(returncode=0, stdout=b"GARBAGE-not-a-png", stderr=b"")
+
+            with mock.patch.object(bgf.subprocess, "run", side_effect=junk_run):
+                ok = bgf._crop_one_right_half(
+                    p, bk, 640, 480, 310, 390, 324, 47, st.st_size, st.st_mtime_ns
+                )
+            self.assertFalse(ok)
+            self.assertEqual(p.read_bytes(), rh_bytes)
 
 
 if __name__ == "__main__":

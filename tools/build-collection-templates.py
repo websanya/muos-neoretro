@@ -67,18 +67,23 @@ THEMES = {
 def build_shell(spec: ResolutionSpec, mode: str) -> Image.Image:
     th = THEMES[mode]
     cm = spec.card_metrics()
-    rx0, ry0, rx1, ry1 = cm["card"]
+    x0, y0, x1, y1 = cm["card"]
     sx0, sy0, sx1, sy1 = cm["stage"]
     sw, sh = sx1 - sx0, sy1 - sy0
     r = cm["radius"]
+    sh_off = int(cm.get("shadow_off", 2))
 
-    canvas = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
-    # Do NOT draw a second outer drop shadow here — wall/muxcollect.png & wall/muxplore.png
-    # already paint the exact 1x shadow matching the left list container pixel-for-pixel!
-    body = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
+    canvas = Image.new("RGBA", (cm["card_w"], cm["card_h"]), (0, 0, 0, 0))
+    body = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     bd = ImageDraw.Draw(body, "RGBA")
-    bd.rounded_rectangle([rx0, ry0, rx1, ry1], radius=r, fill=th["chassis"], outline=th["border"], width=2)
-    bd.rounded_rectangle([rx0 + 2, ry0 + 2, rx1 - 2, ry1 - 2], radius=max(4, r - 2), outline=th["hi"], width=1)
+    if sh_off > 0:
+        bd.rounded_rectangle(
+            [x0 + sh_off, y0 + sh_off, x1 + sh_off, y1 + sh_off],
+            radius=r,
+            fill=th["shadow"],
+        )
+    bd.rounded_rectangle([x0, y0, x1, y1], radius=r, fill=th["chassis"], outline=th["border"], width=2)
+    bd.rounded_rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], radius=max(4, r - 2), outline=th["hi"], width=1)
     canvas.alpha_composite(body)
 
     # Recessed Variant B stage well (pre-blended on RGB so semi-transparent dots never overwrite alpha!)
@@ -129,6 +134,7 @@ def generate_templates(out_dir: Path, resolutions: tuple[str, ...] = ALL_RESOLUT
         cm["grid_icon_px"] = spec.grid_icon_px
         cm["chest_w"] = chest.width
         cm["chest_h"] = chest.height
+        cm["card_version"] = "v3"
         cm["themes"] = {
             m: {k: v for k, v in THEMES[m].items() if isinstance(v, (str, list))}
             for m in ("dark", "light")

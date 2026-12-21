@@ -10,6 +10,11 @@ umask 022
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
 CFG="$COMP_DIR/config.env"
 
+if [ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ]; then
+    . "$COMP_DIR/nrv_task.sh"
+    nrv_cleanup_legacy_tasks
+fi
+
 # Recover power sleep timers if a previous long render was interrupted by hard power-off
 _SLEEP_BK="/run/muos/storage/backup/neoretro-companion/power_sleep_backup.json"
 if [ -f "$_SLEEP_BK" ] && [ ! -L "$_SLEEP_BK" ] && command -v python3 >/dev/null 2>&1; then
@@ -285,4 +290,9 @@ if [ "$ENABLE_RA_THEME" = "1" ] && [ -f "$COMP_DIR/retroarch_theme_sync.py" ] &&
     elif [ "$_RA_RC" -ne 0 ] && command -v logger >/dev/null 2>&1; then
         logger -t neoretro-daynight "RetroArch sync note (rc=$_RA_RC): $_RA_MSG" 2>/dev/null || true
     fi
+fi
+
+# Retire any re-extracted built-in theme aliases when Folder/box already holds art (N1)
+if command -v python3 >/dev/null 2>&1 && [ -f "$COMP_DIR/nrv_state.py" ] && [ ! -L "$COMP_DIR/nrv_state.py" ]; then
+    python3 -c 'import sys; sys.path.insert(0, "/run/muos/storage/init/neoretro-companion"); import nrv_state; nrv_state.folder_box_has_art(nrv_state.STORAGE / "info/catalogue") and nrv_state.retire_theme_folder_aliases()' 2>/dev/null || true
 fi

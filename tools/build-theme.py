@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoRetro v1.2.1 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
+"""NeoRetro v1.3.0 Multi-Resolution Theme Builder for muOS 2606.0 Andromeda+.
 
 Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
 all 5 official muOS resolutions:
@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2606.0_ANDROMEDA"
-RELEASE_SEMVER = "1.2.1"
+RELEASE_SEMVER = "1.3.0"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -1789,39 +1789,35 @@ def render_dual_vitrine_wall(pal_name: str, base_bg: Image.Image, spec: Resoluti
         shadow_off=spec.shadow_off,
     )
 
-    # Right universal vitrine container (EXACT same 3-layer chassis + subtle recessed stage!)
-    draw_retro_box(
-        img,
-        x=rx0, y=ry0, w=rx1 - rx0, h=ry1 - ry0,
-        fill=h2rgba(p["panel"], 244),
-        border=h2rgba(p["border"]),
-        hi=h2rgba(p["hi"], 175 if is_dark else 230),
-        sh=p["sh"],
-        r=spec.card_radius,
-        shadow_off=spec.shadow_off,
-    )
+    # Right ambient showcase zone (soft borderless recess — raw covers of any aspect ratio float cleanly
+    # and self-framed v3 NeoRetro cards carry their own 3-layer frame without a box-inside-a-box).
     cm = spec.card_metrics()
     ov = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov, "RGBA")
-    pad = cm["pad"]
     d.rounded_rectangle(
-        [rx0 + pad, ry0 + pad, rx1 - pad, ry1 - pad],
-        radius=cm["stage_r"],
-        fill=h2rgba(p["recess"], 175 if is_dark else 195),
-        outline=p["recess_line"],
-        width=1,
+        [rx0, ry0, rx1, ry1],
+        radius=spec.card_radius,
+        fill=h2rgba(p["recess"], 95 if is_dark else 110),
+        outline=None,
     )
-    # Subtle corner ticks inside the universal right showcase bay
-    tc = h2rgba(p["accent"], 90 if is_dark else 100)
+    dot_step = max(12, round(12 * spec.scale_min))
+    dot_col = (255, 255, 255, 9) if is_dark else (92, 76, 56, 11)
+    for dy in range(ry0 + dot_step, ry1 - dot_step // 2, dot_step):
+        off = (((dy - ry0) // dot_step) % 2) * (dot_step // 2)
+        for dx in range(rx0 + dot_step + off, rx1 - dot_step // 2, dot_step):
+            d.rectangle([dx, dy, dx + 1, dy + 1], fill=dot_col)
+    # Very faint corner ticks so the right stage feels intentional even when empty
+    tc = h2rgba(p["accent"], 52 if is_dark else 60)
     tk = max(8, round(10 * spec.scale_min))
+    pad = cm["pad"]
     for cx_k, cy_k, dx, dy in (
-        (rx0 + pad + 8, ry0 + pad + 8, tk, tk),
-        (rx1 - pad - 8, ry0 + pad + 8, -tk, tk),
-        (rx0 + pad + 8, ry1 - pad - 8, tk, -tk),
-        (rx1 - pad - 8, ry1 - pad - 8, -tk, -tk),
+        (rx0 + pad + 4, ry0 + pad + 4, tk, tk),
+        (rx1 - pad - 4, ry0 + pad + 4, -tk, tk),
+        (rx0 + pad + 4, ry1 - pad - 4, tk, -tk),
+        (rx1 - pad - 4, ry1 - pad - 4, -tk, -tk),
     ):
-        d.line([(cx_k, cy_k), (cx_k + dx, cy_k)], fill=tc, width=2)
-        d.line([(cx_k, cy_k), (cx_k, cy_k + dy)], fill=tc, width=2)
+        d.line([(cx_k, cy_k), (cx_k + dx, cy_k)], fill=tc, width=1)
+        d.line([(cx_k, cy_k), (cx_k, cy_k + dy)], fill=tc, width=1)
 
     out = Image.alpha_composite(img, ov)
     return draw_wall_chrome_dividers(out, pal_name, spec)
@@ -1951,16 +1947,23 @@ def render_module_wall(pal_name: str, kind: str, base_bg: Image.Image, spec: Res
 
 
 def render_none_box(pal_name: str, spec: ResolutionSpec, explore_icon: Image.Image) -> Image.Image:
-    """Right-vitrine fallback card matching `spec.right_box` seamlessly for unscraped ROMs."""
+    """Right-pane self-framed fallback card (`card_w x card_h`, `NRV_Card=v3`) for unscraped ROMs."""
     p = PALETTES[pal_name]
     is_dark = p["mode"] == "dark"
     cm = spec.card_metrics()
-    rx0, ry0, rx1, ry1 = spec.right_box
-    cw, ch = rx1 - rx0 + 1, ry1 - ry0 + 1
+    canvas_w, canvas_h = cm["card_w"], cm["card_h"]
+    sh_off = int(cm["shadow_off"])
+    x0, y0, x1, y1 = cm["card"]
+    cw, ch = x1 - x0 + 1, y1 - y0 + 1
     sc = spec.scale_min
 
-    nb = Image.new("RGBA", (spec.w, spec.h), (0, 0, 0, 0))
-    # Do NOT draw a second outer drop shadow — dual-vitrine wallpaper already renders 1x right shadow!
+    nb = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    if sh_off > 0:
+        ImageDraw.Draw(nb, "RGBA").rounded_rectangle(
+            [x0 + sh_off, y0 + sh_off, x1 + sh_off, y1 + sh_off],
+            radius=spec.card_radius,
+            fill=p["sh"],
+        )
 
     card_bg = h2rgb(p["panel"])
     card_bd = h2rgb(p["border"])
@@ -1976,8 +1979,8 @@ def render_none_box(pal_name: str, spec: ResolutionSpec, explore_icon: Image.Ima
 
     pad = cm["pad"]
     hdr_h = cm["hdr_bar"][3] - cm["hdr_bar"][1]
-    st_top = cm["stage"][1] - ry0
-    st_bot = cm["stage"][3] - ry0
+    st_top = cm["stage"][1]
+    st_bot = cm["stage"][3]
     sw = cw - 2 * pad
     sh = st_bot - st_top
 
@@ -2025,7 +2028,7 @@ def render_none_box(pal_name: str, spec: ResolutionSpec, explore_icon: Image.Ima
     cmask = Image.new("L", (cw, ch), 0)
     ImageDraw.Draw(cmask).rounded_rectangle([0, 0, cw - 1, ch - 1], radius=spec.card_radius, fill=255)
     card_out.putalpha(cmask)
-    nb.alpha_composite(card_out, (rx0, ry0))
+    nb.alpha_composite(card_out, (x0, y0))
     return nb
 
 
@@ -2098,22 +2101,25 @@ def render_full_preview(
                 d.rounded_rectangle([lx0 + pad_in, ry0, lx0 + pad_in + max(4, round(4 * sc)), ry0 + row_h - 3], radius=3, fill=h2rgba(p["accent"]))
             d.text((lx0 + pad_in + round(12 * sc), ry0 + (row_h - 3) // 2), name, font=f_list, fill=ink, anchor="lm")
 
-        # Right GBA Vitrine card — unified monolithic palette (zero color zoo!)
+        # Right GBA Vitrine card — match actual muOS Middle Right + pad=12 placement
         cm = spec.card_metrics()
-        rx0, ry0, rx1, ry1 = spec.right_box
+        pad_px = (spec.boxart_content_h * 12) // 400
+        ox = spec.w - pad_px - spec.card_w
+        oy = spec.hdr_h + 2 + max(0, (spec.boxart_content_h - spec.card_h) // 2)
+        c_box = cm["card"]
         draw_retro_box(
             img,
-            x=rx0, y=ry0, w=rx1 - rx0, h=ry1 - ry0,
+            x=ox + c_box[0], y=oy + c_box[1], w=c_box[2] - c_box[0], h=c_box[3] - c_box[1],
             fill=h2rgba(p["panel"], 255),
             border=h2rgba(p["border"]),
             hi=h2rgba(p["hi"], 175 if is_dark else 230),
             sh=p["sh"],
             r=spec.card_radius,
-            shadow_off=0,
+            shadow_off=cm["shadow_off"],
         )
         d = ImageDraw.Draw(img, "RGBA")
-        hdr_bar = cm["folder_hdr_bar"]
-        f_st = cm["folder_stage"]
+        hdr_bar = [ox + cm["folder_hdr_bar"][0], oy + cm["folder_hdr_bar"][1], ox + cm["folder_hdr_bar"][2], oy + cm["folder_hdr_bar"][3]]
+        f_st = [ox + cm["folder_stage"][0], oy + cm["folder_stage"][1], ox + cm["folder_stage"][2], oy + cm["folder_stage"][3]]
         hdr_fill = h2rgba("2D264C") if is_dark else h2rgba("EAE2D3")
         hdr_ink = h2rgba("F6F1E6") if is_dark else h2rgba("241D2E")
         st_outline = h2rgba("6E63A6") if is_dark else h2rgba("8C7D68")
@@ -2128,7 +2134,7 @@ def render_full_preview(
             int((f_st[2] - f_st[0]) * 0.84), int((f_st[3] - f_st[1]) * 0.82),
         )
         d = ImageDraw.Draw(img, "RGBA")
-        tx = cm["text_x"]
+        tx = ox + cm["text_x"]
         sy1 = f_st[3]
         f_m = load_font(FONT_MONO_BOLD, cm["font_mono"])
         f_s = load_font(FONT_MONO_BOLD, cm["font_sub"])
@@ -2640,7 +2646,9 @@ CONTENT_HEIGHT = {spec.content_h}
 IMAGE_LIST_ALPHA = 255
 IMAGE_LIST_RADIUS = 0
 IMAGE_LIST_PAD_LEFT = 0
-IMAGE_LIST_PAD_TOP = 0
+IMAGE_LIST_PAD_RIGHT = {spec.stock_boxart_pad}
+IMAGE_LIST_PAD_TOP = {spec.stock_boxart_pad}
+IMAGE_LIST_PAD_BOTTOM = {spec.stock_boxart_pad}
 IMAGE_LIST_RECOLOUR = 000000
 IMAGE_LIST_RECOLOUR_ALPHA = 0
 
@@ -2676,7 +2684,9 @@ CONTENT_HEIGHT = {spec.content_h}
 IMAGE_LIST_ALPHA = 255
 IMAGE_LIST_RADIUS = 0
 IMAGE_LIST_PAD_LEFT = 0
-IMAGE_LIST_PAD_TOP = 0
+IMAGE_LIST_PAD_RIGHT = {spec.stock_boxart_pad}
+IMAGE_LIST_PAD_TOP = {spec.stock_boxart_pad}
+IMAGE_LIST_PAD_BOTTOM = {spec.stock_boxart_pad}
 IMAGE_LIST_RECOLOUR = 000000
 IMAGE_LIST_RECOLOUR_ALPHA = 0
 
@@ -3388,6 +3398,48 @@ def build_theme_dir(
     anchor = "640x480" if "640x480" in previews else resolutions[0]
     for fn in ("preview.png", "preview.0.png", "preview.1.png"):
         shutil.copy2(target_dir / anchor / fn, target_dir / fn)
+
+    # Built-in standalone Folder artwork (universal short ROM folder aliases, no default.png
+    # so user `.jpg` Folder packs are never shadowed under muOS 2606.0 extension-outer lookup).
+    import hashlib
+    import importlib.util
+    import sys
+    cc_path = TOOLS_DIR / "compose-catalogue.py"
+    cc_spec = importlib.util.spec_from_file_location("compose_catalogue", cc_path)
+    if cc_spec and cc_spec.loader:
+        cc_mod = importlib.util.module_from_spec(cc_spec)
+        sys.modules["compose_catalogue"] = cc_mod
+        cc_spec.loader.exec_module(cc_mod)
+        mode_key = "dark" if default_pal == "Dark" else "light"
+        standalone_src = REPO_ROOT / "build/standalone-folder-cards"
+        h = hashlib.sha256()
+        for src_p in (TOOLS_DIR / "layout_spec.py", cc_path):
+            h.update(src_p.read_bytes())
+        h.update(",".join(resolutions).encode("utf-8"))
+        stamp_expected = h.hexdigest()
+        mode_dir = standalone_src / mode_key
+        stamp_file = mode_dir / ".stamp"
+        fresh = (
+            stamp_file.is_file()
+            and stamp_file.read_text(encoding="utf-8").strip() == stamp_expected
+            and all((mode_dir / r).is_dir() and any((mode_dir / r).glob("*.png")) for r in resolutions)
+        )
+        if not fresh:
+            if mode_dir.exists():
+                shutil.rmtree(mode_dir)
+            cc_mod.build_standalone_folder_pack(standalone_src, resolutions=resolutions, modes=(mode_key,))
+            mode_dir.mkdir(parents=True, exist_ok=True)
+            stamp_file.write_text(stamp_expected + "\n", encoding="utf-8")
+        cat_box_root = target_dir / "catalogue/Folder/box"
+        if cat_box_root.exists():
+            shutil.rmtree(cat_box_root)
+        for rname in resolutions:
+            src_r = mode_dir / rname
+            dst_r = cat_box_root / rname
+            dst_r.mkdir(parents=True, exist_ok=True)
+            for png in sorted(src_r.glob("*.png")):
+                shutil.copy2(png, dst_r / png.name)
+        print(f"  Bundled standalone catalogue/Folder/box cards across {len(resolutions)} res ({mode_key})")
 
     snd_dir = target_dir / "sound"
     write_wav_tone(snd_dir / "navigate.wav", [(740, 0.024, 0.15)])

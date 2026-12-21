@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Line up muOS box art settings with NeoRetro full-screen cards (On-Device, Pure Stdlib).
+"""Line up muOS box art settings with NeoRetro v1.3.0 right-pane cards (On-Device, Pure Stdlib).
 
-NeoRetro Folder, Collection, and framed game cards are transparent full-screen PNGs with the
-card drawn exactly over the vitrine frame baked into the Explore wall. muOS 2606.0 draws them
-1:1 only with Fullscreen box art at native or fitted size, and only when the box art padding is
-off or the alignment is Centre. The stock layout (Front, Bottom Right, 15% padding) moves
-every card 15px left and 53px up at 640x480.
+NeoRetro v1.3.0 Folder, Collection, none_box, and framed game cards are self-framed PNGs sized
+to the right pane (`card_w = (w * 47) // 100`, `card_h = content_h - 2 * stock_pad`).
 
-When the current values misplace the cards, Companion switches to Fullscreen + Behind, Middle
-Right, and padding off. Cards then land 1:1, and unframed covers stay on the right, clear of the
-header and footer (Centre would put them behind the list). Box art that is off stays off.
+Using `boxart = 0` (`Behind`, clipped inside the content area below the header and above the
+footer), `boxartalign = 8` (`Middle Right`), `boxartscale = 47`, and `boxartpadding = 12`:
+  - NeoRetro v3 right-pane cards render 1:1 unscaled on the right side.
+  - Raw unframed covers of any size (160x144 to 640x480 / 600x900) stay cleanly inside the
+    right pane and NEVER stretch fullscreen behind the ROM list.
+  - Box art that is off (>= 4) stays off.
 
-  boxart_geometry.py --check    print current states/values and planned changes
-  boxart_geometry.py --apply    back up and change only the values that misplace the cards
+  boxart_geometry.py --check    print current states/values, legacy fullscreen flag & planned changes
+  boxart_geometry.py --apply    back up and change only the values needed for right-pane layout
   boxart_geometry.py --restore  3-way restore backed-up values (preserves later user edits)
 """
 
@@ -32,14 +32,22 @@ if str(SCRIPT_DIR) not in sys.path:
 import nrv_state  # noqa: E402
 
 VISUAL_DIR = Path("/opt/muos/config/visual")
+ADV_DIR = Path("/opt/muos/config/settings/advanced")
 BK_DIR = nrv_state.BK_DIR
 
 # Stored values follow the muOS 2606.0 Content > Box Art option order (module/muxcustom.c).
+MODE_BEHIND = 0
 MODE_FULLSCREEN_BEHIND = 2
 MODE_FULLSCREEN_FRONT = 3
 MODE_DISABLED = 4
 ALIGN_MIDDLE_RIGHT = 8
 ALIGN_MIDDLE_CENTRE = 9
+PADDING_RIGHT_PANE = 12
+SCALE_RIGHT_PANE = 47
+PAD_DIV_KEY = "boxartpaddiv"
+PAD_DIV_MAP: tuple[int, ...] = (50, 100, 200, 400, 600, 800)
+DEFAULT_PAD_DIV = 400
+# Kept for backwards compatibility with legacy helpers/tests inspecting fullscreen constants
 PADDING_OFF = 0
 SCALE_FIT = 100
 
@@ -94,31 +102,44 @@ def box_art_off(mode: int | None) -> bool:
     return mode is not None and mode >= MODE_DISABLED
 
 
-def plan_changes(current: dict[str, int | None]) -> dict[str, int]:
-    """Return the {key: value} changes full-screen cards need, keeping compatible setups as is."""
+def is_legacy_fullscreen_state(current: dict[str, int | None]) -> bool:
+    """Return True when muOS holds the legacy v1.2.1 fullscreen box art preset that stretches raw covers."""
+    mode = current.get("boxart")
+    if mode not in (MODE_FULLSCREEN_BEHIND, MODE_FULLSCREEN_FRONT):
+        return False
+    return current.get("boxartscale") in (None, 0, SCALE_FIT) or current.get("boxartpadding") == PADDING_OFF
+
+
+def read_pad_div(adv_dir: Path = ADV_DIR) -> int:
+    """Return active muOS boxart padding divisor (`{50,100,200,400,600,800}`), default 400."""
+    state, idx = read_value_state(adv_dir, PAD_DIV_KEY)
+    if state == "ok" and idx is not None and 0 <= idx < len(PAD_DIV_MAP):
+        return PAD_DIV_MAP[idx]
+    return DEFAULT_PAD_DIV
+
+
+def padding_for_div(pad_div: int = DEFAULT_PAD_DIV) -> int:
+    """Scale Companion's `pad=12` (at divisor 400) for any `settings/advanced/boxartpaddiv` value."""
+    div = pad_div if pad_div in PAD_DIV_MAP else DEFAULT_PAD_DIV
+    return max(1, min(100, (PADDING_RIGHT_PANE * div) // DEFAULT_PAD_DIV))
+
+
+def plan_changes(current: dict[str, int | None], pad_div: int = DEFAULT_PAD_DIV) -> dict[str, int]:
+    """Return {key: value} changes to reach safe right-pane geometry (0, 8, 47, pad_for_div)."""
     mode = current.get("boxart")
     if box_art_off(mode):
         return {}
 
+    target_pad = padding_for_div(pad_div)
     changes: dict[str, int] = {}
-    scale = current.get("boxartscale")
-    if scale is not None and scale > 0 and scale != SCALE_FIT:
-        # 0 (Disabled) draws at native size and 100 fits the screen; both keep cards at 1:1.
-        # Both downscaling (<100) and overscaling (>100) break 1:1 card alignment.
-        changes["boxartscale"] = SCALE_FIT
-
-    fullscreen = mode in (MODE_FULLSCREEN_BEHIND, MODE_FULLSCREEN_FRONT)
-    padding = current.get("boxartpadding")
-    if fullscreen and (padding == PADDING_OFF or current.get("boxartalign") == ALIGN_MIDDLE_CENTRE):
-        return changes
-
-    if not fullscreen:
-        # Behind keeps the header, footer, and list on top of the art
-        changes["boxart"] = MODE_FULLSCREEN_BEHIND
+    if mode != MODE_BEHIND:
+        changes["boxart"] = MODE_BEHIND
     if current.get("boxartalign") != ALIGN_MIDDLE_RIGHT:
         changes["boxartalign"] = ALIGN_MIDDLE_RIGHT
-    if padding != PADDING_OFF:
-        changes["boxartpadding"] = PADDING_OFF
+    if current.get("boxartscale") != SCALE_RIGHT_PANE:
+        changes["boxartscale"] = SCALE_RIGHT_PANE
+    if current.get("boxartpadding") != target_pad:
+        changes["boxartpadding"] = target_pad
     return changes
 
 
@@ -146,11 +167,16 @@ def _backup_visual_key(target: Path, state: str, val: int | None, bk_dir: Path, 
         return False
 
 
-def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict[str, Any]:
+def apply_detailed(
+    visual_dir: Path = VISUAL_DIR,
+    bk_dir: Path = BK_DIR,
+    adv_dir: Path = ADV_DIR,
+) -> dict[str, Any]:
     """Inspect visual settings, back up safely, and apply needed boxart geometry changes."""
     if visual_dir.is_symlink() or not visual_dir.is_dir():
         return {"ok": False, "status": "missing_dir", "applied": {}, "skipped": {}, "states": {}}
 
+    pad_div = read_pad_div(adv_dir)
     states = {key: read_value_state(visual_dir, key) for key in KEYS}
     boxart_state, boxart_val = states["boxart"]
     if boxart_state in UNKNOWN_STATES:
@@ -161,6 +187,8 @@ def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict
             "applied": {},
             "skipped": {"boxart": boxart_state},
             "states": {k: st for k, (st, _v) in states.items()},
+            "pad_div": pad_div,
+            "target_padding": padding_for_div(pad_div),
         }
 
     current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
@@ -171,9 +199,11 @@ def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict
             "applied": {},
             "skipped": {},
             "states": {k: st for k, (st, _v) in states.items()},
+            "pad_div": pad_div,
+            "target_padding": padding_for_div(pad_div),
         }
 
-    planned = plan_changes(current)
+    planned = plan_changes(current, pad_div=pad_div)
     if not planned:
         return {
             "ok": True,
@@ -181,6 +211,8 @@ def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict
             "applied": {},
             "skipped": {},
             "states": {k: st for k, (st, _v) in states.items()},
+            "pad_div": pad_div,
+            "target_padding": padding_for_div(pad_div),
         }
 
     if bk_dir.is_symlink():
@@ -191,12 +223,15 @@ def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict
             "applied": {},
             "skipped": {k: "unsafe_backup_dir" for k in planned},
             "states": {k: st for k, (st, _v) in states.items()},
+            "pad_div": pad_div,
+            "target_padding": padding_for_div(pad_div),
         }
 
     applied: dict[str, int] = {}
     skipped: dict[str, str] = {}
     with nrv_state.companion_lock(bk_dir / nrv_state.LOCK_NAME):
         # Re-read under lock to avoid TOCTOU races with concurrent Companion tasks
+        pad_div = read_pad_div(adv_dir)
         states = {key: read_value_state(visual_dir, key) for key in KEYS}
         boxart_state, boxart_val = states["boxart"]
         if boxart_state in UNKNOWN_STATES:
@@ -207,9 +242,11 @@ def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict
                 "applied": {},
                 "skipped": {"boxart": boxart_state},
                 "states": {k: st for k, (st, _v) in states.items()},
+                "pad_div": pad_div,
+                "target_padding": padding_for_div(pad_div),
             }
         current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
-        planned = plan_changes(current)
+        planned = plan_changes(current, pad_div=pad_div)
 
         for key, value in planned.items():
             st, orig_val = states[key]
@@ -236,12 +273,14 @@ def apply_detailed(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict
         "applied": applied,
         "skipped": skipped,
         "states": {k: st for k, (st, _v) in states.items()},
+        "pad_div": pad_div,
+        "target_padding": padding_for_div(pad_div),
     }
 
 
-def apply(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR) -> dict[str, int]:
+def apply(visual_dir: Path = VISUAL_DIR, bk_dir: Path = BK_DIR, adv_dir: Path = ADV_DIR) -> dict[str, int]:
     """Back up and apply needed boxart geometry changes; returns `{key: applied_value}`."""
-    res = apply_detailed(visual_dir, bk_dir)
+    res = apply_detailed(visual_dir, bk_dir, adv_dir=adv_dir)
     return dict(res.get("applied", {}))
 
 
@@ -360,15 +399,19 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.check:
+        pad_div = read_pad_div(ADV_DIR)
         states = {key: read_value_state(VISUAL_DIR, key) for key in KEYS}
         current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
-        planned = {} if states["boxart"][0] in UNKNOWN_STATES else plan_changes(current)
+        planned = {} if states["boxart"][0] in UNKNOWN_STATES else plan_changes(current, pad_div=pad_div)
         print(
             json.dumps(
                 {
                     "states": {k: st for k, (st, _v) in states.items()},
                     "current": current,
                     "planned": planned,
+                    "pad_div": pad_div,
+                    "target_padding": padding_for_div(pad_div),
+                    "legacy_fullscreen": is_legacy_fullscreen_state(current),
                 },
                 sort_keys=True,
             )

@@ -675,6 +675,64 @@ def validate_theme(theme_dir: Path, res: str = "640x480", strict_rgb: bool = Fal
                 f"{res_name}/scheme/muxplore.ini",
             )
 
+    # Standalone v1.3.0+ contract: no theme default.* (would shadow user .jpg Folder packs),
+    # at least one alias PNG per resolution at exact (card_w, card_h) with NRV_Card=v3;,
+    # and right-pane none_box.png.
+    spec_mod_path = Path(__file__).resolve().parent / "layout_spec.py"
+    layout_specs = None
+    if spec_mod_path.is_file():
+        import importlib.util
+        _ls_spec = importlib.util.spec_from_file_location("_nrv_layout_spec", spec_mod_path)
+        if _ls_spec and _ls_spec.loader:
+            _ls_mod = importlib.util.module_from_spec(_ls_spec)
+            sys.modules["_nrv_layout_spec"] = _ls_mod
+            _ls_spec.loader.exec_module(_ls_mod)
+            layout_specs = getattr(_ls_mod, "SPECS", None)
+    cat_folder_box_root = theme_dir / "catalogue" / "Folder" / "box"
+    if cat_folder_box_root.is_dir():
+        for default_hit in sorted(cat_folder_box_root.rglob("default.*")):
+            err(
+                "UNEXPECTED_THEME_DEFAULT_FOLDER_CARD",
+                f"Theme ships {default_hit.relative_to(theme_dir)}, which shadows user .jpg Folder packs in muOS 2606.0",
+                str(default_hit.relative_to(theme_dir)),
+            )
+    for res_name in res_names or [res]:
+        alias_dir = cat_folder_box_root / res_name
+        alias_pngs = sorted(p for p in alias_dir.glob("*.png") if p.is_file()) if alias_dir.is_dir() else []
+        if not alias_pngs:
+            err(
+                "MISSING_STANDALONE_FOLDER_CARD",
+                f"Missing standalone folder alias cards under catalogue/Folder/box/{res_name}/",
+                f"catalogue/Folder/box/{res_name}",
+            )
+        elif layout_specs and res_name in layout_specs:
+            sp = layout_specs[res_name]
+            for ap in alias_pngs:
+                with Image.open(ap) as aim:
+                    if aim.size != (sp.card_w, sp.card_h):
+                        err(
+                            "FOLDER_CARD_SIZE_MISMATCH",
+                            f"{ap.name} size {aim.size[0]}x{aim.size[1]} != expected right-pane {sp.card_w}x{sp.card_h}",
+                            str(ap.relative_to(theme_dir)),
+                        )
+                    nrv_tag = str(aim.info.get("NRV_Card") or "")
+                    if not nrv_tag.startswith("v3;"):
+                        err(
+                            "FOLDER_CARD_TAG_MISMATCH",
+                            f"{ap.name} missing NRV_Card=v3; tag (got {nrv_tag!r})",
+                            str(ap.relative_to(theme_dir)),
+                        )
+        nb_path = theme_dir / res_name / "image" / "none_box.png"
+        if nb_path.is_file() and layout_specs and res_name in layout_specs:
+            sp = layout_specs[res_name]
+            with Image.open(nb_path) as nb_im:
+                if nb_im.size != (sp.card_w, sp.card_h):
+                    err(
+                        "NONE_BOX_SIZE_MISMATCH",
+                        f"none_box.png size {nb_im.size[0]}x{nb_im.size[1]} != expected right-pane {sp.card_w}x{sp.card_h}",
+                        f"{res_name}/image/none_box.png",
+                    )
+
     # Check deprecated muxlaunch glyph filename
     if find_asset(theme_dir, res, ["glyph/muxlaunch/favourite.svg"]):
         warn("DEPRECATED_GLYPH_NAME", "muxlaunch uses 'collection.svg', not 'favourite.svg'", "glyph/muxlaunch/favourite.svg")

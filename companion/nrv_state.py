@@ -8,6 +8,7 @@ import errno
 import fcntl
 import json
 import os
+import shutil
 import signal
 import struct
 import tempfile
@@ -25,7 +26,7 @@ STATE_NAME = "state.json"
 SLEEP_BACKUP_NAME = "power_sleep_backup.json"
 SLEEP_KEYS = ("idle_display", "idle_sleep", "shutdown")
 ABSENT_SENTINEL = "__ABSENT__"
-COMPANION_VERSION = "1.2.1"
+COMPANION_VERSION = "1.3.0"
 
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
@@ -46,6 +47,23 @@ NEORETRO_THEMES_LOWER: dict[str, str] = {
     "neoretro-dark": "dark",
     "neoretro light": "light",
     "neoretro-light": "light",
+}
+
+# Fullscreen legacy card canvases (v1/v2) and right-pane card canvases (v3) in pixels.
+# Must match {(s.card_w, s.card_h): name for name, s in SPECS.items()} in tools/layout_spec.py.
+LEGACY_CANVASES: frozenset[tuple[int, int]] = frozenset({
+    (640, 480),
+    (720, 480),
+    (720, 720),
+    (1024, 768),
+    (1280, 720),
+})
+KNOWN_CARD_CANVASES: dict[tuple[int, int], str] = {
+    (300, 372): "640x480",
+    (338, 372): "720x480",
+    (338, 580): "720x720",
+    (481, 598): "1024x768",
+    (601, 570): "1280x720",
 }
 
 
@@ -164,6 +182,102 @@ def is_neoretro_theme(name: str | None) -> bool:
 def active_is_light(theme_active_path: Path = THEME_ACTIVE_DEFAULT) -> bool:
     """Return True only when the active muOS theme is NeoRetro Light (or NeoRetro-Light)."""
     return neoretro_theme_mode(read_active_theme_name(theme_active_path)) == "light"
+
+
+def _theme_dir_neoretro_mode(tdir: Path) -> str | None:
+    """Detect whether a named theme directory holds NeoRetro Dark or Light.
+
+    Skips muOS system directories (`active`, `override`) so cross-theme state
+    is never retired or restored into them.
+    """
+    if tdir.name.lower() in ("active", "override"):
+        return None
+    mode = neoretro_theme_mode(tdir.name)
+    if mode is not None:
+        return mode
+    marker = tdir / ".neoretro.json"
+    if marker.is_file() and not marker.is_symlink():
+        try:
+            data = json.loads(marker.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                brand = str(data.get("brand", "")).strip().lower()
+                v = str(data.get("variant", "")).strip().lower()
+                if brand == "neoretro" and v in ("dark", "light"):
+                    return v
+        except (OSError, ValueError, json.JSONDecodeError):
+            pass
+    return None
+
+
+def iter_installed_neoretro_themes(theme_root: Path | None = None) -> list[tuple[Path, str]]:
+    """Return `(theme_dir, mode)` for installed NeoRetro themes (excluding `active`/`override`)."""
+    root = theme_root or (STORAGE / "theme")
+    out: list[tuple[Path, str]] = []
+    if root.is_symlink() or not root.is_dir():
+        return out
+    for tdir in sorted(root.iterdir()):
+        if tdir.is_symlink() or not tdir.is_dir():
+            continue
+        mode = _theme_dir_neoretro_mode(tdir)
+        if mode is not None:
+            out.append((tdir, mode))
+    return out
+
+
+def folder_box_has_art(cat_root: Path) -> bool:
+    """Return True when `cat_root/Folder/box` holds at least one real image file."""
+    fbox = cat_root / "Folder" / "box"
+    if fbox.is_symlink() or not fbox.is_dir():
+        return False
+    try:
+        for p in fbox.iterdir():
+            if (
+                not p.name.startswith(".")
+                and not p.is_symlink()
+                and p.is_file()
+                and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".svg")
+            ):
+                return True
+    except OSError:
+        return False
+    return False
+
+
+def retire_theme_folder_aliases(theme_root: Path | None = None, bk_dir: Path | None = None) -> int:
+    """Back up once and unlink built-in `<theme>/catalogue/Folder/box/<res>/*.png` aliases.
+
+    In muOS 2606.0, `catalogue.c` checks `cat_theme` before `cat_info`. Removing NeoRetro's
+    built-in standalone aliases once Companion manages `MUOS/info/catalogue/Folder/box/`
+    prevents shadowing personalized `ports.png`, Smart Folder Matcher cards, and user packs.
+    Uninstall restores these backed-up PNGs cleanly.
+    """
+    troot = theme_root or (STORAGE / "theme")
+    broot = bk_dir or BK_DIR
+    if broot.is_symlink():
+        return 0
+    retired = 0
+    for tdir, _mode in iter_installed_neoretro_themes(troot):
+        cat_box = tdir / "catalogue" / "Folder" / "box"
+        if cat_box.is_symlink() or not cat_box.is_dir():
+            continue
+        for rdir in sorted(cat_box.iterdir()):
+            if rdir.is_symlink() or not rdir.is_dir():
+                continue
+            for png in sorted(rdir.glob("*.png")):
+                if png.is_symlink() or not png.is_file() or png.name.startswith("."):
+                    continue
+                bk_dst = broot / "themes" / tdir.name / "catalogue" / "Folder" / "box" / rdir.name / png.name
+                try:
+                    if not is_safe_target(bk_dst):
+                        continue
+                    if not bk_dst.exists():
+                        bk_dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(png, bk_dst)
+                    png.unlink()
+                    retired += 1
+                except OSError:
+                    continue
+    return retired
 
 
 def _default_state() -> dict[str, Any]:
@@ -365,6 +479,136 @@ def read_png_text_chunks(path: Path) -> dict[str, str]:
 
 def read_png_text(path: Path, keyword: str) -> str | None:
     return read_png_text_chunks(path).get(keyword)
+
+
+def png_corners_transparent(path: Path, max_alpha: int = 16) -> bool:
+    """Pure-stdlib check whether top-left (0,0) and top-right (w-1,0) pixels are transparent.
+
+    Handles non-interlaced 8-bit RGBA (`color_type == 6`) and indexed PNG with `tRNS`
+    (`color_type == 3`). Decompresses only enough IDAT data for row 0 (capped at 64 KiB).
+    """
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        with path.open("rb") as fp:
+            hdr = fp.read(29)
+            if len(hdr) < 29 or hdr[:8] != PNG_SIG:
+                return False
+            ihdr_len, ihdr_type = struct.unpack(">I4s", hdr[8:16])
+            if ihdr_type != b"IHDR" or ihdr_len < 13:
+                return False
+            w, h, bit_depth, color_type, _comp, _filt, interlace = struct.unpack(">IIBBBBB", hdr[16:29])
+            if w <= 0 or h <= 0 or w > 8192 or interlace != 0:
+                return False
+            if color_type == 6 and bit_depth == 8:
+                row_len = 1 + w * 4
+                bpp = 4
+            elif color_type == 3 and bit_depth == 8:
+                row_len = 1 + w
+                bpp = 1
+            else:
+                return False
+            if row_len > 65536:
+                return False
+            fp.seek(8 + 12 + ihdr_len)
+            trns: bytes | None = None
+            decomp = zlib.decompressobj()
+            row = bytearray()
+            while len(row) < row_len:
+                ch = fp.read(8)
+                if len(ch) < 8:
+                    break
+                clen, ctype = struct.unpack(">I4s", ch)
+                if ctype == b"tRNS" and clen <= 256:
+                    trns = fp.read(clen)
+                    fp.read(4)
+                elif ctype == b"IDAT" and clen <= 16 * 1024 * 1024:
+                    remaining = clen
+                    while remaining > 0 and len(row) < row_len:
+                        chunk = fp.read(min(remaining, 8192))
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+                        row.extend(decomp.decompress(chunk, row_len - len(row)))
+                    if remaining > 0:
+                        fp.seek(remaining + 4, os.SEEK_CUR)
+                    else:
+                        fp.read(4)
+                elif ctype == b"IEND":
+                    break
+                else:
+                    fp.seek(clen + 4, os.SEEK_CUR)
+            if len(row) < row_len:
+                return False
+            filt = row[0]
+            if filt not in (0, 1, 2, 3, 4):
+                return False
+            unf = bytearray(row_len - 1)
+            for i in range(row_len - 1):
+                raw_b = row[1 + i]
+                left = unf[i - bpp] if i >= bpp else 0
+                if filt in (0, 2):
+                    unf[i] = raw_b
+                elif filt in (1, 4):
+                    # On row 0 prior row bytes b=c=0, so Paeth predictor Pr == left.
+                    unf[i] = (raw_b + left) & 0xFF
+                else:
+                    unf[i] = (raw_b + (left >> 1)) & 0xFF
+            if color_type == 6:
+                a_left = unf[3]
+                a_right = unf[(w - 1) * bpp + 3]
+                return a_left <= max_alpha and a_right <= max_alpha
+            if color_type == 3 and trns is not None:
+                il = unf[0]
+                ir = unf[w - 1]
+                al = trns[il] if il < len(trns) else 255
+                ar = trns[ir] if ir < len(trns) else 255
+                return al <= max_alpha and ar <= max_alpha
+            return False
+    except (OSError, struct.error, zlib.error):
+        return False
+
+
+def _is_raw_backup_png(backup_path: Path) -> bool:
+    """Return True only when `backup_path` is a real, non-symlink, unframed PNG."""
+    if backup_path.is_symlink() or not backup_path.is_file():
+        return False
+    bdim = read_png_dimensions(backup_path)
+    if bdim is None:
+        return False
+    if read_png_text(backup_path, "NRV_Card") is not None:
+        return False
+    if bdim in KNOWN_CARD_CANVASES and png_has_alpha(backup_path) and png_corners_transparent(backup_path):
+        return False
+    return True
+
+
+def classify_png_card(path: Path, backup_path: Path | None = None) -> str:
+    """Unified pure-stdlib card classifier shared across reconcile, framer, and daemon.
+
+    Returns one of: `"v3"`, `"legacy_migratable"`, `"legacy_unbacked"`, `"raw"`, `"invalid"`.
+    """
+    dim = read_png_dimensions(path)
+    if dim is None:
+        return "invalid"
+    tag = read_png_text(path, "NRV_Card")
+    if tag is not None:
+        if tag.startswith("v3;") or tag == "v3":
+            return "v3"
+        if tag.startswith("v1;") or tag.startswith("v2;") or tag in ("v1", "v2"):
+            has_bk = (backup_path is None) or _is_raw_backup_png(backup_path)
+            return "legacy_migratable" if has_bk else "legacy_unbacked"
+    if dim in KNOWN_CARD_CANVASES and png_has_alpha(path) and png_corners_transparent(path):
+        return "v3"
+    if (
+        dim in LEGACY_CANVASES
+        and backup_path is not None
+        and _is_raw_backup_png(backup_path)
+        and png_has_alpha(path)
+        and png_corners_transparent(path)
+    ):
+        return "legacy_migratable"
+    return "raw"
 
 
 def has_png_text(path: Path, keyword: str) -> bool:

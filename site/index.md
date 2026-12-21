@@ -4,18 +4,18 @@
 
 - Canonical page: https://websanya.github.io/muos-neoretro/
 - GitHub: https://github.com/websanya/muos-neoretro
-- Release `v1.2.1`: https://github.com/websanya/muos-neoretro/releases/tag/v1.2.1
+- Release `v1.3.0`: https://github.com/websanya/muos-neoretro/releases/tag/v1.3.0
 - `llms.txt`: https://websanya.github.io/muos-neoretro/llms.txt
 
 ## Three Explore layouts you can switch on the handheld
 
-Standalone .muxthm themes open Content Explorer in Classic List view right away. Add the optional Companion pack and run Explore View Mode to switch between List, Hybrid, and Full Carousel on your device.
+Standalone .muxthm themes open Content Explorer in Classic List view right away, now with 22 built-in console folder cards. Add the optional Companion pack and pick List, Hybrid, or Full Carousel inside the Setup & Menu script.
 
-### Dual-column list with a built-in cover frame (`Theme only`)
-Default layout for standalone .muxthm themes with no Companion scripts required. Standard scraped box art sits neatly inside the right-hand frame baked into the wallpaper.
+### Dual-column list with a recessed cover stage (`Theme only`)
+Default layout for standalone .muxthm themes with no Companion scripts required. Raw covers of any aspect ratio sit cleanly on a soft borderless recessed stage baked into the wallpaper, no box inside a box.
 - Fast scrolling through large ROM folders with 8 to 11 visible rows depending on screen height.
-- Works with raw Scrappy, Artie, Boxart Buddy, and Skraper covers as well as NeoRetro framed cards.
-- Switch back anytime from Explore View Mode or Uninstall & Restore.
+- Ships 22 built-in console folder cards across all 5 resolutions and omits default.png so your own .jpg cards are never shadowed.
+- Switch back anytime from Setup & Menu or Uninstall & Restore.
 
 ### Console carousel with fast game lists inside (`Consoles carousel + game list`)
 Browse consoles horizontally in a 3-slot carousel with release-year badges, then press A to drop into a fast dual-column game list inside each system folder.
@@ -54,13 +54,13 @@ Only the Main Menu plays the 6-second loop (with a static fallback image). Explo
 
 ## On-device setup, 82 console cards, and clean uninstall without SSH
 
-Includes 8 plain-English Task Toolkit scripts built on muOS's built-in Python and ImageMagick. Choose Art Only (no background tasks), Full Setup, or Custom.
+Includes 3 ordered Task Toolkit scripts built on muOS's built-in Python and ImageMagick. The UI follows your muOS language (EN or RU) automatically. Choose Art Only (no background tasks), Full Setup, or Custom.
 
-### Plain-English handheld setup (8 Task Toolkit tools)
-Run Setup & Personalize, Explore View Mode, Toggle Dark & Light with live progress, Customize Collection, Frame System Boxart, Status & Repair, RetroArch Theme, or Uninstall & Restore right on the device.
+### Plain-English handheld setup (3 Task Toolkit scripts)
+Run 1. NeoRetro Setup & Menu for device artwork and Explore layouts, 2. NeoRetro - Toggle Dark & Light with live progress, or 3. NeoRetro - Uninstall & Restore right on the device.
 
 ### 100% official console & device art (82 platforms · 12 handhelds)
-Matches boot logos and splashes to your exact handheld and covers all 82 official muOS platforms (from Famicom and Neo Geo CD to Wii and PICO-8) with clean box art framing.
+Matches boot logos and splashes to your exact handheld and covers all 82 official muOS platforms (from Famicom and Neo Geo CD to Wii and PICO-8) with covers that sit cleanly on the recessed stage.
 
 ### Consistent monochrome menu glyphs (1,094 custom icons)
 Every Settings menu, Task Toolkit script, Archive Manager entry, and Apps list item uses custom vector-drawn NeoRetro glyphs instead of blank or mismatched stock icons.
@@ -76,28 +76,28 @@ Every touched file is backed up before any change. Uninstall & Restore stops bac
 
 ## Install on muOS Andromeda in 3 steps
 
-Both .muxthm themes work standalone in Classic List view. Add NeoRetro-Companion.muxzip if you want device artwork, all 82 console cards, Explore carousel view, box art framing, RetroArch themes, or Day/Night switching.
+Both .muxthm themes work standalone in Classic List view. Add NeoRetro-Companion.muxzip if you want device artwork, all 82 console cards, Explore view modes, a safe right pane cover layout, RetroArch themes, or Day/Night switching.
 
 1. Copy archives to ARCHIVE/. Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (plus optional NeoRetro-Companion.muxzip) into SD1/ARCHIVE/ or SD2/ARCHIVE/.
 2. Install in Archive Manager. Open Applications -> Archive Manager on your handheld to install the archives, then pick NeoRetro under Configuration -> Customisation -> Theme Picker.
-3. Run Companion setup (optional). If you added Companion, open Applications -> Task Toolkit -> NeoRetro - Setup & Personalize. Switch Explore layouts or RetroArch styles anytime from Task Toolkit.
+3. Run Companion setup (optional). If you added Companion, open Applications -> Task Toolkit -> 1. NeoRetro Setup & Menu. Switch Explore layouts or RetroArch styles anytime from Task Toolkit.
 
-Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and keeps your driver and core overrides intact, box art framing leaves disabled box art off, and Uninstall & Restore reverts your originals and all 33 managed RetroArch keys.
+Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and keeps your driver and core overrides intact, the safe right pane geometry keeps raw covers inside the pane instead of stretching them fullscreen, legacy 640x480 cards are cropped losslessly inside box/ and box_* dirs with atomic backups, and Uninstall & Restore reverts your originals and all 33 managed RetroArch keys.
 
-- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.2.1/NeoRetro-Dark.muxthm
-- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.2.1/NeoRetro-Light.muxthm
-- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.2.1/NeoRetro-Companion.muxzip
+- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.0/NeoRetro-Dark.muxthm
+- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.0/NeoRetro-Light.muxthm
+- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.0/NeoRetro-Companion.muxzip
 
 ## Common questions
 
 ### Do I need NeoRetro Companion to use the themes?
-No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme assets, 1,094 custom glyphs, and stick RGB configs. They open Content Explorer in Classic List view across all 5 resolutions with 6 accents, compact bars, opaque HUD overlays, and built-in boxart frames.
+No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme assets, 1,094 custom glyphs, and stick RGB configs. They open Content Explorer in Classic List view across all 5 resolutions with 6 accents, compact bars, opaque HUD overlays, and 22 built-in console folder cards.
 
 ### Does NeoRetro cover all systems in muOS, including Neo Geo CD and uncommon consoles?
 Yes. Starting in v1.2.1, NeoRetro Companion ships custom artwork and hardware spec cards for all 82 official muOS platforms (100% of folder.json), including Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8, and ScummVM.
 
 ### Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?
-Yes, via the opt-in RetroArch Theme task in NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro - RetroArch Theme, or Custom setup). It keeps your current menu_driver by default, leaves core overrides and remaps untouched, follows Day/Night switches, and restores the original values of all 33 managed keys via Disable & Restore Original RetroArch or Uninstall & Restore.
+Yes, via the opt-in RetroArch sync in NeoRetro-Companion.muxzip (Task Toolkit -> 1. NeoRetro Setup & Menu). It keeps your current menu_driver by default, leaves core overrides and remaps untouched, follows Day/Night switches, and restores the original values of all 33 managed keys on Uninstall & Restore.
 
 ### Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?
 Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked on-device via muOS FAQ #48 resolution switching.
@@ -106,13 +106,13 @@ Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font s
 Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro's opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch.
 
 ### Can I switch between the horizontal Explore carousel and classic game lists?
-Yes. Standalone themes default to Classic List view. With NeoRetro Companion installed, run NeoRetro - Explore View Mode in Task Toolkit to pick List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Explore View Mode.
+Yes. Standalone themes default to Classic List view. With NeoRetro Companion installed, open 1. NeoRetro Setup & Menu in Task Toolkit to pick List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Setup & Menu.
 
 ### Does NeoRetro work with non-English muOS interface languages?
 Yes. The upper Main Menu showcase leaves the title area open for muOS's native Weblate translations instead of baking English headings into the background artwork.
 
 ### Will Companion conflict with RGB Suite, Scrappy, Artie, or Boxart Buddy?
-No. Night RGB dimming yields to RGB Suite whenever External mode is active. Setup and Frame System Boxart align box art to Fullscreen + Behind, Middle Right, padding off (leaving disabled box art off) so full-screen cards sit inside the frame while raw covers stay on the right, and Uninstall & Restore puts your originals back.
+No. Night RGB dimming yields to RGB Suite whenever External mode is active. Setup applies a safe right pane geometry (boxart = 0, boxartalign = 8, boxartscale = 47, boxartpadding = 12 at divisor 400) that keeps raw covers inside the right pane without stretching them fullscreen, legacy 640x480 right-half cards are cropped losslessly inside box/ and box_* folders, and Uninstall & Restore puts your originals back.
 
 ## muos-observer for muOS
 

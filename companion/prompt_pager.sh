@@ -89,14 +89,22 @@ neoretro_prompt_page() {
         done
 
         if [ "$_nrv_page" -eq "$_nrv_pages" ]; then
-            _nrv_next="First page"
+            if command -v nrv_tr >/dev/null 2>&1; then
+                _nrv_next=$(nrv_tr pager_first)
+            else
+                _nrv_next="First page"
+            fi
             if [ "$_nrv_next" = "$_nrv_i1" ] || [ "$_nrv_next" = "$_nrv_i2" ] || [ "$_nrv_next" = "$_nrv_cancel" ]; then
-                _nrv_next="First page (1/$_nrv_pages)"
+                _nrv_next="${_nrv_next} (1/$_nrv_pages)"
             fi
         else
-            _nrv_next="Next"
+            if command -v nrv_tr >/dev/null 2>&1; then
+                _nrv_next=$(nrv_tr pager_next)
+            else
+                _nrv_next="Next"
+            fi
             if [ "$_nrv_next" = "$_nrv_i1" ] || [ "$_nrv_next" = "$_nrv_i2" ] || [ "$_nrv_next" = "$_nrv_cancel" ]; then
-                _nrv_next="Next ($_nrv_page/$_nrv_pages)"
+                _nrv_next="${_nrv_next} ($_nrv_page/$_nrv_pages)"
             fi
         fi
 
@@ -132,7 +140,11 @@ neoretro_prompt_page() {
 # pipe-separated menu labels ("1. NEC PC Engine (28)") so adjacent TASK_PROMPT buttons
 # never share a common prefix in muOS muxtask. Prepends "Frame All Systems (N)" when >1.
 neoretro_format_frame_list() {
-    awk -F'|' '
+    _nrv_all_tpl="Frame All Systems (%d)"
+    if command -v nrv_tr >/dev/null 2>&1; then
+        _nrv_all_tpl=$(nrv_tr frame_all_lbl "%d")
+    fi
+    awk -F'|' -v all_tpl="$_nrv_all_tpl" '
         NF>=2 {
             idx++
             names[idx] = $1
@@ -143,7 +155,7 @@ neoretro_format_frame_list() {
             if (idx == 0) exit
             out = ""
             if (idx > 1) {
-                out = sprintf("Frame All Systems (%d)", total)
+                out = sprintf(all_tpl, total)
             }
             for (i = 1; i <= idx; i++) {
                 item = sprintf("%d. %s (%d)", i, names[i], counts[i])

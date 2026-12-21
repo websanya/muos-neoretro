@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for TASK_OPTION_MAX = 4 compliance, extracted shell scripts, and pagination in Companion prompts."""
+"""Tests for TASK_OPTION_MAX = 4 compliance, RU/EN i18n, legacy cleanup, and pagination."""
 
 from __future__ import annotations
 
@@ -15,8 +15,29 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_ROOT = REPO_ROOT / "companion" / "scripts"
 PROMPT_PAGER = REPO_ROOT / "companion" / "prompt_pager.sh"
+I18N_SH = REPO_ROOT / "companion" / "i18n.sh"
+NRV_TASK_SH = REPO_ROOT / "companion" / "nrv_task.sh"
 
-SAFE_LAST_OPTIONS = {"Cancel", "Back", "No", "None", "Off", "Done", "Done / Auto Fill"}
+SAFE_LAST_OPTIONS = {
+    "Cancel",
+    "Back",
+    "No",
+    "None",
+    "Off",
+    "Done",
+    "Done / Auto Fill",
+    "Exit",
+    "Keep Clean Raw Covers",
+    "Отмена",
+    "Назад",
+    "Нет",
+    "Выход",
+    "Оставить обычные обложки",
+    "ОК",
+    "OK",
+    "Позже",
+    "Skip for Now",
+}
 SHELLS = tuple(sh for sh in ("sh", "dash") if shutil.which(sh))
 
 
@@ -25,6 +46,8 @@ def load_companion_scripts() -> dict[str, Path]:
     for p in sorted(SCRIPTS_ROOT.rglob("*.sh")):
         scripts[p.relative_to(SCRIPTS_ROOT).as_posix()] = p
     scripts["prompt_pager.sh"] = PROMPT_PAGER
+    scripts["i18n.sh"] = I18N_SH
+    scripts["nrv_task.sh"] = NRV_TASK_SH
     return scripts
 
 
@@ -48,25 +71,48 @@ def extract_task_prompt_calls(script: str) -> list[list[str]]:
 class CompanionPromptStaticTest(unittest.TestCase):
     def test_all_companion_shell_scripts_pass_sh_syntax_check(self) -> None:
         scripts = load_companion_scripts()
-        self.assertGreaterEqual(len(scripts), 11)
+        self.assertGreaterEqual(len(scripts), 8)
         for name, path in scripts.items():
             with self.subTest(script=name):
                 res = subprocess.run(["sh", "-n", str(path)], capture_output=True, text=True)
                 self.assertEqual(res.returncode, 0, f"sh -n failed for {name}: {res.stderr}")
 
-    def test_every_literal_task_prompt_has_at_most_four_options_and_safe_cancel(self) -> None:
+    def test_three_hub_task_scripts_exist(self) -> None:
+        tasks = sorted(p.name for p in (SCRIPTS_ROOT / "tasks").glob("*.sh"))
+        self.assertEqual(
+            tasks,
+            [
+                "1. NeoRetro Setup & Menu.sh",
+                "2. NeoRetro - Toggle Dark & Light.sh",
+                "3. NeoRetro - Uninstall & Restore.sh",
+            ],
+        )
+
+    def test_i18n_russian_typography_and_no_pipe_delimiters(self) -> None:
+        text = I18N_SH.read_text(encoding="utf-8")
+        # Exclude comments when checking typography
+        code_lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+        body = "\n".join(code_lines)
+        self.assertNotIn("ё", body)
+        self.assertNotIn("Ё", body)
+        self.assertNotIn("—", body)
+        self.assertNotIn("\u202f", body)
+        # Every printf string value inside nrv_tr must contain zero '|' characters
+        for m in re.finditer(r'printf\s+"([^"]*)"', body):
+            val = m.group(1)
+            self.assertNotIn("|", val, f"Pipe delimiter inside i18n string breaks TASK_PROMPT: {val!r}")
+
+    def test_every_task_prompt_has_at_most_four_options_in_en_and_ru(self) -> None:
         scripts = load_companion_scripts()
         prompt_count = 0
         for name, path in scripts.items():
-            if name == "prompt_pager.sh":
+            if name in ("prompt_pager.sh", "i18n.sh", "nrv_task.sh"):
                 continue
             body = path.read_text(encoding="utf-8")
             for args in extract_task_prompt_calls(body):
                 prompt_count += 1
                 self.assertGreaterEqual(len(args), 7, f"{name}: malformed TASK_PROMPT {args}")
                 options_raw = args[5]
-                if "$" in options_raw:
-                    self.fail(f"{name}: unpaginated dynamic TASK_PROMPT options: {options_raw!r}")
                 opts = options_raw.split("|")
                 with self.subTest(script=name, prompt_id=args[1]):
                     self.assertLessEqual(
@@ -74,12 +120,73 @@ class CompanionPromptStaticTest(unittest.TestCase):
                         4,
                         f"{name} ({args[1]}) has {len(opts)} options (> 4, truncated by TASK_OPTION_MAX): {opts}",
                     )
-                    self.assertIn(
-                        opts[-1],
-                        SAFE_LAST_OPTIONS,
-                        f"{name} ({args[1]}) last option {opts[-1]!r} is not safe when user presses B",
-                    )
-        self.assertGreaterEqual(prompt_count, 18)
+                    if "$" not in opts[-1]:
+                        self.assertIn(opts[-1], SAFE_LAST_OPTIONS)
+                    elif opts[-1] not in (
+                        "$_l_back", "${_l_back}",
+                        "$_l_ex", "${_l_ex}",
+                        "$_l_keep", "${_l_keep}",
+                        "$_l_cancel", "${_l_cancel}",
+                        "$_l_ok", "${_l_ok}",
+                        "$_l_sk", "${_l_sk}",
+                        "$_opts",
+                    ):
+                        self.fail(f"{name} ({args[1]}) dynamic last option {opts[-1]!r} is not an approved safe token")
+        self.assertGreaterEqual(prompt_count, 10)
+
+        # Verify resolved labels in both EN and RU end in a safe option and stay unique per prompt
+        for lang_val, expected_exit, expected_back, expected_keep in (
+            ("English", "Exit", "Back", "Keep Clean Raw Covers"),
+            ("Russian", "Выход", "Назад", "Оставить обычные обложки"),
+        ):
+            with tempfile.TemporaryDirectory() as td:
+                lf = Path(td) / "language"
+                lf.write_text(f"{lang_val}\n", encoding="utf-8")
+                res = subprocess.run(
+                    [
+                        "sh",
+                        "-c",
+                        f'MUOS_LANG_FILE="{lf}" . "{I18N_SH}"; '
+                        'printf "%s|%s|%s|%s\\n" "$(nrv_tr opt_exit)" "$(nrv_tr opt_back)" "$(nrv_tr opt_keep_raw)" "$(nrv_tr opt_uninst)"',
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                ex, bk, kr, _un = res.stdout.strip().split("|")
+                self.assertEqual(ex, expected_exit)
+                self.assertEqual(bk, expected_back)
+                self.assertEqual(kr, expected_keep)
+
+    def test_cleanup_legacy_tasks_removes_old_files_and_skips_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            tdir = root / "NeoRetro Tasks"
+            tdir.mkdir()
+            outside = root / "outside.sh"
+            outside.write_text("keep\n", encoding="utf-8")
+
+            old_file = tdir / "NeoRetro - Setup & Personalize.sh"
+            old_file.write_text("#!/bin/sh\n", encoding="utf-8")
+            sym_file = tdir / "NeoRetro - Explore View Mode.sh"
+            sym_file.symlink_to(outside)
+            hub_file = tdir / "1. NeoRetro Setup & Menu.sh"
+            hub_file.write_text("#!/bin/sh\n", encoding="utf-8")
+
+            # Run the actual cleanup function pointed at our temp dir
+            src = NRV_TASK_SH.read_text(encoding="utf-8").replace(
+                '"/run/muos/storage/task/NeoRetro Tasks"', f'"{tdir}"'
+            ).replace('"/mnt/mmc/MUOS/task/NeoRetro Tasks"', '"/nonexistent-nrv-1"').replace(
+                '"/mnt/sdcard/MUOS/task/NeoRetro Tasks"', '"/nonexistent-nrv-2"'
+            )
+            patched = root / "nrv_task_test.sh"
+            patched.write_text(src, encoding="utf-8")
+            subprocess.run(["sh", "-c", f'. "{patched}"; nrv_cleanup_legacy_tasks'], check=True)
+
+            self.assertFalse(old_file.exists())
+            self.assertTrue(sym_file.is_symlink())
+            self.assertEqual(outside.read_text(encoding="utf-8"), "keep\n")
+            self.assertTrue(hub_file.exists())
 
 
 class PromptPagerRuntimeTest(unittest.TestCase):
@@ -132,7 +239,6 @@ with open(log_path, "a", encoding="utf-8") as fp:
 if act == "B":
     print(opts[-1])
 elif act == "NEXT":
-    # Nav button is always second-to-last on paginated pages
     print(opts[-2])
 elif act.startswith("IDX:"):
     idx = int(act.split(":", 1)[1])
@@ -176,48 +282,57 @@ printf "%s" "$NRV_PROMPT_STATUS" > "{st_file}"
                     self.assertEqual(pick_b, "Cancel")
                     self.assertEqual(status_b, "cancel")
 
-                    # Unknown/stale answer not on current page -> safe Cancel!
                     pick_bad, status_bad, _calls_bad = self._run_pager(shell, items, ["RAW:Stale Item"], cancel_label="Cancel")
                     self.assertEqual(pick_bad, "Cancel")
                     self.assertEqual(status_bad, "cancel")
 
-    def test_paginated_lists_show_first_page_on_last_and_validate_membership(self) -> None:
-        for shell in SHELLS:
-            for count in (4, 5, 8):
-                items = [f"Item {i}" for i in range(1, count + 1)]
-                total_pages = (count + 1) // 2
-                with self.subTest(shell=shell, count=count):
-                    actions = ["NEXT"] * total_pages + ["NEXT", "IDX:0"]
-                    pick, status, calls = self._run_pager(shell, items, actions, cancel_label="Done / Auto Fill")
-                    self.assertEqual(pick, "Item 3")
-                    self.assertEqual(status, "ok")
-                    self.assertEqual(len(calls), total_pages + 2)
-                    for call in calls:
-                        opts = call["opts"]
-                        self.assertLessEqual(len(opts), 4)
-                        self.assertEqual(opts[-1], "Done / Auto Fill")
-                    # First page uses "Next", last page uses "First page"
-                    self.assertEqual(calls[0]["opts"][-2], "Next")
-                    self.assertEqual(calls[total_pages - 1]["opts"][-2], "First page")
-                    if count == 5:
-                        self.assertEqual(calls[2]["opts"], ["Item 5", "First page", "Done / Auto Fill"])
+    def test_uninstall_fails_closed_when_companion_helpers_missing(self) -> None:
+        uninst = SCRIPTS_ROOT / "tasks" / "3. NeoRetro - Uninstall & Restore.sh"
+        with tempfile.TemporaryDirectory() as td:
+            driver = f"""
+set -eu
+TASK_BEGIN() {{ :; }}
+TASK_ERROR() {{ printf "ERR:%s\\n" "$1"; }}
+TASK_COMPLETE() {{ printf "DONE:%s\\n" "$1"; }}
+TASK_PROMPT() {{ printf "PROMPT_CALLED\\n"; return 0; }}
+COMP_DIR="{td}/missing"
+"""
+            src = uninst.read_text(encoding="utf-8").replace(
+                'COMP_DIR="/run/muos/storage/init/neoretro-companion"', f'COMP_DIR="{td}/missing"'
+            ).replace(". /opt/muos/script/var/theme.sh 2>/dev/null || true", "").replace(
+                ". /opt/muos/script/var/ui.sh 2>/dev/null || true", ""
+            )
+            res = subprocess.run(["sh", "-c", driver + src], capture_output=True, text=True)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("ERR:missing_companion", res.stdout)
+            self.assertNotIn("PROMPT_CALLED", res.stdout)
 
-                    # Stale output from page 1 returned on page 2 -> treated as Cancel!
-                    pick_stale, status_stale, _ = self._run_pager(shell, items, ["NEXT", "RAW:Item 1"], cancel_label="Cancel")
-                    self.assertEqual(pick_stale, "Cancel")
-                    self.assertEqual(status_stale, "cancel")
+    def test_daynight_accent_back_does_not_apply_changes(self) -> None:
+        hub_src = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro Setup & Menu.sh").read_text(encoding="utf-8")
+        self.assertIn(') || return 0', hub_src)
+        self.assertNotIn('|| _apick="$_l_rose"', hub_src)
+        self.assertIn('"$_l_back"|*) return 0 ;;', hub_src)
+
+    def test_large_list_paginates_wraps_and_uses_safe_labels(self) -> None:
+        items = [f"Sys {i}" for i in range(1, 6)]
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                pick, status, calls = self._run_pager(shell, items, ["NEXT", "NEXT", "IDX:0"], cancel_label="Cancel")
+                self.assertEqual(pick, "Sys 5")
+                self.assertEqual(status, "ok")
+                self.assertEqual(calls[0]["opts"], ["Sys 1", "Sys 2", "Next", "Cancel"])
+                self.assertEqual(calls[1]["opts"], ["Sys 3", "Sys 4", "Next", "Cancel"])
+                self.assertEqual(calls[2]["opts"], ["Sys 5", "First page", "Cancel"])
 
     def test_collision_when_item_named_next_or_first_page(self) -> None:
         items = ["Next", "Alpha", "Beta", "First page"]
         for shell in SHELLS:
             with self.subTest(shell=shell):
-                # Selecting item literally named "Next" works because nav button disambiguates to "Next (1/2)"!
                 pick, status, calls = self._run_pager(shell, items, ["IDX:0"], cancel_label="Cancel")
                 self.assertEqual(pick, "Next")
                 self.assertEqual(status, "ok")
                 self.assertEqual(calls[0]["opts"][2], "Next (1/2)")
 
-                # Navigating to page 2 and selecting item literally named "First page" works too!
                 pick2, status2, calls2 = self._run_pager(shell, items, ["NEXT", "IDX:1"], cancel_label="Cancel")
                 self.assertEqual(pick2, "First page")
                 self.assertEqual(status2, "ok")

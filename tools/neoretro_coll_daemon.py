@@ -11,7 +11,7 @@ Features:
   - Variant B layout: 270px collage stage aligned 1-to-1 with game cards + clean
     2-line footer + right-aligned game count pill badge
   - Respects optional `<Collection>.neoretro.json` customizations (`title`, `subtitle`,
-    `accent`, `layout`, `pinned_games[]`) created by `NeoRetro - Customize Collection`
+    `accent`, `layout`, `pinned_games[]`) created by `1. NeoRetro Setup & Menu`
   - 2-stage smart cover detection (PNG tEXt `NRV_Card` chunk + structural alpha probe)
     so raw Scrappy / Artie / Boxart Buddy covers AND full NeoRetro cards both render crisply
   - Safe single-theme (Dark-only / Light-only) and dual-theme Day/Night awareness
@@ -51,6 +51,13 @@ STATE_FILE = SCRIPT_DIR / "state.json"
 MAGICK = shutil.which("magick") or "/usr/bin/magick"
 
 KNOWN_CANVASES = {(640, 480), (720, 480), (720, 720), (1024, 768), (1280, 720)}
+KNOWN_CARD_CANVASES: dict[tuple[int, int], str] = {
+    (300, 372): "640x480",
+    (338, 372): "720x480",
+    (338, 580): "720x720",
+    (481, 598): "1024x768",
+    (601, 570): "1280x720",
+}
 SUPPORTED_RES = ("640x480", "720x480", "720x720", "1024x768", "1280x720")
 
 FALLBACK_SYS_CAT = {
@@ -557,6 +564,34 @@ def inspect_png_cover(png_path: Path) -> tuple[str, tuple[int, int, int, int] | 
     except (OSError, struct.error):
         return ("raw", None)
 
+    if (w, h) in KNOWN_CARD_CANVASES:
+        # Untagged v3 right-pane card check (pure stdlib first, ImageMagick fallback)
+        corner_ok = False
+        try:
+            import nrv_state as _nrv_st  # type: ignore
+            corner_ok = _nrv_st.png_corners_transparent(png_path)
+        except Exception:
+            try:
+                out = subprocess.check_output(
+                    [MAGICK, f"png:{png_path}", "-crop", "2x2+0+0", "+repage", "-format", "%[fx:mean.a]", "info:"],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                ).strip()
+                corner_ok = float(out) < 0.05
+            except (OSError, ValueError, subprocess.SubprocessError):
+                corner_ok = False
+        if corner_ok:
+            try:
+                res_name = KNOWN_CARD_CANVASES[(w, h)]
+                mp = TPL_ROOT / res_name / "metrics.json"
+                if mp.is_file():
+                    cm = json.loads(mp.read_text(encoding="utf-8"))
+                    st = cm.get("stage")
+                    if isinstance(st, list) and len(st) == 4:
+                        return ("vitrine", (int(st[0]), int(st[1]), int(cm["stage_w"]), int(cm["stage_h"])))
+            except (OSError, ValueError, KeyError, json.JSONDecodeError):
+                return ("raw", None)
+
     if (w, h) in KNOWN_CANVASES:
         # Probe left-half alpha: NeoRetro/fullscreen-right cards have alpha==0 on left side
         try:
@@ -676,6 +711,19 @@ def render_collection_card(
         return False
 
     cm = json.loads(metrics_p.read_text(encoding="utf-8"))
+    card_ver = str(cm.get("card_version") or ("v3" if "card_h" in cm else "v2"))
+    exp_cw = int(cm.get("card_w") or cm.get("w") or 0)
+    exp_ch = int(cm.get("card_h") or cm.get("h") or 0)
+    try:
+        with shell_p.open("rb") as _sfp:
+            _shdr = _sfp.read(24)
+        if exp_cw > 0 and exp_ch > 0 and len(_shdr) == 24 and _shdr[:8] == b"\x89PNG\r\n\x1a\n":
+            _sw, _sh = struct.unpack(">II", _shdr[16:24])
+            if (_sw, _sh) != (exp_cw, exp_ch):
+                log(f"Shell size {_sw}x{_sh} != expected {exp_cw}x{exp_ch} for {res} ({mode})")
+                return False
+    except (OSError, struct.error):
+        pass
     th = cm["themes"][mode]
     accents = th["accents"]
 
@@ -799,8 +847,8 @@ def render_collection_card(
     max_l1 = max(12, int(avail_px / est_char_px))
     if len(line1) > max_l1:
         line1 = line1[: max_l1 - 1].rstrip() + "…"
-    pill_cx_dx = ((px0 + rx) // 2) - (int(cm["w"]) // 2)
-    pill_cy_dy = (py0 + pill_h // 2) - (int(cm["h"]) // 2)
+    pill_cx_dx = ((px0 + rx) // 2) - (int(cm.get("card_w", cm["w"])) // 2)
+    pill_cy_dy = (py0 + pill_h // 2) - (int(cm.get("card_h", cm["h"])) // 2)
     cmd += [
         "-gravity", "NorthWest",
         "-fill", th["pill_bg"], "-stroke", th["pill_bd"], "-strokewidth", "1",
@@ -818,7 +866,7 @@ def render_collection_card(
         "-font", mono_f, "-pointsize", str(cm["font_mono"]), "-fill", th["muted"],
         "-annotate", f"+{tx}+{y2}", escape_im(line2),
         # Embed deterministic NRV_Card PNG metadata tag
-        "-set", "NRV_Card", f"v1;stage={st[0]},{st[1]},{cm['stage_w']},{cm['stage_h']}",
+        "-set", "NRV_Card", f"{card_ver};stage={st[0]},{st[1]},{cm['stage_w']},{cm['stage_h']}",
         "-define", "png:compression-level=2",
     ]
 

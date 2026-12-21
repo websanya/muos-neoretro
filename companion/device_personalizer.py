@@ -31,6 +31,10 @@ THEME_ROOT = STORAGE / "theme"
 CAT_ROOT = STORAGE / "info/catalogue"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import nrv_state  # noqa: E402
+
 DEVICES_DIR = SCRIPT_DIR / "devices"
 TPL_ROOT = SCRIPT_DIR / "templates"
 FONTS_DIR = SCRIPT_DIR / "fonts"
@@ -572,7 +576,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
             )
 
 
-def personalize_portmaster_cards(hw: dict) -> None:
+def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None = None) -> None:
     """Generate custom PortMaster folder card (`PORTS.png` / `PortMaster.png` / `External - Ports.png`)
     featuring the user's exact console illustration & real SoC/display hardware specs!"""
     res = hw["res"]
@@ -601,13 +605,23 @@ def personalize_portmaster_cards(hw: dict) -> None:
             shell_p = tdir / f"shell_{mode}.png"
             if not shell_p.is_file():
                 continue
+            card_ver = str(cm.get("card_version") or ("v3" if "card_h" in cm else "v2"))
+            exp_cw = int(cm.get("card_w") or cm.get("w") or 0)
+            exp_ch = int(cm.get("card_h") or cm.get("h") or 0)
+            shell_dim = nrv_state.read_png_dimensions(shell_p)
+            if exp_cw > 0 and exp_ch > 0 and shell_dim is not None and shell_dim != (exp_cw, exp_ch):
+                print(
+                    f"Skipping PortMaster card ({mode}): shell {shell_dim} != expected {(exp_cw, exp_ch)}",
+                    file=sys.stderr,
+                )
+                continue
             th = cm["themes"][mode]
             hdr_bg = th.get("hdr_bg", "#2D264C" if mode == "dark" else "#EAE2D3")
             hdr_fg = th.get("hdr_fg", "#F6F1E6" if mode == "dark" else "#241D2E")
             stripe_acc = th.get("accent", "#E27996" if mode == "dark" else "#8F3B33")
             stage_bd = th.get("stage_bd_hex", "#6E63A6" if mode == "dark" else "#8C7D68")
             stripe_w = max(4, round(4 * sc))
-            hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["h"]) // 2)
+            hdr_mid_dy = ((hb[1] + hb[3]) // 2) - (int(cm["card_h"] if "card_h" in cm else cm["h"]) // 2)
 
             # Compose onto clean folder shell dimensions using unified monolithic palette
             card_out_tmp = td_path / f"nrv_ports_{mode}.png"
@@ -660,7 +674,7 @@ def personalize_portmaster_cards(hw: dict) -> None:
                 "-annotate", f"+{tx}+{st[3] + round(49 * sc)}", esc(f"VID: {hw['screen'][:30]}"),
                 "-fill", th["muted"],
                 "-annotate", f"+{tx}+{st[3] + round(68 * sc)}", esc(f"API: GL4ES / SDL2 • {hw['storage_label']}"),
-                "-set", "NRV_Card", f"v1;stage={st[0]},{st[1]},{sw},{sh}",
+                "-set", "NRV_Card", f"{card_ver};stage={st[0]},{st[1]},{sw},{sh}",
             ]
             if not atomic_magick(cmd, card_out_tmp):
                 continue
@@ -681,6 +695,18 @@ def personalize_portmaster_cards(hw: dict) -> None:
                     backup_once(dst, f"Folder/{t_box.name}")
                     shutil.copy2(card_out_tmp, dst)
 
+            # Shadowing guard (catalogue.c checks cat_theme before cat_info): keep any still-present
+            # `catalogue/Folder/box/<res>/ports.png` inside installed NeoRetro themes in sync with the
+            # device-personalized PortMaster card (when ENABLE_FOLDERS=0 leaves built-in aliases in place).
+            for tdir, var in themes or []:
+                t_mode = nrv_state.neoretro_theme_mode(tdir.name) or str(var).strip().lower()
+                if t_mode != mode:
+                    continue
+                theme_ports = tdir / "catalogue" / "Folder" / "box" / res / "ports.png"
+                if theme_ports.is_file() and not theme_ports.is_symlink():
+                    backup_once(theme_ports, f"themes/{tdir.name}/catalogue/Folder/box/{res}")
+                    shutil.copy2(card_out_tmp, theme_ports)
+
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="NeoRetro Hardware-Aware Device Personalizer")
@@ -700,7 +726,7 @@ def main() -> None:
         for tdir, var in themes:
             print(f"Personalizing {tdir.name} ({var}) for {hw['display']} ({hw['res']})...")
             personalize_theme(tdir, var, hw)
-        personalize_portmaster_cards(hw)
+        personalize_portmaster_cards(hw, themes=themes)
         print(f"Done! Personalized {len(themes)} theme(s) + PortMaster card for {hw['display']}.")
 
 
