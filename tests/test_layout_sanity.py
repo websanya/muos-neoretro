@@ -10,7 +10,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
+sys.path.insert(0, str(REPO_ROOT / "companion"))
 
+import nrv_state  # noqa: E402
 from layout_spec import ALL_RESOLUTIONS, SPECS, verify_all_specs  # noqa: E402
 
 
@@ -34,15 +36,19 @@ class LayoutAndPackagingSanityTest(unittest.TestCase):
                 self.assertGreater(cm["ped_w"], 0)
                 self.assertGreater(cm["ped_h"], 0)
 
-                # Per-resolution card_stage lies strictly inside right vitrine card and screen
+                # Per-resolution card_stage lies strictly inside local right-pane card canvas (v3)
                 sx, sy, sw, sh = cm["card_stage"]
-                rx0, ry0, rx1, ry1 = spec.right_box
-                self.assertGreaterEqual(sx, rx0)
-                self.assertGreaterEqual(sy, ry0)
-                self.assertLessEqual(sx + sw, rx1 + 1)
-                self.assertLessEqual(sy + sh, ry1 + 1)
+                cw, ch = spec.card_w, spec.card_h
+                self.assertGreaterEqual(sx, 0)
+                self.assertGreaterEqual(sy, 0)
+                self.assertLessEqual(sx + sw, cw)
+                self.assertLessEqual(sy + sh, ch)
                 self.assertGreater(sw, 64)
                 self.assertGreater(sh, 64)
+
+    def test_known_card_canvases_match_layout_spec(self) -> None:
+        expected = {(s.card_w, s.card_h): name for name, s in SPECS.items()}
+        self.assertEqual(nrv_state.KNOWN_CARD_CANVASES, expected)
 
     def test_build_companion_script_manifests_match_companion_scripts_dir(self) -> None:
         bc_path = REPO_ROOT / "tools/build-companion.py"

@@ -122,10 +122,11 @@ def build_json_ld(data: dict, lang: str) -> str:
             "Классический список Explore из коробки и переключатель на гибрид или карусель через Companion",
         ]
         comp_desc = (
-            "Дополнительный пакет NeoRetro-Companion.muxzip из 8 задач Task Toolkit без SSH: "
+            "Дополнительный пакет NeoRetro-Companion.muxzip из 3 сценариев Task Toolkit без SSH: "
             "графика под 12 моделей консолей, карточки всех 82 официальных платформ muOS, "
-            "выравнивание box art, фоновые коллажи коллекций, переключатель режимов Explore, "
-            "синхронизация тем RetroArch (Ozone, XMB, RGUI), смена День/Ночь и откат Uninstall & Restore."
+            "безопасная геометрия правой панели для обложек, фоновые коллажи коллекций, "
+            "виды Explore, синхронизация тем RetroArch (Ozone, XMB, RGUI), смена День/Ночь "
+            "и откат Uninstall & Restore, интерфейс на EN или RU по языку muOS."
         )
         comp_req = "Встроенные в muOS 2606.0 Andromeda+ Python 3.11 stdlib, POSIX sh и ImageMagick"
         v1_name = "NeoRetro: 21-секундная заставка на 7 консолей"
@@ -150,10 +151,11 @@ def build_json_ld(data: dict, lang: str) -> str:
             "Classic List Explore out of the box with Hybrid and 3-slot horizontal carousel via Companion",
         ]
         comp_desc = (
-            "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) with 8 tasks: "
-            "12-handheld device artwork, all 82 official muOS platform cards, box art framing, "
-            "0% idle collection collages, Explore View Mode switching, opt-in RetroArch theme sync "
-            "(Ozone, XMB, RGUI), Day/Night switching, and full Uninstall & Restore rollback."
+            "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) with 3 ordered scripts: "
+            "12-handheld device artwork, all 82 official muOS platform cards, safe right pane cover "
+            "geometry, 0% idle collection collages, Explore view switching, opt-in RetroArch theme "
+            "sync (Ozone, XMB, RGUI), Day/Night switching, and full Uninstall & Restore rollback, "
+            "with the UI following your muOS language (EN or RU)."
         )
         comp_req = "muOS 2606.0 Andromeda+ built-in Python 3.11 stdlib, POSIX sh, and ImageMagick"
         v1_name = "NeoRetro 21-second 7-console screensaver loop"
@@ -1191,8 +1193,8 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver
 - Standalone themes: standard muOS theme assets, 1,094 custom monochrome menu glyphs, and `rgb/` (`rgbconf.sh`) stick LED configs only; zero background scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, Rose / Cyan / Amber) and Light (`#F4EDE0` paper, Terracotta / Jade / Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
-- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`); optional Companion (`Explore View Mode`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
-- Companion (`NeoRetro-Companion.muxzip`): 8 plain-English Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), automatic box art framing (`Fullscreen + Behind`, `Middle Right`, padding off, leaving disabled box art off), 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), and full `Uninstall & Restore` rollback of backups and all 33 managed RetroArch keys
+- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in console folder cards across all 5 resolutions and no `default.png` so user `.jpg` cards are not shadowed; optional Companion (`1. NeoRetro Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
+- Companion (`NeoRetro-Companion.muxzip`): 3 ordered Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), safe right pane v3 cover geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12` at divisor 400) with lossless cropping of legacy 640x480 right-half cards inside `box/` and `box_*` dirs, 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), automatic EN/RU UI detection, and full `Uninstall & Restore` rollback of atomic backups and all 33 managed RetroArch keys
 - Video loops: native-resolution MPEG-4 main-menu background (6s, 10 fps, ~49 KB at `640x480`, with static PNG fallback) and 21s 7-console screensaver (12 fps, 4x4 Bayer dithering); all other screens stay static
 - Localization: Weblate-friendly Main Menu banner leaving live `CURRENT_ITEM_LABEL` text unbaked
 - License: MIT (source code); dual MIT / GPL-3.0 (`.muxthm` packages for `MustardOS/theme` compatibility)

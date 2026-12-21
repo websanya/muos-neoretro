@@ -4,9 +4,9 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-NeoRetro (`v1.2.1`) is a Dark and Light theme pair for muOS 2606.0 Andromeda+, with an optional on-device Companion pack.
+NeoRetro (`v1.3.0`) is a Dark and Light theme pair for muOS 2606.0 Andromeda+, with an optional on-device Companion pack.
 
-Both themes ship dedicated layouts for all 5 native muOS resolutions (`640×480` to `1280×720`) with *IBM Plex Sans* and *JetBrains Mono* fonts. Together, both themes include 6 color alternates with matching stick RGB configs, 1,094 custom monochrome menu glyphs, compact volume and brightness bars, opaque `0..9` in-game HUDs over Pickles and RetroArch, and classic List Explore out of the box (with a 3-slot horizontal Explore carousel enabled via Companion's `Explore View Mode`).
+Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (on-device Theme Download) and ship dedicated layouts for all 5 native muOS resolutions (`640×480` to `1280×720`) with *IBM Plex Sans* and *JetBrains Mono* fonts. Together, both themes include 6 color alternates with matching stick RGB configs, 1,094 custom monochrome menu glyphs, compact volume and brightness bars, opaque `0..9` in-game HUDs over Pickles and RetroArch, built-in console folder cards (`catalogue/Folder/box/`) for standalone installs, and a soft borderless right-hand stage.
 
 ---
 
@@ -16,7 +16,7 @@ Both themes ship dedicated layouts for all 5 native muOS resolutions (`640×480`
 
 - `NeoRetro Dark` pairs a `#141122` dark plum background, `#201B36` panels, and 3-layer borders with rose, cyan, or amber accents (`Dark`, `Dark_Cyan`, `Dark_Amber`). `NeoRetro Light` pairs a `#F4EDE0` off-white paper background, `#FFFDF7` panels, and muted taupe borders with terracotta, jade, or cobalt accents (`Light`, `Light_Jade`, `Light_Cobalt`) for daylight use. Every variant under `alternate/` includes a matching `rgbconf.sh` stick config.
 - 1,094 custom monochrome outline SVG icons cover 100% of the official muOS `glyph/` manifest across Settings, Apps, Archive Manager, Task Toolkit, Pickles, and Tools, so no menu falls back to blank or mismatched stock icons.
-- Pickles inherits the active muOS theme automatically. `Explore`, `Collection`, and `History` bake a right-hand box-art frame into `wall/muxplore.png`, so standard scraped covers from Scrappy, Artie, Boxart Buddy, or Skraper sit inside a matching frame next to pre-framed NeoRetro cards.
+- Pickles inherits the active muOS theme automatically. `Explore`, `Collection`, and `History` use a soft borderless recessed right-hand stage on `wall/muxplore.png`, and standalone `.muxthm` packages bundle right-pane `v3` console folder cards (22 universal short ROM folder aliases such as `gb`, `gbc`, `gba`, `nes`, `fc`, `snes`, `sfc`, `n64`, `nds`, `md`, `genesis`, `psx`, `psp`, `dc`, `arcade`, `fbneo`, `neogeo`, `pce`, `ports`, and `pico8`) under `catalogue/Folder/box/<res>/`. Built-in `default.png` is omitted so user `.jpg` cards for non-aliased folders are not shadowed under muOS 2606.0 extension-outer lookup; for those 22 short names, built-in theme aliases take priority over `MUOS/info/catalogue/Folder/box/` on standalone installs until Companion runs (which backs them up and retires them once `Folder/box` is populated) or you delete `<theme>/catalogue/Folder/box/`. Unrecognized folders fall back to the self-framed `none_box.png`. On standalone installs, keep **Box Art Scale** at `Default (0)` or `47%` so `v3` cards render 1:1. Standard scraped covers from Scrappy, Artie, Boxart Buddy, or Skraper sit cleanly in the right pane without double borders.
 - Weblate-friendly Main Menu showcase: upper `muxlaunch` banner leaves the title slot open for LVGL's live translated `CURRENT_ITEM_LABEL` and keeps zero hardcoded English text (pass `--showcase-style en-specs` to `build-theme.py` if you prefer the legacy English 2×2 spec card).
 - `<W>x<H>/overlay/{volume,bright,battery}/` ships solid opaque (`alpha = 255`) `0..9` PNG HUD indicator sets across all 5 resolutions, so gameplay never bleeds through over Pickles or RetroArch (`#161224` on Dark, `#EAE0D0` with a 1px outer hairline on Light). In frontend menus, the centered `[bar]` widget uses Andromeda's per-resolution `BAR_WIDTH` and `BAR_HEIGHT` keys for volume and brightness adjustments.
 - Explore opens as a classic dual-column list. The 3-slot horizontal carousel from `v1.1.0` (`ROW_COUNT = 1`, `COLUMN_COUNT = 3`, `NAVIGATION_TYPE = 0`) ships as `scheme/muxplore_carousel.ini` with its own `wall/muxplore_carousel.png` backdrop (warm cream on Light, soft radial glow on Dark). Companion's Explore View Mode switches it on, since the carousel needs console art that only Companion renders (muOS 2606.0 shows a theme grid on the ROMS root even with Grid Mode off).
@@ -35,7 +35,7 @@ Both themes ship dedicated layouts for all 5 native muOS resolutions (`640×480`
 
 ![NeoRetro v1.2.0 RetroArch Theme Sync (Ozone, XMB, and RGUI in Dark & Light) on RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
 
-> I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, all 8 Companion Task Toolkit scripts (`Art Only / Full Setup / Custom Setup`), 1,094 custom menu glyphs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
+> I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, the Companion Task Toolkit hub (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1,094 custom menu glyphs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
 
 ---
 
@@ -61,7 +61,7 @@ Both themes ship dedicated layouts for all 5 native muOS resolutions (`640×480`
 3. On your handheld, open **Applications -> Archive Manager** and install the theme files.
 4. Select the theme under **Configuration -> Customisation -> Theme Picker** (accent variants are under **Alternative Theme**).
 
-#### Option B: on-device via Theme Download *(pending `theme.muos.dev` catalog approval)*
+#### Option B: on-device via Theme Download ([theme.muos.dev](https://theme.muos.dev/?search=NeoRetro))
 1. Open **Configuration -> Customisation -> Theme Picker -> Theme Download**.
 2. Download **NeoRetro Dark**, **NeoRetro Light**, or both.
 
@@ -73,30 +73,35 @@ Companion uses POSIX `#!/bin/sh` scripts, the Python 3.11 standard library built
 
 #### Installing Companion
 1. Download `NeoRetro-Companion.muxzip` from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) and copy it to `ARCHIVE/`.
-2. Install via **Applications -> Archive Manager**, then run **Applications -> Task Toolkit -> `NeoRetro - Setup & Personalize`**.
+2. Install via **Applications -> Archive Manager**, then run **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `1. NeoRetro Setup & Menu`**.
 
-#### `Art Only / Full Setup / Custom Setup` menu
+#### Three Task Toolkit entries (auto RU/EN)
 
-You can re-run `NeoRetro - Setup & Personalize` anytime to change profiles or options:
-- `Art Only (No Background Tasks)`: Installs static hardware artwork and console folder cards across all 82 official muOS platforms only. Leaves `user_init` untouched (or restores your backed-up `user_init`) and stops any running collection watcher.
-- `Full Setup (Recommended)`: Turns on every module below.
-- `Custom Setup`: Lets you toggle each module on or off and set the Day/Night schedule (`07:00-20:00`, `06:00-19:00`, `08:00-21:00`, `Manual Only`, or `Off`), Dark/Light accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`), night stick LED mode (`Dim 7% Glow`, `Turn LEDs Off`, or `Keep Theme / External RGB`), optional night screen warmth sync, Explore view mode, optional RetroArch theme sync (`Ozone`, `XMB`, `RGUI`), and visual/scraper options.
+Companion v1.3.0 collapses the old 8 flat scripts into 3 ordered entries (legacy filenames are cleaned up automatically on first run) and switches automatically between Russian and English based on `/opt/muos/config/settings/general/language`:
+- `1. NeoRetro Setup & Menu`: looping hub with `As in Screenshots (Recommended)`, `Gentle (No Global Settings)`, and `Customize...`, plus `Check & Repair`, Explore style switching, optional game cover wrapping, Day/Night accents, RetroArch sync, and Collection layouts. Both presets require NeoRetro Dark or Light active; `Gentle` installs Folder cards and Explore `.nogrid` markers while leaving global `visual/*`, `user_init`, and RetroArch settings untouched.
+- `2. NeoRetro - Toggle Dark & Light`: one-tap Dark and Light theme swap with catalogue and RetroArch sync.
+- `3. NeoRetro - Uninstall & Restore`: stops daemons and restores all backups (including 3-way visual settings, RetroArch keys, and built-in theme `ports.png` backups).
 
-#### Companion modules (8 Task Toolkit scripts)
+On `muOS 2606.0`, exiting Task Toolkit after changing wallpapers, schemes, or catalogue artwork automatically triggers a clean frontend respawn via `/run/muos/safe_quit` so changes show up immediately.
 
-| Module / Task | What it does |
+#### Safe right-pane card geometry (`NRV_Card=v3`)
+
+All Folder, Collection, `none_box.png`, and framed game cards use self-framed right-pane canvases (`card_w = (w * 47) // 100`, `300×372` at `640×480`) instead of fullscreen overlays. Companion sets `boxart = 0` (`Behind`), `boxartalign = 8` (`Middle Right`), `boxartscale = 47`, and `boxartpadding = 12` scaled automatically to your active `boxartpaddiv` (`boxart_geometry.py`), so `v3` cards render 1:1 and raw unframed covers of any size stay inside the right column without stretching fullscreen. On standalone installs without Companion, `v3` cards render 1:1 when **Box Art Scale** is `Default (0)` or `47%`. When Companion manages `MUOS/info/catalogue/Folder/box/`, it backs up and retires NeoRetro's built-in `<theme>/catalogue/Folder/box/<res>/*.png` aliases so user and personalized cards are never shadowed (and restores them on Uninstall). Legacy `v1`/`v2` fullscreen cards are detected and upgraded from clean raw backups via `bulk_game_framer.py --migrate-legacy`.
+
+#### Companion capabilities (inside `1. NeoRetro Setup & Menu`)
+
+| Module / Feature | What it does |
 | :--- | :--- |
-| **Device Personalizer** | Reads `/opt/muos/device/config/` and tailors `bootlogo`, charging screen, transition splashes, `screensaver.png`, the Main Menu `Explore Content` hero/grid icon, and the `PortMaster` folder card for 12 Anbernic & TrimUI handhelds (with a generic fallback for other boards). |
-| **Smart Folder Art (82 platforms)** | Reads `core.cfg` mappings and ROM directories on SD1/SD2 to match console spec cards (`CPU`, `Video`, `Audio`, `Year`) across all 82 official muOS platforms (100% of `folder.json`, from Famicom and Neo Geo CD to Wii and PICO-8) plus a generic NeoRetro fallback card for custom folders, backing up existing `Folder/box*` PNGs first. The cards are full-screen overlays, so when your box art settings would shift them, Setup switches to `Fullscreen + Behind`, `Middle Right`, and `Box Art Padding` off (`boxart_geometry.py`). Uninstall restores your values. |
-| **Explore View Mode** | Run `NeoRetro - Explore View Mode` to switch between List (classic dual-pane), Hybrid (horizontal console carousel on root + fast game lists inside systems via tracked `.nogrid` markers), and Full Carousel (both consoles and games). Renders paired `<name>.png` side cards and `<name>_focused.png` framed center cards with release years (`16-BIT • 1990`) and true-aspect game covers, and keeps those card sets synced when switching Dark/Light. |
-| **Live Collection Daemon (`inotify`)** | Idles at `0%` CPU via blocking Linux `inotify` + `select()`, pauses while Pickles, RetroArch, or standalone emulators run, and rebuilds `1-4` tile collage cards in `~1-1.5s` when collections change. Works with pre-framed NeoRetro cards and standard Scrappy / Artie / Boxart Buddy box art. |
-| **Collection Customizer** | `Task Toolkit` editor (`NeoRetro - Customize Collection`): override accent color, `1..4` tile layout, pinned games, and subtitle text per collection via `.neoretro.json`. |
-| **Day/Night Switcher & Night RGB** | Switches Dark and Light themes (and swaps `box_dark` / `box_light`, `grid_dark` / `grid_light`, `wall/muxplore.png`, `scheme/muxplore.ini`, and RetroArch themes when enabled) on schedule or via `NeoRetro - Toggle Dark & Light` with live step-by-step progress for offline/no-RTC handhelds. Preserves your accent pair (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`) in `active.txt` and tints stick LEDs to match. Between `23:00` and `07:00`, dims or turns off stick LEDs, yielding to RGB Suite when `Lights Mode = External`. |
-| **RetroArch Theme Sync** | Opt-in task (`NeoRetro - RetroArch Theme`) and Setup option in `Custom Setup` (enabled in `Full Setup`, off in `Art Only`) styling `Ozone`, `XMB`, and `RGUI` in Dark and Light across all 3 accent pairs, preserving your active `menu_driver` by default without touching core overrides or remaps. Bundles `IBMPlexSans-SemiBold.ttf`, 6 `RGUI` `.cfg` presets (split header/cursor accents, 1-tile border, light letterpress shadows), 30 native-res `XMB` silk-wave wallpapers with PSP `1.5x` handheld scale and `automatic` line-art icons, and runtime-probed `Ozone` themes (built-in `Dracula` / `Nord` / `Gruvbox Dark` / warm `Solarized Light` on RetroArch 1.22.2, or experimental `ozone_omarchy.cfg` when explicitly opted in). |
-| **Visual Polish & Scraper Templates** | Optionally sets `boxarttransition = 13` (stops blanking during fast scrolling) and `savescreenshot = 0`, installs 5-resolution Scrappy XML templates and Artie PNG masks (also compatible with Boxart Buddy), and provides `NeoRetro - Frame System Boxart` with a live `TASK_STATUS` progress counter to frame raw covers per system and align muOS box art settings via `boxart_geometry.py`. |
-| **Status & Repair (`v1.2.1`)** | `NeoRetro - Status & Repair` checks active theme, Explore view mode, managed vs custom `.nogrid` markers, unmounted SD entries, box art alignment, and RetroArch sync health, with one-click repair and confirmed cleanup. |
+| Device Personalizer | Reads `/opt/muos/device/config/` and tailors `bootlogo`, charging screen, transition splashes, `screensaver.png`, the Main Menu `Explore Content` icon, and `PortMaster` cards in `MUOS/info/catalogue/Folder/box*` (and any unretired `<theme>/catalogue/Folder/box/<res>/ports.png`) for 12 Anbernic and TrimUI handhelds, with a generic fallback for other boards. |
+| Smart Folder Art (82 platforms) | Reads `core.cfg` mappings and ROM directories on SD1/SD2 to match right-pane `v3` console cards (`CPU`, `Video`, `Audio`, `Year`) across all 82 official muOS platforms plus a generic fallback card, backing up existing `Folder/box*` PNGs first. |
+| Explore View Mode | Switches between List (two columns), Hybrid (3-slot horizontal console carousel on root plus fast game lists via tracked `.nogrid` markers; enabled by default in `As in Screenshots`), and Full Carousel. |
+| Live Collection Daemon (`inotify`) | Idles at `0%` CPU via blocking Linux `inotify` + `select()`, pauses while Pickles, RetroArch, or standalone emulators run, and rebuilds `1-4` tile right-pane `v3` collage cards when collections change. |
+| Collection Customizer | Sets per-collection `1..4` tile layout and accent color in `<Collection>/.neoretro.json` from the hub (also honors optional `pinned_games` and `subtitle` fields in JSON). |
+| Day/Night Switcher & Night RGB | Switches Dark and Light themes, `box_dark`/`box_light`, `grid_dark`/`grid_light`, walls, schemes, and RetroArch palettes on schedule or via `2. NeoRetro - Toggle Dark & Light`, keeping your accent pair and dimming or turning off stick LEDs between `23:00` and `07:00` (yields to RGB Suite `External` mode). |
+| RetroArch Theme Sync | Opt-in sync across `Ozone`, `XMB`, and `RGUI` in Dark and Light with exact 33-key rollback (`retroarch_orig.json`), preserving `menu_driver` by default without touching core overrides or remaps. |
+| Declarative Reconcile (`nrv_reconcile.py`) | Keeps desired state in `config.env` without dropping comments or unknown keys, refuses global writes over non-NeoRetro themes, detects legacy `v1.2.1` fullscreen stretched-cover settings, and repairs drift from `Check & Repair`. |
 
-> Re-running Setup to switch to `Art Only` or disable background tasks stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro - Uninstall & Restore`** stops all background tasks, deletes Companion files and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, folder art, box art, RGB settings, visual settings, and any managed RetroArch theme keys (`retroarch_orig.json`). Standalone `.muxthm` themes never touch RetroArch, core overrides, or Pickles; Companion's RetroArch sync is opt-in, leaves `menu_driver` untouched by default (along with core overrides, remaps, and Pickles), and restores all 33 managed keys.
+> Re-running `1. NeoRetro Setup & Menu` to switch to `Gentle` or disable background tasks stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** stops all background tasks, deletes Companion files, the 3 hub task scripts, and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, built-in theme folder aliases, folder art, box art, RGB settings, visual settings, and any managed RetroArch theme keys (`retroarch_orig.json`). Standalone `.muxthm` themes never touch RetroArch, core overrides, or Pickles; Companion's RetroArch sync is opt-in, leaves `menu_driver` untouched by default (along with core overrides, remaps, and Pickles), and restores all 33 managed keys.
 
 ---
 

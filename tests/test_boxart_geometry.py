@@ -26,6 +26,7 @@ PAD_DIVS = (50, 100, 200, 400, 600, 800)
 # common/config/config.c fallbacks when a config/visual file is missing
 FALLBACK = {"boxart": 0, "boxartalign": 0, "boxartscale": 100, "boxartpadding": 15}
 OFF_MODES = (4, 5, 8, 99)
+RIGHT_PANE_TARGET = {"boxart": 0, "boxartalign": 8, "boxartscale": 47, "boxartpadding": 12}
 
 
 def box_art_shown(layout: dict[str, int | None]) -> bool:
@@ -34,8 +35,10 @@ def box_art_shown(layout: dict[str, int | None]) -> bool:
     return (FALLBACK["boxart"] if mode is None else mode) < 4
 
 
-def place_image(spec, img_w: int, img_h: int, layout: dict[str, int | None], pad_div_index: int) -> tuple[int, int, int, int]:
-    """Return (x, y, width, height) of box art as muOS 2606.0 draws it on screen."""
+def place_image(
+    spec, img_w: int, img_h: int, layout: dict[str, int | None], pad_div_index: int
+) -> tuple[int, int, int, int, float]:
+    """Return (x, y, width, height, zoom) of box art as muOS 2606.0 draws it on screen."""
     cfg = {key: FALLBACK[key] if layout.get(key) is None else layout[key] for key in FALLBACK}
     fullscreen = cfg["boxart"] in (bg.MODE_FULLSCREEN_BEHIND, bg.MODE_FULLSCREEN_FRONT)
     panel_y = 0 if fullscreen else spec.hdr_h + 2
@@ -44,6 +47,7 @@ def place_image(spec, img_w: int, img_h: int, layout: dict[str, int | None], pad
     padding = cfg["boxartpadding"]
     pad = box_h * padding // PAD_DIVS[pad_div_index] if padding > 0 else 0
 
+    zoom = 1.0
     if max_w > 0:
         zoom = min(max_w / img_w, box_h / img_h)
         img_w, img_h = int(img_w * zoom), int(img_h * zoom)
@@ -63,7 +67,7 @@ def place_image(spec, img_w: int, img_h: int, layout: dict[str, int | None], pad
         8: (right_x, mid_y),
         9: (mid_x, mid_y),
     }[cfg["boxartalign"]]
-    return obj_x + pad, panel_y + obj_y + pad, img_w, img_h
+    return obj_x + pad, panel_y + obj_y + pad, img_w, img_h, zoom
 
 
 def with_plan(layout: dict[str, int | None]) -> dict[str, int | None]:
@@ -71,36 +75,55 @@ def with_plan(layout: dict[str, int | None]) -> dict[str, int | None]:
 
 
 class MuosPlacementTest(unittest.TestCase):
-    def test_stock_layout_shifts_cards_like_issue_2(self) -> None:
-        spec = SPECS["640x480"]
-        self.assertEqual(place_image(spec, spec.w, spec.h, STOCK, STOCK_PAD_DIV_INDEX), (-15, -53, 640, 480))
-
-    def test_planned_layout_draws_cards_one_to_one(self) -> None:
-        user_layouts = [
-            dict(STOCK),
-            {"boxart": 0, "boxartalign": 3, "boxartscale": 45, "boxartpadding": 30},
-            {"boxart": 1, "boxartalign": 8, "boxartscale": 100, "boxartpadding": 15},
-            {"boxart": 3, "boxartalign": 1, "boxartscale": 0, "boxartpadding": 0},
-            {"boxart": 2, "boxartalign": 9, "boxartscale": 75, "boxartpadding": 100},
-            {"boxart": 2, "boxartalign": 9, "boxartscale": 135, "boxartpadding": 0},
-            {"boxart": None, "boxartalign": None, "boxartscale": None, "boxartpadding": None},
-        ]
+    def test_v3_cards_render_one_to_one_and_clear_list_on_all_five_resolutions(self) -> None:
         for spec in SPECS.values():
-            for layout in user_layouts:
-                final = with_plan(layout)
-                for pad_div_index in range(len(PAD_DIVS)):
-                    with self.subTest(res=spec.name, layout=layout, div=pad_div_index):
-                        self.assertEqual(
-                            place_image(spec, spec.w, spec.h, final, pad_div_index), (0, 0, spec.w, spec.h)
-                        )
+            left_x1 = spec.left_box[2]
+            for label, layout in (
+                ("stock_standalone", dict(STOCK)),
+                ("companion_planned", with_plan(dict(STOCK))),
+            ):
+                with self.subTest(res=spec.name, mode=label):
+                    x, y, w, h, zoom = place_image(spec, spec.card_w, spec.card_h, layout, STOCK_PAD_DIV_INDEX)
+                    self.assertAlmostEqual(zoom, 1.0, places=3)
+                    self.assertEqual((w, h), (spec.card_w, spec.card_h))
+                    self.assertGreater(x, left_x1)
+                    self.assertLessEqual(x + w, spec.w)
+                    self.assertGreaterEqual(y, spec.hdr_h)
+                    self.assertLessEqual(y + h, spec.h - spec.ftr_h)
 
-    def test_unframed_cover_stays_right_of_the_list(self) -> None:
-        spec = SPECS["640x480"]
-        x, y, w, h = place_image(spec, 300, 400, with_plan(dict(STOCK)), STOCK_PAD_DIV_INDEX)
-        self.assertGreaterEqual(x, spec.w // 2)
-        self.assertLessEqual(x + w, spec.w)
-        self.assertGreaterEqual(y, spec.hdr_h)
-        self.assertLessEqual(y + h, spec.h - spec.ftr_h)
+    def test_raw_covers_never_stretch_fullscreen_across_scales_and_sizes(self) -> None:
+        cover_sizes = ((160, 144), (240, 240), (320, 240), (500, 700), (640, 480))
+        init_scales = (0, 45, 47, 50, 100, None)
+        for spec in SPECS.values():
+            left_x1 = spec.left_box[2]
+            for init_scale in init_scales:
+                layout = {"boxart": 2, "boxartalign": 9, "boxartscale": init_scale, "boxartpadding": 0}
+                planned = with_plan(layout)
+                self.assertEqual(planned, RIGHT_PANE_TARGET)
+                for cw, ch in cover_sizes:
+                    with self.subTest(res=spec.name, init_scale=init_scale, cover=(cw, ch)):
+                        x, y, w, h, _z = place_image(spec, cw, ch, planned, STOCK_PAD_DIV_INDEX)
+                        # Must stay strictly in right pane and clear of header/footer
+                        self.assertGreater(x, left_x1)
+                        self.assertLessEqual(x + w, spec.w)
+                        self.assertGreaterEqual(y, spec.hdr_h)
+                        self.assertLessEqual(y + h, spec.h - spec.ftr_h)
+                        self.assertLessEqual(w, spec.card_w)
+
+    def test_v3_cards_clear_list_across_all_pad_divs_and_resolutions(self) -> None:
+        for spec in SPECS.values():
+            left_x1 = spec.left_box[2]
+            for pad_div_idx, pad_div in enumerate(PAD_DIVS):
+                planned = {**STOCK, **bg.plan_changes(dict(STOCK), pad_div=pad_div)}
+                with self.subTest(res=spec.name, pad_div=pad_div):
+                    self.assertEqual(planned["boxartpadding"], bg.padding_for_div(pad_div))
+                    x, y, w, h, zoom = place_image(spec, spec.card_w, spec.card_h, planned, pad_div_idx)
+                    self.assertAlmostEqual(zoom, 1.0, places=3)
+                    self.assertEqual((w, h), (spec.card_w, spec.card_h))
+                    self.assertGreater(x, left_x1)
+                    self.assertLessEqual(x + w, spec.w)
+                    self.assertGreaterEqual(y, spec.hdr_h)
+                    self.assertLessEqual(y + h, spec.h - spec.ftr_h)
 
     def test_plan_never_turns_box_art_on_or_off(self) -> None:
         for mode in (None, 0, 1, 2, 3, *OFF_MODES):
@@ -110,13 +133,22 @@ class MuosPlacementTest(unittest.TestCase):
 
 
 class PlanChangesTest(unittest.TestCase):
-    def test_stock_layout_plan(self) -> None:
-        self.assertEqual(bg.plan_changes(dict(STOCK)), {"boxart": 2, "boxartalign": 8, "boxartpadding": 0})
+    def test_stock_and_legacy_fullscreen_plan_to_right_pane_target(self) -> None:
+        self.assertEqual(
+            bg.plan_changes(dict(STOCK)),
+            {"boxart": 0, "boxartalign": 8, "boxartscale": 47, "boxartpadding": 12},
+        )
+        legacy = {"boxart": 2, "boxartalign": 8, "boxartscale": 100, "boxartpadding": 0}
+        self.assertTrue(bg.is_legacy_fullscreen_state(legacy))
+        self.assertEqual(bg.plan_changes(legacy), {"boxart": 0, "boxartscale": 47, "boxartpadding": 12})
+        self.assertEqual(bg.plan_changes(dict(RIGHT_PANE_TARGET)), {})
+        self.assertFalse(bg.is_legacy_fullscreen_state(dict(RIGHT_PANE_TARGET)))
 
-    def test_disabled_and_compatible_layouts_stay(self) -> None:
-        self.assertEqual(bg.plan_changes({**STOCK, "boxart": 4}), {})
-        self.assertEqual(bg.plan_changes({"boxart": 3, "boxartalign": 9, "boxartscale": 0, "boxartpadding": 15}), {})
-        self.assertEqual(bg.plan_changes({"boxart": 2, "boxartalign": 6, "boxartscale": 100, "boxartpadding": 0}), {})
+    def test_is_legacy_fullscreen_state_cases(self) -> None:
+        self.assertTrue(bg.is_legacy_fullscreen_state({"boxart": 2, "boxartalign": 8, "boxartscale": 0, "boxartpadding": 0}))
+        self.assertTrue(bg.is_legacy_fullscreen_state({"boxart": 3, "boxartalign": 8, "boxartscale": None, "boxartpadding": 15}))
+        self.assertFalse(bg.is_legacy_fullscreen_state({"boxart": 0, "boxartalign": 8, "boxartscale": 47, "boxartpadding": 12}))
+        self.assertFalse(bg.is_legacy_fullscreen_state({"boxart": 1, "boxartalign": 6, "boxartscale": 0, "boxartpadding": 15}))
 
     def test_every_off_value_stays(self) -> None:
         for mode in OFF_MODES:
@@ -126,16 +158,6 @@ class PlanChangesTest(unittest.TestCase):
         for mode in (None, 0, 1, 2, 3):
             with self.subTest(boxart=mode):
                 self.assertFalse(bg.box_art_off(mode))
-
-    def test_downscaling_and_overscaling_clamped_to_fit(self) -> None:
-        for bad_scale in (45, 75, 120, 150):
-            with self.subTest(boxartscale=bad_scale):
-                layout = {"boxart": 2, "boxartalign": 9, "boxartscale": bad_scale, "boxartpadding": 15}
-                self.assertEqual(bg.plan_changes(layout), {"boxartscale": 100})
-        for good_scale in (0, 100):
-            with self.subTest(boxartscale=good_scale):
-                layout = {"boxart": 2, "boxartalign": 9, "boxartscale": good_scale, "boxartpadding": 15}
-                self.assertEqual(bg.plan_changes(layout), {})
 
 
 class StateAndApplyRestoreTest(unittest.TestCase):
@@ -172,7 +194,6 @@ class StateAndApplyRestoreTest(unittest.TestCase):
     def test_unknown_boxart_state_refuses_to_modify_and_never_claims_fits(self) -> None:
         for kind in ("invalid", "symlink", "unreadable"):
             with self.subTest(kind=kind):
-                # Reset visual dir
                 for p in list(self.visual.iterdir()):
                     if p.is_symlink() or p.is_file():
                         p.unlink()
@@ -196,7 +217,6 @@ class StateAndApplyRestoreTest(unittest.TestCase):
                 self.assertFalse(res["ok"])
                 self.assertEqual(res["status"], "unknown_boxart")
                 self.assertEqual(res["applied"], {})
-                # Other settings were not touched
                 self.assertEqual(self.read(self.visual / "boxartpadding"), "15")
 
                 buf = io.StringIO()
@@ -216,20 +236,21 @@ class StateAndApplyRestoreTest(unittest.TestCase):
         res = bg.apply_detailed(self.visual, self.backup)
         self.assertFalse(res["ok"])
         self.assertEqual(res["skipped"].get("boxartpadding"), "backup_failed")
-        # Target must NOT be modified when backup failed!
         self.assertEqual(self.read(self.visual / "boxartpadding"), "15")
         self.assertEqual(self.read(outside), "evil")
 
     def test_apply_keeps_first_backup_for_uninstall(self) -> None:
-        self.assertEqual(bg.apply(self.visual, self.backup), {"boxart": 2, "boxartalign": 8, "boxartpadding": 0})
-        for key, value in (("boxart", "2"), ("boxartalign", "8"), ("boxartpadding", "0"), ("boxartscale", "0")):
+        self.assertEqual(
+            bg.apply(self.visual, self.backup),
+            {"boxart": 0, "boxartalign": 8, "boxartscale": 47, "boxartpadding": 12},
+        )
+        for key, value in (("boxart", "0"), ("boxartalign", "8"), ("boxartscale", "47"), ("boxartpadding", "12")):
             self.assertEqual(self.read(self.visual / key), value)
-        for key, value in (("boxart", "1"), ("boxartalign", "6"), ("boxartpadding", "15")):
+        for key, value in (("boxart", "1"), ("boxartalign", "6"), ("boxartscale", "0"), ("boxartpadding", "15")):
             self.assertEqual(self.read(self.backup / f"{key}.orig"), value)
-        self.assertFalse((self.backup / "boxartscale.orig").exists())
 
         (self.visual / "boxartpadding").write_text("20", encoding="utf-8")
-        self.assertEqual(bg.apply(self.visual, self.backup), {"boxartpadding": 0})
+        self.assertEqual(bg.apply(self.visual, self.backup), {"boxartpadding": 12})
         self.assertEqual(self.read(self.backup / "boxartpadding.orig"), "15")
 
     def test_apply_leaves_box_art_off(self) -> None:
@@ -246,31 +267,26 @@ class StateAndApplyRestoreTest(unittest.TestCase):
         (self.visual / "boxartpadding").unlink()
         (self.visual / "boxartpadding").symlink_to(outside)
 
-        self.assertEqual(bg.apply(self.visual, self.backup), {"boxart": 2, "boxartalign": 8})
+        self.assertEqual(bg.apply(self.visual, self.backup), {"boxart": 0, "boxartalign": 8, "boxartscale": 47})
         self.assertEqual(self.read(outside), "15")
 
     def test_three_way_restore_deletes_absent_and_preserves_user_edits(self) -> None:
-        # Remove boxartalign so it starts absent
         (self.visual / "boxartalign").unlink()
 
         applied = bg.apply(self.visual, self.backup)
-        self.assertEqual(applied, {"boxart": 2, "boxartalign": 8, "boxartpadding": 0})
+        self.assertEqual(applied, {"boxart": 0, "boxartalign": 8, "boxartscale": 47, "boxartpadding": 12})
         self.assertTrue((self.backup / "boxartalign.absent").is_file())
         ov = nrv_state.get_visual_override(self.backup, "boxartalign")
         self.assertEqual(ov, {"orig": nrv_state.ABSENT_SENTINEL, "applied": 8})
 
-        # Simulate user manually changing boxartpadding to 5 afterward
         (self.visual / "boxartpadding").write_text("5", encoding="utf-8")
 
         rest = bg.restore(self.visual, self.backup)
         self.assertTrue(rest["ok"])
-        # boxart reverted to 1
         self.assertEqual(self.read(self.visual / "boxart"), "1")
-        self.assertEqual(rest["restored"], {"boxart": 1})
-        # boxartalign was absent originally -> deleted!
+        self.assertEqual(self.read(self.visual / "boxartscale"), "0")
         self.assertFalse((self.visual / "boxartalign").exists())
         self.assertEqual(rest["removed"], ["boxartalign"])
-        # boxartpadding was edited by user -> preserved!
         self.assertEqual(self.read(self.visual / "boxartpadding"), "5")
         self.assertEqual(rest["preserved"], {"boxartpadding": 5})
 
@@ -283,6 +299,18 @@ class StateAndApplyRestoreTest(unittest.TestCase):
         self.assertTrue(rest["ok"])
         self.assertEqual(self.read(self.visual / "boxart"), "1")
         self.assertFalse((self.backup / "boxart.orig").exists())
+
+    def test_v121_to_v130_upgrade_preserves_pre_neoretro_orig_on_restore(self) -> None:
+        # Simulate user originally having boxart=1, upgraded to v1.2.1 (boxart=2), then v1.3.0 (boxart=0)
+        nrv_state.record_visual_override(self.backup, "boxart", orig=1, applied=2)
+        (self.visual / "boxart").write_text("2", encoding="utf-8")
+        res = bg.apply_detailed(self.visual, self.backup)
+        self.assertTrue(res["ok"])
+        self.assertEqual(self.read(self.visual / "boxart"), "0")
+        self.assertEqual(nrv_state.get_visual_override(self.backup, "boxart"), {"orig": 1, "applied": 0})
+        rest = bg.restore(self.visual, self.backup)
+        self.assertTrue(rest["ok"])
+        self.assertEqual(self.read(self.visual / "boxart"), "1")
 
 
 if __name__ == "__main__":

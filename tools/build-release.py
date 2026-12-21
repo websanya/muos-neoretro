@@ -13,6 +13,7 @@ Builds, validates, and packages:
 from __future__ import annotations
 
 import argparse
+import shutil
 import stat
 import subprocess
 import sys
@@ -54,6 +55,11 @@ def main() -> None:
     themes_dir = REPO_ROOT / "build/themes"
     tpl_dir = REPO_ROOT / "build/collection-templates"
     fc_dir = REPO_ROOT / "build/folder-cards"
+    standalone_fc_dir = REPO_ROOT / "build/standalone-folder-cards"
+
+    # Always regenerate standalone folder cards so geometry/alias/palette edits cannot ship stale
+    if standalone_fc_dir.exists():
+        shutil.rmtree(standalone_fc_dir)
 
     # 1. Build NeoRetro Dark & Light across all 5 resolutions
     cmd = [py, str(TOOLS_DIR / "build-theme.py"), "--out-dir", str(themes_dir), "--res", "all"]

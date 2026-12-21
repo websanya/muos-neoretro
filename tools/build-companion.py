@@ -2,19 +2,15 @@
 """Build & package `NeoRetro-Companion.muxzip` (Archive Manager Ready, Zero-SSH).
 
 Packages safely staged Companion Pack components:
-  - task/NeoRetro Tasks/NeoRetro - Setup & Personalize.sh      (TASK_PROMPT interactive wizard)
-  - task/NeoRetro Tasks/NeoRetro - Explore View Mode.sh        (List / Hybrid / Full Carousel switcher)
-  - task/NeoRetro Tasks/NeoRetro - RetroArch Theme.sh          (Ozone + XMB + RGUI NeoRetro theme sync)
-  - task/NeoRetro Tasks/NeoRetro - Customize Collection.sh     (v1.0 on-device Collection Editor)
-  - task/NeoRetro Tasks/NeoRetro - Toggle Dark & Light.sh      (1-click manual theme/catalogue swap)
-  - task/NeoRetro Tasks/NeoRetro - Frame System Boxart.sh      (optional per-system raw cover framer)
-  - task/NeoRetro Tasks/NeoRetro - Status & Repair.sh          (Explore / .nogrid / RetroArch health & repair)
-  - task/NeoRetro Tasks/NeoRetro - Uninstall & Restore.sh      (full backup restoration & cleanup)
+  - task/NeoRetro Tasks/1. NeoRetro Setup & Menu.sh          (bilingual RU/EN hub, start here)
+  - task/NeoRetro Tasks/2. NeoRetro - Toggle Dark & Light.sh   (1-tap manual theme/catalogue swap)
+  - task/NeoRetro Tasks/3. NeoRetro - Uninstall & Restore.sh   (full backup restoration & cleanup)
   - init/neoretro-daynight.sh                                  (disabled until enabled via Setup)
   - init/neoretro-coll-watch.sh                                (disabled until enabled via Setup)
-  - init/neoretro-companion/                                   (shared nrv_state, daemons, personalizer,
-                                                                RetroArch sync, 12 device renders, 5-res templates,
-                                                                5-res folder cards, Scrappy/Artie, fonts + OFL)
+  - init/neoretro-companion/                                   (shared nrv_state, nrv_reconcile, i18n, nrv_task,
+                                                                daemons, personalizer, RetroArch sync,
+                                                                12 device renders, 5-res v3 templates & folder cards,
+                                                                Scrappy/Artie, fonts + OFL)
 """
 
 from __future__ import annotations
@@ -44,14 +40,9 @@ CONSOLES_SRC = REPO_ROOT / "assets/consoles"
 FONTS_SRC = REPO_ROOT / "fonts"
 
 TASK_SCRIPT_NAMES: tuple[str, ...] = (
-    "NeoRetro - Setup & Personalize.sh",
-    "NeoRetro - Explore View Mode.sh",
-    "NeoRetro - RetroArch Theme.sh",
-    "NeoRetro - Customize Collection.sh",
-    "NeoRetro - Toggle Dark & Light.sh",
-    "NeoRetro - Frame System Boxart.sh",
-    "NeoRetro - Status & Repair.sh",
-    "NeoRetro - Uninstall & Restore.sh",
+    "1. NeoRetro Setup & Menu.sh",
+    "2. NeoRetro - Toggle Dark & Light.sh",
+    "3. NeoRetro - Uninstall & Restore.sh",
 )
 
 INIT_SCRIPT_NAMES: tuple[str, ...] = (
@@ -61,12 +52,19 @@ INIT_SCRIPT_NAMES: tuple[str, ...] = (
 
 COMPANION_PY_FILES: tuple[str, ...] = (
     "nrv_state.py",
+    "nrv_reconcile.py",
     "device_personalizer.py",
     "smart_folder_matcher.py",
     "bulk_game_framer.py",
     "carousel_grid_builder.py",
     "retroarch_theme_sync.py",
     "boxart_geometry.py",
+)
+
+COMPANION_SH_HELPERS: tuple[str, ...] = (
+    "prompt_pager.sh",
+    "i18n.sh",
+    "nrv_task.sh",
 )
 
 
@@ -85,6 +83,8 @@ def write_scrappy_and_artie_assets(stage_comp: Path) -> None:
         sdir.mkdir(parents=True, exist_ok=True)
         adir.mkdir(parents=True, exist_ok=True)
 
+        cw = cm["card_w"]
+        ch = cm["card_h"]
         for mode in ("dark", "light"):
             shell_src = stage_comp / "templates" / rname / f"shell_{mode}.png"
             if shell_src.is_file():
@@ -98,9 +98,9 @@ def write_scrappy_and_artie_assets(stage_comp: Path) -> None:
                 mask_im.save(adir / f"NeoRetro-{rname}-{mode.title()}.png", optimize=True)
 
             xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<!-- NeoRetro {mode.title()} ({rname}) Scrappy / Skyscraper Artwork Template -->
+<!-- NeoRetro {mode.title()} ({rname}) Scrappy / Skyscraper Right-Pane Artwork Template -->
 <artwork>
-  <output type="cover" width="{spec.w}" height="{spec.h}">
+  <output type="cover" width="{cw}" height="{ch}">
     <layer resource="screenshot" x="{st[0]}" y="{st[1]}" width="{sw}" height="{sh}" aspect="keep" align="center" valign="middle" opacity="35">
       <blur softness="3"/>
     </layer>
@@ -346,10 +346,11 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
     shutil.copy2(TOOLS_DIR / "neoretro_coll_daemon.py", comp_dir / "neoretro_coll_daemon.py")
     for fname in COMPANION_PY_FILES:
         shutil.copy2(COMP_SRC / fname, comp_dir / fname)
-    shutil.copy2(COMP_SRC / "prompt_pager.sh", comp_dir / "prompt_pager.sh")
+    for sh_helper in COMPANION_SH_HELPERS:
+        shutil.copy2(COMP_SRC / sh_helper, comp_dir / sh_helper)
+        (comp_dir / sh_helper).chmod(0o755)
     for pyf in comp_dir.glob("*.py"):
         pyf.chmod(0o755)
-    (comp_dir / "prompt_pager.sh").chmod(0o755)
 
     # 4. Studio handheld renders (quantized cleanly to ~35-55 KB each)
     for png in sorted(DEVICES_SRC.glob("*.png")):

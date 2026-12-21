@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- Added lossless right-half auto-crop in `companion/bulk_game_framer.py --migrate-legacy` across `box/` and sibling `box_*` directories, with atomic fsync backups (restored on Uninstall), TOCTOU re-stat and PNG IHDR dimension checks, `NRV_Card=v3;cropped_from=WxH` tagging, `companion_lock` serialization, and `right_half_checked.json` caching.
+- Replaced per-file ImageMagick probing in `bulk_game_framer.py --list` with pure-stdlib `nrv_state.classify_png_card()` scanning (under 1s on 600+ covers) and updated `find_theme_dirs()` in `companion/nrv_reconcile.py` to select the highest `.neoretro.json` semver with `active_theme` tiebreaking.
+- Standalone `.muxthm` packages now bundle built-in 128-color console folder artwork under `catalogue/Folder/box/<res>/` across all 5 native resolutions (22 universal short ROM folder aliases: `gb`, `gbc`, `gba`, `nes`, `fc`, `snes`, `sfc`, `n64`, `nds`, `md`, `genesis`, `sms`, `gg`, `psx`, `psp`, `dc`, `arcade`, `fbneo`, `neogeo`, `pce`, `ports`, and `pico8`). `default.png` is omitted so user `.jpg` cards for non-aliased folders are not shadowed under muOS 2606.0 extension-outer lookup; for those 22 short names, built-in theme aliases take priority on standalone installs until Companion backs them up and retires them (or `<theme>/catalogue/Folder/box/` is removed). Unrecognized folders fall back to the self-framed `none_box.png`.
+- Replaced the rigid double-bordered right-hand frame on `wall/muxplore.png` with a soft, borderless recessed stage so raw unframed game covers of any aspect ratio sit cleanly on standalone installs, and self-framed `v3` NeoRetro cards never render a box inside a box.
+- Added a declarative reconcile engine (`companion/nrv_reconcile.py`) managing `config.env` with safe single-quoting and allowlist validation without clobbering comments or unknown keys, scoped `--only {explore,daynight,ra}` updates preserving `PRESET`, an active-theme guard blocking cross-theme writes, `state.json` `scan_cache` and `last_warnings`, live stderr streaming, and `v1.2.1` upgrade detection (`needs_v13_upgrade`).
+- Reorganized Companion Task Toolkit entries from 8 flat alphabetical scripts into 3 ordered scripts (`1. NeoRetro Setup & Menu.sh`, `2. NeoRetro - Toggle Dark & Light.sh`, `3. NeoRetro - Uninstall & Restore.sh`) backed by shared helpers (`companion/nrv_task.sh`), fail-closed helper checks, shell fallbacks when `python3` is absent, automatic cleanup of legacy `v1.2.x` task filenames on upgrade, and clean removal of the 3 hub scripts on Uninstall.
+- Added automatic Russian and English Companion UI localization (`companion/i18n.sh`) reading `/opt/muos/config/settings/general/language`, keeping every prompt within `TASK_OPTION_MAX = 4` with safe `Back` / `Exit` button `B` handling.
+- Added automatic frontend cache refresh on `muOS < 2612` (`2606.0 Andromeda`) by writing `0` to `/run/muos/safe_quit` when exiting Task Toolkit after layout, wallpaper, or catalogue changes.
+- Added a unified pure-stdlib `v3` card classifier (`nrv_state.classify_png_card`) shared across reconcile, framer, and collection daemon (preventing double-framing of Companion Scrappy outputs and false legacy positives), plus `--migrate-legacy` in `companion/bulk_game_framer.py` to upgrade `v1`/`v2` fullscreen cards directly from clean raw backups.
+- Added `nrv_state.retire_theme_folder_aliases()` to back up once and retire built-in `<theme>/catalogue/Folder/box/<res>/*.png` aliases (including real `theme/active/` directories) when Companion manages `MUOS/info/catalogue/Folder/box/`, restoring them cleanly on Uninstall.
+- Added `UNEXPECTED_THEME_DEFAULT_FOLDER_CARD`, `MISSING_STANDALONE_FOLDER_CARD`, `FOLDER_CARD_SIZE_MISMATCH`, `FOLDER_CARD_TAG_MISMATCH`, and `NONE_BOX_SIZE_MISMATCH` checks in `tools/control-muos-theme`.
+- Added `boxartpaddiv` awareness in `companion/boxart_geometry.py` (`read_pad_div`, `padding_for_div`), scaling right-pane padding across all 6 muOS divisors (`50..800`).
+- Added initial right/top/bottom `IMAGE_LIST_PAD_*` values in `muxplore.ini` so `none_box.png` aligns inside the right pane before the first box art refresh.
+- Restored per-collection accent color editing alongside `1..4` layout inside `1. NeoRetro Setup & Menu`, writing atomically to canonical `<Collection>/.neoretro.json` (migrating legacy sibling files).
+
+### Changed
+- Migrated all Folder, Collection, `none_box.png`, Scrappy/Artie, and framed game cards from fullscreen overlays to self-framed right-pane `v3` canvases (`card_w = (w * 47) // 100`, `card_h = content_h - 2 * stock_pad`, `300x372` at `640x480`) with their own 1x contact shadow inside the canvas.
+- Updated `companion/boxart_geometry.py` from `Fullscreen + Behind (2)` / `scale = 100` / `padding = 0` to safe right-pane geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12` at divisor `400`). Raw unframed covers of any resolution now stay inside the right column without stretching fullscreen behind the ROM list, while `v3` cards render 1:1.
+- Updated the recommended Companion preset (`As in Screenshots`) to enable `Hybrid` Explore mode (3-slot horizontal console carousel + game lists) by default, show a single-screen plan confirmation, and keep game cover framing as an explicit optional prompt defaulting to raw covers so setup finishes quickly.
+- Removed dead `+ 0.7152 * 0` term in `tools/compose-catalogue.py` `_srgb_lum()` (refactor cleanup) and keyed `build/standalone-folder-cards` freshness on a SHA-256 `.stamp` hash (always regenerated in `build-release.py`).
+
+### Fixed
+- Fixed a missing `import nrv_state` in `companion/device_personalizer.py` and shortened `done_reload` and `toggle_done` status messages in `companion/i18n.sh` so 640x480 Task Toolkit dialogs fit cleanly without truncation.
+- Fixed raw game covers stretching fullscreen after running Companion Setup on `v1.2.1` when unframed covers remained under `boxart = 2` and `boxartscale = 100`.
+- Centered `pill_cx_dx`/`pill_cy_dy` and `hdr_mid_dy` against `card_w`/`card_h` for `v3` cards, and aligned `render_full_preview()` with muOS `Middle Right` + `pad=12` coordinates.
+
 ## [1.2.1] - 2026-12-18
 
 ### Added

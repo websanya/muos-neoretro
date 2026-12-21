@@ -4,9 +4,9 @@
 
 ![NeoRetro Dark & Light для muOS Andromeda](assets/previews/social-preview-1280x640-ru.png)
 
-В NeoRetro (`v1.2.1`) входят темная и светлая темы для muOS 2606.0 Andromeda+. Дополнительно можно поставить пакет Companion, чтобы настроить графику, 82 карточки систем, режимы Explore и оформление RetroArch прямо на консоли.
+В NeoRetro (`v1.3.0`) входят темная и светлая темы для muOS 2606.0 Andromeda+. Обе темы уже доступны в официальном каталоге [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (встроенный `Theme Download` на консоли). Дополнительно можно поставить пакет Companion, чтобы включить карусель консолей, подобрать заставки под модель консоли и оформить RetroArch.
 
-Для каждого из 5 родных разрешений muOS собрана своя верстка без растягивания из `4:3`. В архивах лежат шрифты *IBM Plex Sans* и *JetBrains Mono*, 6 палитр с синхронной RGB-подсветкой стиков, 1 094 свои монохромные иконки меню, компактная шкала громкости и яркости и непрозрачные 10-шаговые HUD-оверлеи поверх Pickles и RetroArch. Без Companion `Explore` открывается классическим списком, а горизонтальная карусель на 3 карточки включается через задачу `Explore View Mode`.
+Для каждого из 5 родных разрешений muOS собрана своя верстка без растягивания из `4:3`. В архивах лежат шрифты *IBM Plex Sans* и *JetBrains Mono*, 6 палитр с синхронной RGB-подсветкой стиков, 1 094 свои монохромные иконки меню, компактная шкала громкости и яркости и непрозрачные 10-шаговые HUD-оверлеи поверх Pickles и RetroArch. Без Companion `Explore` открывается классическим списком, а горизонтальная карусель на 3 карточки включается через `1. NeoRetro Setup & Menu`.
 
 ---
 
@@ -16,7 +16,7 @@
 
 - В `NeoRetro Dark` темный фон `#141122`, панели `#201B36`, трехслойные рамки и 3 акцента (`Dark`, `Dark_Cyan`, `Dark_Amber`: розовый, циан, янтарь). В `NeoRetro Light` светлый бумажный фон `#F4EDE0`, панели `#FFFDF7`, мягкие рамки и 3 акцента для дневного света (`Light`, `Light_Jade`, `Light_Cobalt`: терракота, нефрит, кобальт). Каждый вариант в `alternate/` меняет и цвет стиков через свой `rgbconf.sh`.
 - В обе темы встроены 1 094 собственные векторные иконки, закрывающие 100% официального каталога `glyph/` в muOS (Settings, Apps, Archive Manager, Task Toolkit, Pickles и Tools), без пустых мест и чужих системных значков.
-- Pickles сам подхватывает цвета и шрифты активной темы. В `Explore`, `Collection` и `History` рамка справа уже встроена в обои `wall/muxplore.png`, поэтому обычные обложки из Scrappy, Artie, Boxart Buddy или Skraper сразу сидят ровно и сочетаются с карточками NeoRetro.
+- Pickles сам подхватывает цвета и шрифты активной темы. В `Explore`, `Collection` и `History` правая половина `wall/muxplore.png` сделана мягкой подложкой без жесткой рамки, поэтому обычные обложки из Scrappy, Artie, Boxart Buddy или Skraper сидят ровно и без двойных контуров. В базовых `.muxthm` вшиты 22 коротких алиаса карточек систем (`gb`, `gbc`, `gba`, `nes`, `fc`, `snes`, `sfc`, `n64`, `nds`, `md`, `genesis`, `psx`, `psp`, `dc`, `arcade`, `fbneo`, `neogeo`, `pce`, `ports`, `pico8` и др.) без `default.png`, чтобы не перекрывать пользовательские `.jpg` карточки для остальных папок. На standalone-установке эти 22 встроенных алиаса имеют приоритет над `MUOS/info/catalogue/Folder/box/`, пока Companion не уберет их в резервную копию (или вы не удалите `<theme>/catalogue/Folder/box/`). Для вывода `v3` карточек 1:1 без Companion держите **Box Art Scale** в `Default (0)` или `47%`.
 - Верхняя витрина главного меню (`muxlaunch`) сделана Weblate-дружелюбной: в графике нет запеченного английского текста, а заголовок рисует сам LVGL через `CURRENT_ITEM_LABEL` на текущем языке muOS (при сборке из исходников доступен флаг `--showcase-style en-specs` для старой английской карточки 2×2).
 - В каталогах `<W>x<H>/overlay/{volume,bright,battery}/` лежат полные непрозрачные (`alpha = 255`) наборы `0..9` для всех 5 разрешений. В Dark подложка сплошная темная `#161224`, в Light светло-бежевая `#EAE0D0` с контуром `1px`, поэтому игра сзади не просвечивает. В меню работает центрированная шкала громкости и яркости `[bar]` с отдельными размерами `BAR_WIDTH` и `BAR_HEIGHT` под каждый экран.
 - `Explore` открывается классическим двухколоночным списком. Горизонтальная карусель на 3 карточки из `v1.1.0` (`ROW_COUNT = 1`, `COLUMN_COUNT = 3`, `NAVIGATION_TYPE = 0`) лежит в `scheme/muxplore_carousel.ini` вместе с отдельным фоном `wall/muxplore_carousel.png`. Включает ее задача Companion `Explore View Mode`, потому что карусели нужны картинки консолей, а их рисует только Companion (в корне ROMS muOS 2606.0 показывает сетку темы даже при выключенном Grid Mode).
@@ -35,7 +35,7 @@
 
 ![Синхронизация тем RetroArch v1.2.0 (Ozone, XMB и RGUI в Dark и Light) на RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
 
-> Я проверил тему вживую на Anbernic RG 40XX H (`640×480`): меню паузы Pickles в Dark и Light, непрозрачные HUD-оверлеи `0..9` поверх игр, все 6 режимов RetroArch (`Ozone`, `XMB` и `RGUI` в темной и светлой палитре) с точным поключевым откатом всех 33 ключей, все 8 задач Companion (`Art Only / Full Setup / Custom Setup`), 1 094 иконки меню, горизонтальную карусель `Explore` и все 5 разрешений методом из muOS FAQ #48. Если у вас консоль на `720×480`, `720×720`, `1024×768` или `1280×720`, присылайте скриншоты в Issues или PR.
+> Я проверил тему вживую на Anbernic RG 40XX H (`640×480`): меню паузы Pickles в Dark и Light, непрозрачные HUD-оверлеи `0..9` поверх игр, все 6 режимов RetroArch (`Ozone`, `XMB` и `RGUI` в темной и светлой палитре) с точным поключевым откатом всех 33 ключей, единый хаб Companion (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1 094 иконки меню, горизонтальную карусель `Explore` и все 5 разрешений методом из muOS FAQ #48. Если у вас консоль на `720×480`, `720×720`, `1024×768` или `1280×720`, присылайте скриншоты в Issues или PR.
 
 ---
 
@@ -61,7 +61,7 @@
 3. Откройте на консоли **Applications -> Archive Manager** и установите архивы.
 4. Выберите тему в **Configuration -> Customisation -> Theme Picker** (дополнительные акценты лежат в **Alternative Theme**).
 
-#### Вариант B: прямо на консоли через Theme Download *(после добавления в каталог `theme.muos.dev`)*
+#### Вариант B: прямо на консоли через Theme Download ([theme.muos.dev](https://theme.muos.dev/?search=NeoRetro))
 1. Откройте **Configuration -> Customisation -> Theme Picker -> Theme Download**.
 2. Скачайте **NeoRetro Dark**, **NeoRetro Light** или обе темы.
 
@@ -73,30 +73,35 @@
 
 #### Установка Companion
 1. Скачайте `NeoRetro-Companion.muxzip` с [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) и скопируйте в `ARCHIVE/`.
-2. Установите через **Applications -> Archive Manager**, затем запустите **Applications -> Task Toolkit -> `NeoRetro - Setup & Personalize`**.
+2. Установите через **Applications -> Archive Manager**, затем запустите **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `1. NeoRetro Setup & Menu`**.
 
-#### Мастер настройки `Art Only / Full Setup / Custom Setup`
+#### Три пункта в Task Toolkit (автовыбор RU/EN)
 
-`NeoRetro - Setup & Personalize` предлагает 3 профиля и запускается повторно в любой момент:
-- `Art Only (No Background Tasks)`: ставит только статичную графику под модель консоли и карточки папок для всех 82 официальных платформ muOS, оставляет `user_init` нетронутым (или возвращает исходный `user_init` из копии) и останавливает фоновые процессы.
-- `Full Setup (Recommended)`: включает все модули ниже.
-- `Custom Setup`: дает включить каждый модуль отдельно, задать расписание День/Ночь (`07:00-20:00`, `06:00-19:00`, `08:00-21:00`, `Manual Only` или `Off`), выбрать пару акцентов (`Rose/Terracotta`, `Cyan/Jade`, `Amber/Cobalt`), ночной режим стиков (`Dim 7% Glow`, `Turn LEDs Off`, `Keep Theme / External RGB`), теплоту экрана, режим `Explore`, синхронизацию тем RetroArch (`Ozone`, `XMB`, `RGUI`), визуальные настройки и шаблоны скраперов.
+В `v1.3.0` вместо 8 разрозненных скриптов остались 3 понятных пункта (старые файлы задач удаляются автоматически при первом запуске). Язык меню переключается автоматически по `/opt/muos/config/settings/general/language`:
+- `1. NeoRetro Setup & Menu` запускает единый хаб с режимами «Как на скриншотах (рекомендуется)», «Бережно (без системных настроек)» и ручной настройкой, плюс «Проверить и починить», переключение режима Explore, оформление обложек игр, День/Ночь, RetroArch и коллекции. Оба пресета требуют активной темы NeoRetro Dark или Light; режим «Бережно» ставит карточки папок и метки `.nogrid`, не трогая глобальные `visual/*`, `user_init` и RetroArch.
+- `2. NeoRetro - Toggle Dark & Light` переключает темную и светлую темы в один клик вместе с каталогом и RetroArch.
+- `3. NeoRetro - Uninstall & Restore` останавливает фоновые задачи и возвращает все резервные копии (включая настройки обложек, RetroArch и встроенный `ports.png` темы).
 
-#### Модули Companion (8 задач в Task Toolkit)
+На `muOS 2606.0` при выходе из Task Toolkit после смены обоев, схем или карточек меню перезапускается автоматически через `/run/muos/safe_quit`, поэтому результат виден сразу без ручной перезагрузки.
 
-| Модуль / Задача | Что делает |
+#### Карточки в размер правой панели (`NRV_Card=v3`)
+
+Все карточки папок, коллекций, `none_box.png` и обрамленные обложки игр теперь рендерятся ровно в размер правой колонки (`card_w = (w * 47) // 100`, `300×372` на `640×480`) вместо полноэкранных прозрачных слоев. В базовых `.muxthm` сразу вшиты 22 коротких алиаса систем (`gb`, `gbc`, `gba`, `nes`, `fc`, `snes`, `sfc`, `n64`, `nds`, `md`, `genesis`, `psx`, `psp`, `dc`, `arcade`, `fbneo`, `neogeo`, `pce`, `ports`, `pico8` и др.) под `catalogue/Folder/box/<res>/`, а `default.png` намеренно убран, чтобы не перекрывать пользовательские `.jpg` паки в muOS 2606.0. Когда Companion управляет `MUOS/info/catalogue/Folder/box/`, он сохраняет в копию и временно убирает встроенные алиасы темы, чтобы они не перекрывали ваши карточки (и возвращает их при удалении). Companion выставляет безопасную геометрию `boxart = 0`, `boxartalign = 8`, `boxartscale = 47` и `boxartpadding = 12` с пересчетом под текущий `boxartpaddiv` (`boxart_geometry.py`), поэтому карточки `v3` рисуются 1:1, а обычные обложки любого размера остаются справа и не растягиваются на весь экран. На standalone-установке без Companion держите **Box Art Scale** в `Default (0)` или `47%`.
+
+#### Возможности Companion (внутри `1. NeoRetro Setup & Menu`)
+
+| Модуль / Функция | Что делает |
 | :--- | :--- |
-| **Device Personalizer** | Читает `/opt/muos/device/config/` и подбирает под вашу консоль `bootlogo`, экран зарядки, заставки переходов, `screensaver.png`, иконку `Explore Content` и карточку `PortMaster` для 12 моделей Anbernic и TrimUI. Для остальных плат ставит универсальный набор. |
-| **Smart Folder Art (82 системы)** | Просматривает `core.cfg` и папки с ROM на SD1/SD2, привязывает карточки с характеристиками (`CPU`, `Video`, `Audio`, `Year`) для всех 82 официальных платформ muOS (100% `folder.json`, от Famicom и Neo Geo CD до Wii и PICO-8) плюс универсальную карточку NeoRetro для пользовательских папок, предварительно сохраняя резервную копию исходных `Folder/box*`. Карточки сделаны во весь экран с прозрачным фоном, поэтому, если текущие настройки box art их сдвигают, Setup ставит `Fullscreen + Behind`, `Middle Right` и выключает `Box Art Padding` (`boxart_geometry.py`). Uninstall возвращает прежние значения. |
-| **Explore View Mode** | Задача `NeoRetro - Explore View Mode` переключает 3 вида: Список (двухколоночный), Гибрид (карусель консолей в корне и быстрый список игр внутри папок через служебные `.nogrid` без изменения ваших ручных настроек) и Полная карусель для консолей и игр. Модуль строит пары `<name>.png` и `<name>_focused.png` с годом выхода (`16-BIT • 1990`), сохраняет родные пропорции обложек и автоматически обновляет наборы при смене Dark/Light. |
-| **Live Collection Daemon (`inotify`)** | Не тратит CPU в простое благодаря блокирующему `inotify` + `select()`, замирает на время игр в Pickles, RetroArch и отдельных эмуляторах, а когда список меняется, за `~1–1.5` сек пересобирает коллаж из `1–4` обложек. Работает с карточками NeoRetro и обычными обложками Scrappy / Artie / Boxart Buddy. |
-| **Collection Customizer** | Редактор в `Task Toolkit` (`NeoRetro - Customize Collection`): задает акцентный цвет, сетку `1..4`, закрепленные игры и подпись отдельно для каждой коллекции в `.neoretro.json`. |
-| **Day/Night Switcher & Night RGB** | Переключает Dark и Light вместе с каталогами `box_*`, `grid_*`, обоями `wall/muxplore.png`, схемой `scheme/muxplore.ini` и оформлением RetroArch (если включен модуль синхронизации) по расписанию или вручную через `NeoRetro - Toggle Dark & Light` с пошаговым прогрессом. Сохраняет выбранную пару акцентов в `active.txt`, подстраивает стики, а с `23:00` до `07:00` приглушает или выключает LED. Если в RGB Suite включен режим `Lights Mode = External`, скрипт не трогает подсветку. |
-| **RetroArch Theme Sync** | Необязательный модуль (`NeoRetro - RetroArch Theme`, пункт в `Custom Setup`, включен в `Full Setup`, выключен в `Art Only`) для всех 3 движков меню RetroArch (`Ozone`, `XMB`, `RGUI`) в Dark и Light с сохранением выбранной пары акцентов. По умолчанию не меняет выбранный `menu_driver` и не трогает переопределения ядер и ремапы. Внутри лежат шрифт `IBMPlexSans-SemiBold.ttf`, 6 пресетов `RGUI` (отдельный акцент заголовка и курсора, рамка в 1 тайл, мягкая тень в Light), 30 обоев с шелковой волной для `XMB` под все 5 разрешений (масштаб PSP `1.5x` на компактных экранах и контурные иконки `automatic`) и адаптивный `Ozone` (`Dracula` / `Nord` / `Gruvbox Dark` / теплый `Solarized Light` на RetroArch 1.22.2 или экспериментальный `ozone_omarchy.cfg` при явном включении). |
-| **Visual Polish & Scraper Templates** | По желанию ставит `boxarttransition = 13` (убирает мигание обложек при быстрой прокрутке) и `savescreenshot = 0`, кладет XML-шаблоны Scrappy и маски Artie (подходят и для Boxart Buddy) для всех 5 разрешений. Отдельная задача `NeoRetro - Frame System Boxart` оформляет обычные обложки по системам, выводит прогресс в `TASK_STATUS` и выравнивает настройки box art через `boxart_geometry.py`. |
-| **Status & Repair (`v1.2.1`)** | Задача `NeoRetro - Status & Repair` проверяет активную тему, режим Explore, служебные и пользовательские метки `.nogrid`, отключенные SD-карты, выравнивание обложек и состояние RetroArch, умеет чинить расхождения и аккуратно чистить лишние маркеры после подтверждения. |
+| Device Personalizer | Читает `/opt/muos/device/config/` и подбирает под консоль `bootlogo`, экран зарядки, заставки переходов, `screensaver.png`, иконку `Explore Content` и карточку `PortMaster` в `MUOS/info/catalogue/Folder/box*` (а также в неубранном `<theme>/catalogue/Folder/box/<res>/ports.png`) для 12 моделей Anbernic и TrimUI. |
+| Smart Folder Art (82 системы) | Привязывает карточки `v3` с характеристиками (`CPU`, `Video`, `Audio`, `Year`) для всех 82 официальных платформ muOS плюс универсальную карточку для пользовательских папок. |
+| Explore View Mode | Переключает Список, Карусель консолей + список игр (включена по умолчанию в «Как на скриншотах») и Полную карусель. |
+| Live Collection Daemon (`inotify`) | Не тратит CPU в простое, замирает на время игр и пересобирает коллаж `1-4` обложек в формате `v3` при изменении коллекций. |
+| Collection Customizer | Задает из хаба раскладку `1..4` и цвет акцента отдельно для каждой коллекции в `<Collection>/.neoretro.json` (в JSON также поддерживаются `pinned_games` и `subtitle`). |
+| Day/Night Switcher & Night RGB | Переключает Dark и Light вместе с каталогами, стенами, схемами и RetroArch по расписанию или вручную, приглушает стики с `23:00` до `07:00` и не мешает RGB Suite в режиме `Lights Mode = External`. |
+| RetroArch Theme Sync | Необязательное оформление `Ozone`, `XMB` и `RGUI` в Dark и Light с точным откатом 33 управляемых ключей (`retroarch_orig.json`). |
+| Декларативная синхронизация (`nrv_reconcile.py`) | Хранит профиль в `config.env` без потери комментариев и чужих ключей, блокирует глобальные правки поверх сторонних тем, находит старые полноэкранные настройки `v1.2.1` и чинит расхождения через «Проверить и починить». |
 
-> Повторный запуск Setup в профиле `Art Only` останавливает фоновую службу и возвращает исходный `user_init`. Задача **Applications -> Task Toolkit -> `NeoRetro - Uninstall & Restore`** останавливает все фоновые задачи, удаляет файлы Companion и созданные NeoRetro метки `.nogrid`, после чего возвращает из копий заставки, обложки, настройки RGB, `gridmodecontent`, визуальные параметры и все измененные ключи RetroArch (`retroarch_orig.json`). Основные архивы `.muxthm` вообще не трогают RetroArch, ядра и Pickles; синхронизация RetroArch в Companion включается только по желанию, по умолчанию не меняет `menu_driver`, не трогает переопределения ядер, ремапы и Pickles и точно откатывает все 33 управляемых ключа.
+> Повторный запуск `1. NeoRetro Setup & Menu` с переключением в режим «Бережно» или отключением фоновых служб останавливает наблюдатель и возвращает исходный `user_init`. Задача **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** останавливает все фоновые задачи, удаляет файлы Companion, 3 скрипта хаба и созданные NeoRetro метки `.nogrid`, после чего возвращает из копий заставки, встроенные алиасы папок темы, обложки, настройки RGB, `gridmodecontent`, визуальные параметры и все измененные ключи RetroArch (`retroarch_orig.json`). Основные архивы `.muxthm` вообще не трогают RetroArch, ядра и Pickles; синхронизация RetroArch в Companion включается только по желанию, по умолчанию не меняет `menu_driver`, не трогает переопределения ядер, ремапы и Pickles и точно откатывает все 33 управляемых ключа.
 
 ---
 

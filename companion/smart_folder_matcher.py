@@ -15,17 +15,24 @@ import argparse
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import nrv_state  # noqa: E402
 
 STORAGE = Path("/run/muos/storage")
 CAT_FOLDER = STORAGE / "info/catalogue/Folder"
-BACKUP_DIR = STORAGE / "backup/neoretro-companion/Folder"
+BK_DIR = nrv_state.BK_DIR
+BACKUP_DIR = BK_DIR / "Folder"
 CONTENT_INFO = Path("/opt/muos/share/info/content")
 ROM_ROOTS = (Path("/mnt/mmc/ROMS"), Path("/mnt/sdcard/ROMS"))
 SCREEN_W = Path("/opt/muos/device/config/screen/width")
 SCREEN_H = Path("/opt/muos/device/config/screen/height")
 
-SCRIPT_DIR = Path(__file__).resolve().parent
 CARDS_ROOT = SCRIPT_DIR / "folder-cards"
 
 # Canonical catalogue system name or folder alias -> art_id (`aid`)
@@ -262,6 +269,10 @@ def match_and_install() -> int:
                 backup_once(dst, td.name)
                 shutil.copy2(src, dst)
                 count += 1
+    if nrv_state.neoretro_theme_mode(nrv_state.read_active_theme_name()) is not None:
+        retired = nrv_state.retire_theme_folder_aliases(STORAGE / "theme", BK_DIR)
+        if retired:
+            print(f"Smart Folder Matcher: retired {retired} built-in theme alias PNG(s) (backed up for restore).")
     print(f"Smart Folder Matcher: mapped {len(matched)} folder names ({res}, {count} PNGs installed with backup).")
     return len(matched)
 

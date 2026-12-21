@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""Real ImageMagick pixel-level centering & bounds tests for bulk_game_framer.py.
-
-Renders three synthetic game covers (300x300 Skraper square, 200x320 tall box,
-360x180 wide cover) through real ImageMagick and asserts that the rendered cover
-pixels are centered within +/-2 px of the inner stage box with zero overflow.
-
-Set REQUIRE_PIXEL_TESTS=1 in CI to fail if ImageMagick or Pillow is unavailable.
-"""
+"""Real ImageMagick pixel-level centering & bounds tests for v1.3.0 v3 right-pane cards."""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -21,12 +17,15 @@ from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "companion"))
+sys.path.insert(0, str(REPO_ROOT / "tools"))
 import bulk_game_framer as bgf  # noqa: E402
+from layout_spec import SPECS  # noqa: E402
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageDraw
 except ImportError:
     Image = None  # type: ignore[assignment]
+    ImageDraw = None  # type: ignore[assignment]
 
 
 class PixelGeometryTest(unittest.TestCase):
@@ -40,49 +39,35 @@ class PixelGeometryTest(unittest.TestCase):
                 )
             raise unittest.SkipTest("ImageMagick (magick/convert) or Pillow not installed locally")
 
-    def test_framed_covers_are_centered_and_bounded_for_three_aspect_ratios(self) -> None:
-        # Bright magenta marker color that cannot appear in shell or stage border.
-        marker_rgb = (255, 0, 255)
-        stage = [336, 80, 623, 339]  # inclusive x0, y0, x1, y1 -> 288x260
-        sw, sh = 288, 260
-        pad = 12  # max(10, round(12 * 1.0))
-        inner_x0, inner_y0 = stage[0] + pad, stage[1] + pad
-        inner_x1, inner_y1 = inner_x0 + (sw - 2 * pad) - 1, inner_y0 + (sh - 2 * pad) - 1
+    def _write_v3_template(self, root: Path) -> tuple[Path, dict]:
+        cm = SPECS["640x480"].card_metrics()
+        cm["card_version"] = "v3"
+        cm["themes"] = {
+            "dark": {"ink": "#FFFFFF", "muted": "#AAAAAA", "hdr_bg": "#2D264C"},
+            "light": {"ink": "#241D2E", "muted": "#5C526E", "hdr_bg": "#EAE2D3"},
+        }
+        tdir = root / "templates" / "640x480"
+        tdir.mkdir(parents=True, exist_ok=True)
+        for mode in ("dark", "light"):
+            shell = Image.new("RGBA", (cm["card_w"], cm["card_h"]), (0, 0, 0, 0))
+            ImageDraw.Draw(shell, "RGBA").rounded_rectangle(
+                cm["card"], radius=cm["radius"], fill=(24, 20, 40, 250) if mode == "dark" else (255, 255, 255, 252)
+            )
+            shell.save(tdir / f"shell_{mode}.png")
+        (tdir / "metrics.json").write_text(json.dumps(cm), encoding="utf-8")
+        return tdir, cm
 
+    def test_framed_covers_are_centered_and_bounded_for_three_aspect_ratios(self) -> None:
+        marker_rgb = (255, 0, 255)
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            tdir = root / "templates" / "640x480"
-            tdir.mkdir(parents=True)
-            # Transparent 640x480 shell
-            Image.new("RGBA", (640, 480), (0, 0, 0, 0)).save(tdir / "shell_dark.png")
-            (tdir / "metrics.json").write_text(
-                json.dumps(
-                    {
-                        "h": 480,
-                        "scale_min": 1.0,
-                        "hdr_bar": [336, 48, 623, 72],
-                        "hdr_bar_r": 4,
-                        "stage": stage,
-                        "stage_w": sw,
-                        "stage_h": sh,
-                        "stage_r": 6,
-                        "font_hdr": 12,
-                        "font_title": 16,
-                        "font_mono": 11,
-                        "text_x": 344,
-                        "line1_y": 370,
-                        "line2_y": 392,
-                        "themes": {"dark": {"ink": "#FFFFFF", "muted": "#AAAAAA"}},
-                    }
-                ),
-                encoding="utf-8",
-            )
-
+            _tdir, cm = self._write_v3_template(root)
+            stage = cm["stage"]
+            sw, sh = cm["stage_w"], cm["stage_h"]
+            pad = max(10, round(12 * cm["scale_min"]))
+            inner_x0, inner_y0 = stage[0] + pad, stage[1] + pad
+            inner_x1, inner_y1 = inner_x0 + (sw - 2 * pad) - 1, inner_y0 + (sh - 2 * pad) - 1
             fonts_dir = REPO_ROOT / "fonts"
-            self.assertTrue(
-                (fonts_dir / "IBMPlexSans-Bold.ttf").is_file(),
-                f"Expected bundled fonts in {fonts_dir}",
-            )
 
             for label, size in (
                 ("square_300x300", (300, 300)),
@@ -92,8 +77,6 @@ class PixelGeometryTest(unittest.TestCase):
                 with self.subTest(case=label, size=size):
                     raw_p = root / f"{label}.png"
                     out_p = root / f"{label}_framed.png"
-                    # Add a 2px distinct border around the magenta fill so ImageMagick -trim
-                    # preserves the exact cover aspect ratio (a 100% uniform image trims to 1x1).
                     cover = Image.new("RGBA", size, (*marker_rgb, 255))
                     px_c = cover.load()
                     w_c, h_c = size
@@ -114,6 +97,7 @@ class PixelGeometryTest(unittest.TestCase):
 
                     self.assertTrue(ok, f"frame_one failed for {label}")
                     with Image.open(out_p).convert("RGBA") as img:
+                        self.assertEqual(img.size, (cm["card_w"], cm["card_h"]))
                         px = img.load()
                         xs: list[int] = []
                         ys: list[int] = []
@@ -128,75 +112,20 @@ class PixelGeometryTest(unittest.TestCase):
                     min_x, max_x = min(xs), max(xs)
                     min_y, max_y = min(ys), max(ys)
 
-                    # Zero overflow outside the inner padded stage box.
-                    self.assertGreaterEqual(min_x, inner_x0 - 1, f"{label} overflowed left edge")
-                    self.assertLessEqual(max_x, inner_x1 + 1, f"{label} overflowed right edge")
-                    self.assertGreaterEqual(min_y, inner_y0 - 1, f"{label} overflowed top edge")
-                    self.assertLessEqual(max_y, inner_y1 + 1, f"{label} overflowed bottom edge")
+                    self.assertGreaterEqual(min_x, inner_x0 - 1)
+                    self.assertLessEqual(max_x, inner_x1 + 1)
+                    self.assertGreaterEqual(min_y, inner_y0 - 1)
+                    self.assertLessEqual(max_y, inner_y1 + 1)
+                    self.assertLessEqual(abs((min_x - inner_x0) - (inner_x1 - max_x)), 2)
+                    self.assertLessEqual(abs((min_y - inner_y0) - (inner_y1 - max_y)), 2)
 
-                    # Symmetric horizontal and vertical centering inside inner stage (+/-2 px tolerance).
-                    left_gap = min_x - inner_x0
-                    right_gap = inner_x1 - max_x
-                    top_gap = min_y - inner_y0
-                    bottom_gap = inner_y1 - max_y
-                    self.assertLessEqual(
-                        abs(left_gap - right_gap),
-                        2,
-                        f"{label} horizontally off-center: left_gap={left_gap}, right_gap={right_gap}",
-                    )
-                    self.assertLessEqual(
-                        abs(top_gap - bottom_gap),
-                        2,
-                        f"{label} vertically off-center: top_gap={top_gap}, bottom_gap={bottom_gap}",
-                    )
-
-    def test_real_imagemagick_run_twice_and_missing_backup_no_double_frame(self) -> None:
-        """End-to-end real ImageMagick test (no subprocess mocks) covering rc6/rc7/rc8:
-        1) Run bulk_game_framer.main() on a real PNG -> read_nrv_tag() detects v2 tag.
-        2) Run main() a second time -> byte-identical output, zero re-framing.
-        3) Delete backup and run main() a third time -> byte-identical output, backup NOT seeded.
-        4) Strip NRV_Card chunk -> real structural probe recognizes the rendered NeoRetro card,
-           while a raw 640x480 RGBA Scrappy-like cover (transparent left + white right) returns False.
-        """
-        import contextlib
-        import io
-        import struct
-
-        stage = [336, 80, 623, 339]
-        sw, sh = 288, 260
+    def test_real_imagemagick_v3_idempotent_untagged_and_migrate_legacy(self) -> None:
         fonts_dir = REPO_ROOT / "fonts"
-
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            tdir = root / "templates" / "640x480"
-            tdir.mkdir(parents=True)
-            Image.new("RGBA", (640, 480), (0, 0, 0, 0)).save(tdir / "shell_dark.png")
-            Image.new("RGBA", (640, 480), (0, 0, 0, 0)).save(tdir / "shell_light.png")
-            (tdir / "metrics.json").write_text(
-                json.dumps(
-                    {
-                        "h": 480,
-                        "scale_min": 1.0,
-                        "hdr_bar": [336, 48, 623, 72],
-                        "hdr_bar_r": 4,
-                        "stage": stage,
-                        "stage_w": sw,
-                        "stage_h": sh,
-                        "stage_r": 6,
-                        "font_hdr": 12,
-                        "font_title": 16,
-                        "font_mono": 11,
-                        "text_x": 344,
-                        "line1_y": 370,
-                        "line2_y": 392,
-                        "themes": {
-                            "dark": {"ink": "#FFFFFF", "muted": "#AAAAAA", "hdr_bg": "#2D264C"},
-                            "light": {"ink": "#241D2E", "muted": "#5C526E", "hdr_bg": "#E6DDCE"},
-                        },
-                    }
-                ),
-                encoding="utf-8",
-            )
+            _tdir, cm = self._write_v3_template(root)
+            st = cm["stage"]
+            expected_tag = f"v3;stage={st[0]},{st[1]},{cm['stage_w']},{cm['stage_h']}"
 
             cat = root / "catalogue"
             box = cat / "Atari Lynx" / "box"
@@ -236,30 +165,30 @@ class PixelGeometryTest(unittest.TestCase):
                     bgf.main()
                 return buf.getvalue()
 
-            # Run 1: frames the real cover once and backs up the raw cover.
+            # Run 1: frames raw cover to v3 (300x372) and backs up raw cover
             _run_main("--system", "Atari Lynx")
             first_bytes = cover_p.read_bytes()
             self.assertNotEqual(first_bytes, raw_bytes)
-            self.assertEqual(bgf.read_nrv_tag(cover_p), "v2;stage=336,80,288,260")
+            self.assertEqual(bgf.read_nrv_tag(cover_p), expected_tag)
+            with Image.open(cover_p) as cim:
+                self.assertEqual(cim.size, (300, 372))
             bk_file = bk_root / "Atari Lynx" / "S.T.U.N. Runner.png"
             self.assertEqual(bk_file.read_bytes(), raw_bytes)
-
-            # --list must now report 0 covers for Atari Lynx.
             self.assertEqual(_run_main("--list").strip(), "")
 
-            # Run 2: completely idempotent, output byte-identical.
+            # Run 2: idempotent
             _run_main("--system", "Atari Lynx")
             self.assertEqual(cover_p.read_bytes(), first_bytes)
 
-            # Run 3: delete backup (rc7/rc8 failure scenario) and re-run -> still untouched, no framed backup.
+            # Run 3: delete backup -> still untouched, backup NOT seeded
             bk_file.unlink()
             self.assertEqual(_run_main("--list").strip(), "")
             _run_main("--system", "Atari Lynx")
             self.assertEqual(cover_p.read_bytes(), first_bytes)
             self.assertFalse(bk_file.exists())
 
-            # Strip all tEXt/zTXt chunks from the real rendered card -> structural probe must still detect it.
-            stripped = root / "stripped_card.png"
+            # Strip tEXt/zTXt chunks -> untagged v3 structural probe detects it
+            stripped = root / "stripped_v3.png"
             out_chunks = [b"\x89PNG\r\n\x1a\n"]
             pos = 8
             while pos + 8 <= len(first_bytes):
@@ -273,7 +202,9 @@ class PixelGeometryTest(unittest.TestCase):
             stripped.write_bytes(b"".join(out_chunks))
             self.assertIsNone(bgf.read_nrv_tag(stripped))
 
-            # Build a raw 640x480 RGBA Scrappy-like cover: transparent left half, white boxart on right.
+            # Raw 300x372 cover & raw 640x480 Scrappy-like white cover must return False
+            raw_card_sz = root / "raw_300x372.png"
+            Image.new("RGBA", (300, 372), (240, 240, 240, 255)).save(raw_card_sz)
             scrappy_white = root / "scrappy_white.png"
             sw_img = Image.new("RGBA", (640, 480), (0, 0, 0, 0))
             for y in range(40, 440):
@@ -285,8 +216,25 @@ class PixelGeometryTest(unittest.TestCase):
                 mock.patch.object(bgf, "MAGICK", self.magick_bin),
                 mock.patch.object(bgf, "TPL_ROOT", root / "templates"),
             ):
-                self.assertTrue(bgf.is_fullscreen_vitrine_card(stripped))
+                self.assertTrue(bgf.is_right_pane_vitrine_card(stripped))
+                self.assertFalse(bgf.is_right_pane_vitrine_card(raw_card_sz))
                 self.assertFalse(bgf.is_fullscreen_vitrine_card(scrappy_white))
+
+            # --migrate-legacy upgrades a tagged v2 640x480 card from clean raw backup to v3 (300x372)
+            leg_dir = cat / "LegacySys" / "box"
+            leg_dir.mkdir(parents=True)
+            leg_bk = bk_root / "LegacySys"
+            leg_bk.mkdir(parents=True)
+            leg_card = leg_dir / "Game.png"
+            Image.new("RGBA", (640, 480), (0, 0, 0, 0)).save(leg_card)
+            bgf.nrv_state.inject_png_text(leg_card, "NRV_Card", "v2;stage=332,91,287,262")
+            raw_img.save(leg_bk / "Game.png")
+
+            mig_out = _run_main("--migrate-legacy")
+            self.assertIn("migrated 1/1", mig_out)
+            self.assertEqual(bgf.read_nrv_tag(leg_card), expected_tag)
+            with Image.open(leg_card) as mim:
+                self.assertEqual(mim.size, (300, 372))
 
 
 if __name__ == "__main__":
