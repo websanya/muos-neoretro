@@ -156,6 +156,7 @@ class PixelGeometryTest(unittest.TestCase):
                     mock.patch.object(bgf, "SCREEN_W", sw_file),
                     mock.patch.object(bgf, "SCREEN_H", sh_file),
                     mock.patch.object(bgf.nrv_state, "THEME_ACTIVE_DEFAULT", active_theme),
+                    mock.patch.object(bgf.nrv_state, "BK_DIR", root / "nrv_bk"),
                     mock.patch.object(
                         bgf.nrv_state, "inhibit_idle_sleep", side_effect=lambda: contextlib.nullcontext()
                     ),
