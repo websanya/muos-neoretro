@@ -111,6 +111,28 @@ class ReleaseArtifactsTest(unittest.TestCase):
                     nb_sz, _nb_texts = _png_size_and_text(zf.read(f"{res}/image/none_box.png"))
                     self.assertEqual(nb_sz, (sp.card_w, sp.card_h))
 
+    def test_rg40xx_h_preview_sequence_and_optional_companion_credits(self) -> None:
+        from PIL import Image
+
+        for archive in (self.dark_zip, self.light_zip):
+            with zipfile.ZipFile(archive) as zf:
+                names = set(zf.namelist())
+                self.assertEqual({name for name in names if name.endswith("/preview.gif")}, {"640x480/preview.gif"})
+                prefix = "640x480/"
+                with Image.open(io.BytesIO(zf.read(prefix + "preview.gif"))) as gif:
+                    self.assertEqual(gif.size, (288, 216))
+                    self.assertEqual(gif.n_frames, 4)
+                    self.assertEqual(gif.info.get("loop"), 0)
+                    for index in range(gif.n_frames):
+                        gif.seek(index)
+                        self.assertEqual(gif.info.get("duration"), 1300)
+                        size, _ = _png_size_and_text(zf.read(f"{prefix}preview.{index}.png"))
+                        self.assertEqual(size, gif.size)
+                self.assertEqual(zf.read(prefix + "preview.png"), zf.read(prefix + "preview.0.png"))
+                credits = zf.read("credits.txt").decode("utf-8").splitlines()
+                self.assertEqual(credits[0], "by: Websanya")
+                self.assertTrue(any("Optional Companion:" in line for line in credits))
+
     def test_companion_archive_contains_three_hub_tasks_and_helpers(self) -> None:
         names = self._assert_clean_zip(self.comp_zip)
         found_tasks = {Path(n).name for n in names if n.startswith("task/") and n.endswith(".sh")}

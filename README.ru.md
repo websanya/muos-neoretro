@@ -29,7 +29,7 @@
 
 ![Скриншоты NeoRetro на Anbernic RG 40XX H](assets/previews/live-rg40xxh-overview.png)
 
-![Pickles, непрозрачный HUD-оверлей и мастер настройки Companion на Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
+![Меню паузы Pickles, компактная шкала и задачи Companion на Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
 
 ![Горизонтальная карусель Explore v1.1.0 и компактная шкала громкости на RG 40XX H](assets/previews/v1.1-carousel-and-bar-live.png)
 

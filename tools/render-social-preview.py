@@ -249,7 +249,7 @@ def render_live_overview(live_dir: Path, out_path: Path) -> None:
             [
                 ("02-light-live/01_light_main_menu.png", "Main Menu"),
                 ("02-light-live/02_light_explore_systems.png", "Explore Systems"),
-                ("02-light-live/03_light_collection_live_collage.png", "Live Collection Collage"),
+                ("02-light-live/03_light_game_list.png", "Game List"),
                 ("02-light-live/05_light_config.png", "Configuration"),
             ],
         ),
@@ -276,7 +276,7 @@ def render_live_overview(live_dir: Path, out_path: Path) -> None:
     d = ImageDraw.Draw(bg, "RGBA")
 
     # Top title banner — sized for crisp readability even when GitHub scales to ~838px
-    d.text((pad_x, 28), "NEORETRO v1.0.0  —  LIVE HARDWARE CAPTURE (ANBERNIC RG 40XX H • 640×480)", font=load_font(FONT_SANS_BOLD, 46), fill=(246, 241, 230, 255))
+    d.text((pad_x, 28), "NEORETRO v1.3.0  —  LIVE HARDWARE CAPTURE (ANBERNIC RG 40XX H • 640×480)", font=load_font(FONT_SANS_BOLD, 46), fill=(246, 241, 230, 255))
     d.text((pad_x, 86), "Paired Dark & Light Themes  •  Custom System Cards  •  Live Collection Art  •  muOS 2606.0 Andromeda", font=load_font(FONT_SANS_SEMI, 26), fill=(186, 178, 218, 255))
 
     f_row_title = load_font(FONT_SANS_BOLD, 30)
@@ -309,10 +309,28 @@ def render_live_overview(live_dir: Path, out_path: Path) -> None:
     print(f"Rendered Live Overview -> {out_path} ({W}x{H})")
 
 
+def render_companion_strip(screens_dir: Path, out_path: Path) -> None:
+    """Combine the Pickles pause screen, compact HUD and current Companion entry."""
+    shots = (
+        ("dark_pickles", "Pickles pause menu"),
+        ("light_bar", "Compact Light HUD"),
+        ("wizard", "Optional Companion in Task Toolkit"),
+    )
+    out = Image.new("RGB", (1488, 448), (17, 14, 30))
+    d = ImageDraw.Draw(out)
+    for i, (name, title) in enumerate(shots):
+        x = 24 + i * 488
+        with Image.open(screens_dir / f"{name}.webp") as src:
+            shot = src.convert("RGB").resize((464, 348), Image.Resampling.LANCZOS)
+            out.paste(shot, (x, 24))
+        d.text((x, 391), title, font=load_font(FONT_SANS_SEMI, 22), fill=(235, 226, 249))
+    out.save(out_path, optimize=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa-dir", type=Path, default=None, help="Optional full-res QA preview dir for multi-res gallery")
-    ap.add_argument("--screens-dir", type=Path, default=REPO_ROOT / "site/assets/screens", help="Live v1.1.0 RG 40XX H screenshots dir")
+    ap.add_argument("--screens-dir", type=Path, default=REPO_ROOT / "site/assets/screens", help="Live RG 40XX H screenshots dir")
     ap.add_argument("--live-dir", type=Path, default=None, help="Optional legacy live hardware capture dir")
     ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "assets/previews")
     ap.add_argument("--site-dir", type=Path, default=REPO_ROOT / "site", help="Landing site dir for og-image.png / og-image-ru.png")
@@ -334,6 +352,8 @@ def main() -> None:
         if args.site_dir and (args.site_dir / "assets").is_dir():
             with Image.open(args.out_dir / "multi-res-gallery.png") as im:
                 im.save(args.site_dir / "assets/multi-res-gallery.webp", format="WEBP", quality=92, method=6)
+    if all((args.screens_dir / f"{name}.webp").is_file() for name in ("dark_pickles", "light_bar", "wizard")):
+        render_companion_strip(args.screens_dir, args.out_dir / "pickles-and-overlays-live.png")
     if args.live_dir and (args.live_dir / "01-dark-live/01_dark_main_menu.png").is_file():
         render_live_overview(args.live_dir, args.out_dir / "live-rg40xxh-overview.png")
 

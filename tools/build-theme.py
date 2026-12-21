@@ -18,8 +18,8 @@ Key v1.0 design upgrades:
     trimmed footer button SVGs with clear 1:5 Gestalt spacing.
   - Built-in right vitrine frame on wall/muxplore.png so standard Scrappy/Skraper raw
     covers look framed out of the box while full NeoRetro cards overlap 1-to-1.
-  - 100% generic device-agnostic splashes & previews (personalized on-device by
-    NeoRetro Companion).
+  - Device-agnostic splashes and native previews; the 4:3 gallery uses
+    captures from an RG 40XX H.
 """
 
 from __future__ import annotations
@@ -3303,11 +3303,23 @@ def build_resolution_tree(
     prev1 = render_full_preview(
         default_pal, "explore", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache, showcase_style=showcase_style
     )
-    p0_sm = prev0.resize((spec.preview_w, spec.preview_h), Image.Resampling.LANCZOS)
-    p1_sm = prev1.resize((spec.preview_w, spec.preview_h), Image.Resampling.LANCZOS)
-    save_png_opt(p0_sm, res_dir / "preview.png")
-    save_png_opt(p0_sm, res_dir / "preview.0.png")
-    save_png_opt(p1_sm, res_dir / "preview.1.png")
+    size = (spec.preview_w, spec.preview_h)
+    if spec.name == "640x480":
+        mode = default_pal.lower()
+        screens = REPO_ROOT / "site/assets/screens"
+        frames = []
+        for view in ("main", "carousel", "bar", "config"):
+            with Image.open(screens / f"{mode}_{view}.webp") as capture:
+                frames.append(capture.convert("RGB").resize(size, Image.Resampling.LANCZOS))
+        frames[0].save(
+            res_dir / "preview.gif", save_all=True, append_images=frames[1:],
+            duration=1300, loop=0, optimize=True,
+        )
+    else:
+        frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1)]
+    save_png_opt(frames[0], res_dir / "preview.png")
+    for idx, frame in enumerate(frames):
+        save_png_opt(frame, res_dir / f"preview.{idx}.png")
 
     # Native Andromeda 10-step HUD Overlays (volume / bright / battery, works over Pickles & RetroArch)
     build_overlay_indicators(default_pal, spec, res_dir)
@@ -3333,7 +3345,9 @@ def build_theme_dir(
     (target_dir / "name.txt").write_text(theme_name + "\n", encoding="utf-8")
     (target_dir / "version.txt").write_text(THEME_VERSION + "\n", encoding="utf-8")
     (target_dir / "credits.txt").write_text(
-        f"{theme_name} v{RELEASE_SEMVER} by {AUTHOR_HANDLE} ({REPO_URL})\n"
+        f"by: {AUTHOR_HANDLE}\n"
+        f"{theme_name} v{RELEASE_SEMVER} ({REPO_URL})\n"
+        f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching. {REPO_URL}\n"
         f"Multi-resolution showcase theme for muOS 2606.0 Andromeda+ (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
         f"Fonts: IBM Plex Sans (IBM Corp.) & JetBrains Mono (JetBrains s.r.o.) under SIL OFL 1.1 (see OFL.txt).\n",
         encoding="utf-8",

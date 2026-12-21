@@ -411,7 +411,7 @@
           main: "Main Menu",
           collection: "Collections",
           pickles: "Pickles",
-          wizard: "Setup",
+          wizard: "Legacy Setup",
           hud: "In-Game HUD",
           screensaver: "Screensaver"
         },
@@ -435,7 +435,7 @@
           main: "Animated main menu loop • D-Pad moves across all 8 tiles • A opens item • Config cycles accents • Vol−/Vol+ shows the compact bar • F toggles fullscreen.",
           collection: "D-Pad ▲/▼ browses collections • A opens games • X (or ◀/▶) cycles 2×2 / 2-Tile / 1-Tile collage • Y toggles a sample set • B / Backspace goes back.",
           pickles: "D-Pad ▲/▼ navigates Pickles Pause • A applies (Resume returns to HUD preview, Content Switch opens Explore) • B / Backspace or M resumes.",
-          wizard: "Companion Setup preview • D-Pad ▲/▼ picks a row • A selects Art Only / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B / Backspace goes back.",
+          wizard: "Legacy Companion setup demo (before v1.3.0) • D-Pad ▲/▼ picks a row • A selects Art Only / Full / Custom or toggles modules • ◀/▶ toggles [ON]/[OFF] in Custom • B / Backspace goes back.",
           hud: "Opaque 0..9 in-game HUDs • Vol−/Vol+ or D-Pad ▲/▼ steps 0..9 • ◀/▶ or X cycles Volume / Brightness / Battery • M or A opens Pickles Pause • B / Backspace returns.",
           screensaver: "Playing the 21s NeoRetro screensaver loop. Press any console button or click the screen to wake (Esc exits fullscreen)."
         }
@@ -599,8 +599,8 @@
           },
           {
             badge: "Task Toolkit",
-            title: "Art Only / Full / Custom setup",
-            desc: "Pick static art with no background tasks, Full Setup, or toggle individual modules right on your handheld.",
+            title: "NeoRetro Setup & Menu",
+            desc: "The optional Companion adds three tasks for setup, theme switching and restoring the original settings.",
             dark: "assets/screens/dark_wizard.webp",
             light: "assets/screens/wizard.webp"
           },
@@ -781,7 +781,7 @@
           main: "Меню",
           collection: "Коллекции",
           pickles: "Pickles",
-          wizard: "Настройка",
+          wizard: "Старая настройка",
           hud: "HUD в\u00a0игре",
           screensaver: "Заставка"
         },
@@ -805,7 +805,7 @@
           main: "Живой фон главного меню • крестовина двигает фокус по 8 плиткам • A открывает раздел • Config меняет акцент • Vol−/Vol+ вызывает шкалу • F на весь экран.",
           collection: "▲/▼ листает коллекции • A открывает игры • X (или ◀/▶) меняет сетку коллажа (2×2 / 2 плитки / 1 плитка) • Y добавляет или удаляет подборку • B / Backspace назад.",
           pickles: "▲/▼ листает меню паузы Pickles • A применяет (Resume возвращает к\u00a0HUD, Content Switch открывает Explore) • B / Backspace или M закрывает паузу.",
-          wizard: "Мастер настройки Companion • ▲/▼ выбирает пункт • A включает Art Only / Full / Custom или модуль • ◀/▶ переключает [ON]/[OFF] в\u00a0Custom • B / Backspace назад.",
+          wizard: "Демо старой настройки Companion (до v1.3.0) • ▲/▼ выбирает пункт • A включает Art Only / Full / Custom или модуль • ◀/▶ переключает [ON]/[OFF] в\u00a0Custom • B / Backspace назад.",
           hud: "Непрозрачные оверлеи 0..9 поверх игры • Vol−/Vol+ или ▲/▼ меняет уровень • ◀/▶ или X переключает громкость, яркость и\u00a0батарею • M или A открывает Pickles • B / Backspace назад.",
           screensaver: "Идет 21-секундная заставка NeoRetro. Нажмите любую кнопку консоли или кликните по экрану, чтобы выйти (Esc закрывает фулскрин)."
         }
@@ -969,8 +969,8 @@
           },
           {
             badge: "Task Toolkit",
-            title: "Мастер настройки Companion",
-            desc: "Прямо на консоли выберите только графику без фоновых задач, полную установку или отдельные модули.",
+            title: "NeoRetro Setup & Menu",
+            desc: "Необязательный Companion добавляет три задачи для настройки, смены темы и восстановления исходных параметров.",
             dark: "assets/screens/dark_wizard.webp",
             light: "assets/screens/wizard.webp"
           },

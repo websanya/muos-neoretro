@@ -29,7 +29,7 @@ Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=Neo
 
 ![NeoRetro Live Captures on Anbernic RG 40XX H](assets/previews/live-rg40xxh-overview.png)
 
-![Pickles, Opaque HUD Overlay & Companion Setup on Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
+![Pickles pause menu, compact HUD and Companion tasks on Anbernic RG 40XX H](assets/previews/pickles-and-overlays-live.png)
 
 ![NeoRetro v1.1.0 Horizontal Explore Carousel & Compact Menu Bar on RG 40XX H](assets/previews/v1.1-carousel-and-bar-live.png)
 
