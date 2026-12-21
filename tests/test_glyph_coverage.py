@@ -100,7 +100,7 @@ class GlyphCoverageTest(unittest.TestCase):
             deltas = struct.unpack(f">{seg_count}h", data[deltas_pos : deltas_pos + seg_count * 2])
             ro_pos = deltas_pos + seg_count * 2
             ros = struct.unpack(f">{seg_count}H", data[ro_pos : ro_pos + seg_count * 2])
-            for idx, (s, e, d, ro) in enumerate(zip(starts, ends, deltas, ros)):
+            for idx, (s, e, d, ro) in enumerate(zip(starts, ends, deltas, ros, strict=True)):
                 if s == 0xFFFF:
                     continue
                 for cp in range(s, e + 1):

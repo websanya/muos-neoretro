@@ -638,7 +638,8 @@ def _stop_coll_daemon() -> None:
                     os.kill(int(pdir.name), 15)
             except OSError:
                 continue
-    for pid_p in (RUN_DIR / "coll-watch.pid", Path("/tmp/neoretro-coll-watch.pid")):
+    legacy_pid = Path("/tmp/neoretro-coll-watch.pid")  # nosec B108 - unlink-only cleanup of legacy v1.2 PID file
+    for pid_p in (RUN_DIR / "coll-watch.pid", legacy_pid):
         try:
             pid_p.unlink(missing_ok=True)
         except OSError:
