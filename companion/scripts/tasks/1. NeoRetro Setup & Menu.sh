@@ -26,7 +26,7 @@ if [ ! -d "$COMP_DIR" ] || ! command -v nrv_tr >/dev/null 2>&1 || ! command -v n
 fi
 
 # Remove legacy v1.2.x flat scripts on upgrade.
-_NRV_TASK_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+_NRV_TASK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 nrv_cleanup_legacy_tasks "$_NRV_TASK_DIR"
 
 TASK_BEGIN "neoretro_hub" "$(nrv_tr app_title)"

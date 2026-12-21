@@ -23,7 +23,7 @@ if [ ! -d "$COMP_DIR" ] || ! command -v nrv_tr >/dev/null 2>&1 || ! command -v n
     exit 1
 fi
 
-_NRV_TASK_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+_NRV_TASK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 nrv_cleanup_legacy_tasks "$_NRV_TASK_DIR"
 
 TASK_BEGIN "neoretro_toggle_dn" "$(nrv_tr toggle_title)"
