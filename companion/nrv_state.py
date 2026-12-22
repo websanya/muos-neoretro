@@ -8,6 +8,7 @@ import errno
 import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import struct
@@ -20,6 +21,7 @@ from typing import Any, Iterator
 STORAGE = Path("/run/muos/storage")
 BK_DIR = STORAGE / "backup/neoretro-companion"
 THEME_ACTIVE_DEFAULT = Path("/opt/muos/config/theme/active")
+MUOS_VERSION_DEFAULT = Path("/opt/muos/config/system/version")
 POWER_SETTINGS_DIR = Path("/opt/muos/config/settings/power")
 LOCK_NAME = ".companion.lock"
 STATE_NAME = "state.json"
@@ -165,6 +167,20 @@ def read_active_theme_name(theme_active_path: Path = THEME_ACTIVE_DEFAULT) -> st
         return raw if raw else None
     except OSError:
         return None
+
+
+def read_muos_version_code(version_file: Path = MUOS_VERSION_DEFAULT) -> int | None:
+    """Read the leading 4-digit muOS release code (e.g. 2601, 2606, 2612), or None."""
+    if version_file.is_symlink() or not version_file.is_file():
+        return None
+    try:
+        raw = version_file.read_text(encoding="utf-8", errors="ignore").strip()
+    except OSError:
+        return None
+    m = re.search(r"(?<!\d)(\d{4})(?!\d)", raw)
+    if not m:
+        return None
+    return int(m.group(1))
 
 
 def neoretro_theme_mode(name: str | None) -> str | None:

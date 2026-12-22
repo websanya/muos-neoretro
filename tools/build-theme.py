@@ -54,7 +54,7 @@ FONT_SANS_BOLD = FONTS_DIR / "IBMPlexSans-Bold.ttf"
 FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
-THEME_VERSION = "2606.0_ANDROMEDA"
+THEME_VERSION = "2601.0_JACARANDA"
 RELEASE_SEMVER = "1.3.0"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
@@ -3416,7 +3416,7 @@ def build_theme_dir(
         f"by: {AUTHOR_HANDLE}\n"
         f"{theme_name} v{RELEASE_SEMVER} ({REPO_URL})\n"
         f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching. {REPO_URL}\n"
-        f"Multi-resolution showcase theme for muOS 2606.0 Andromeda+ (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
+        f"Multi-resolution showcase theme for muOS 2601.0 Jacaranda+ & 2606.0 Andromeda+ (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
         f"Fonts: IBM Plex Sans (IBM Corp.) & JetBrains Mono (JetBrains s.r.o.) under SIL OFL 1.1 (see OFL.txt).\n",
         encoding="utf-8",
     )
@@ -3476,9 +3476,14 @@ def build_theme_dir(
             target_dir, default_pal, SPECS[rname], icons_cache, with_mp4=with_mp4, showcase_style=showcase_style
         )
 
+    # Jacaranda 2601.x loads ONLY 1:1 PNG glyphs; build the three PNG fallback trees now
+    # that every <res>/ directory and the shared root glyph/ tree already exist.
+    png_count = theme_glyphs.build_png_glyph_fallbacks(target_dir, resolutions=resolutions)
+    print(f"  Generated {png_count} Jacaranda 1:1 PNG glyph fallbacks")
+
     # Root fallback preview (640x480) & lightweight shared audio
     anchor = "640x480" if "640x480" in previews else resolutions[0]
-    for fn in ("preview.png", "preview.0.png", "preview.1.png"):
+    for fn in ("preview.png", "preview.0.png", "preview.1.png", "preview.2.png", "preview.3.png"):
         shutil.copy2(target_dir / anchor / fn, target_dir / fn)
 
     # Built-in standalone Folder artwork (universal short ROM folder aliases, no default.png

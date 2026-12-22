@@ -274,6 +274,33 @@ class ReconcileEngineTest(unittest.TestCase):
         self.assertEqual((self.visual / "boxartpadding").read_text(encoding="utf-8"), "12")
         self.assertEqual(self.user_init.read_text(encoding="utf-8"), "1")
 
+    def test_jacaranda_2601_minimal_boxart_and_clean_uninstall_restore(self) -> None:
+        bg = rec.boxart_geometry
+
+        # Simulate real 2601.1 Funky Jacaranda visual dir (lacks 2606+ boxartscale/boxartpadding)
+        (self.visual / "boxartscale").unlink()
+        (self.visual / "boxartpadding").unlink()
+        (self.comp / "config.env").write_text("PRESET=custom\nENABLE_VISUAL=1\n", encoding="utf-8")
+        self.version.write_text("2601.1_FUNKY_JACARANDA\n", encoding="utf-8")
+        res = rec.apply_plan(preset="custom")
+        health = rec.check_health()
+        boxart_issue_codes = {i["code"] for i in health["issues"]}
+        self.assertNotIn("legacy_fullscreen_boxart", boxart_issue_codes)
+        self.assertNotIn("boxart_geometry_drift", boxart_issue_codes)
+        self.assertNotIn("gentle_boxart_scale_warning", boxart_issue_codes)
+        self.assertTrue(res["ok"])
+        self.assertEqual((self.visual / "boxart").read_text(encoding="utf-8"), "0")
+        self.assertEqual((self.visual / "boxartalign").read_text(encoding="utf-8"), "8")
+        # 2606-only visual keys must never be created on 2601.x
+        for key in ("boxartscale", "boxartpadding", "boxarttransition", "savescreenshot"):
+            self.assertFalse((self.visual / key).exists(), key)
+
+        # Uninstall: 3-way restore puts the original stock values back
+        rest = bg.restore(self.visual, self.bk)
+        self.assertTrue(rest["ok"])
+        self.assertEqual((self.visual / "boxart").read_text(encoding="utf-8"), "1")
+        self.assertEqual((self.visual / "boxartalign").read_text(encoding="utf-8"), "6")
+
     def test_check_and_repair_detects_legacy_v121_fullscreen_and_v2_cards(self) -> None:
         (self.visual / "boxart").write_text("2", encoding="utf-8")
         (self.visual / "boxartscale").write_text("100", encoding="utf-8")

@@ -15,7 +15,13 @@ Key optical alignment invariants:
 
 from __future__ import annotations
 
+import io
+import shutil
+import subprocess  # nosec B404
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from PIL import Image
 
 C = "#F6F1E6"
 MANIFEST_PATH = Path(__file__).resolve().parent / "muos_glyph_manifest.txt"
@@ -1284,3 +1290,94 @@ def build_all_glyphs(glyph_root: Path) -> int:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content, encoding="utf-8")
     return len(files)
+
+
+_PNG_CACHE: dict[tuple[str, int], bytes] = {}
+
+
+def _rasterize_glyph_png(rsvg_bin: str, svg_text: str, target_h: int) -> bytes:
+    """Rasterize one SVG to an optimized RGBA PNG at `target_h`, memoized by (svg_text, target_h)."""
+    key = (svg_text, target_h)
+    hit = _PNG_CACHE.get(key)
+    if hit is not None:
+        return hit
+    proc = subprocess.run(  # nosec B603
+        [rsvg_bin, "-h", str(target_h)],
+        input=svg_text.encode("utf-8"),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    )
+    img = Image.open(io.BytesIO(proc.stdout)).convert("RGBA")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    data = buf.getvalue()
+    _PNG_CACHE[key] = data
+    return data
+
+
+def build_png_glyph_fallbacks(
+    theme_dir: Path,
+    resolutions: tuple[str, ...] = ("640x480", "720x480", "720x720", "1024x768", "1280x720"),
+) -> int:
+    """Build muOS 2601.x Jacaranda 1:1 PNG glyph fallback trees; returns the number of PNGs written.
+
+    muOS 2601.x loads ONLY `.png` glyphs at 1:1 native pixel size, while muOS 2606.0+ loops
+    extensions in the outer loop (`svg` before `png`) and always resolves the root
+    `glyph/<mod>/<name>.svg`. Three PNG trees mirror upstream MustardOS 2601.1 (root 1x shared
+    by 640x480/720x480/720x720, plus 1024x768 and 1280x720 when requested), and every
+    `muxadjust`/`muxmenuadjust` stem is aliased into `muxcustom` (PNG only, never SVG).
+    """
+    rsvg_bin = shutil.which("rsvg-convert")
+    if not rsvg_bin:
+        raise RuntimeError("rsvg-convert (librsvg) is required to build Jacaranda PNG glyph fallbacks")
+
+    glyph_root = theme_dir / "glyph"
+    trees: list[tuple[Path, dict[str, int]]] = [(glyph_root, {"footer": 24, "header": 24, "default": 26})]
+    if "1024x768" in resolutions:
+        trees.append((theme_dir / "1024x768" / "glyph", {"footer": 36, "header": 37, "default": 46}))
+    if "1280x720" in resolutions:
+        trees.append((theme_dir / "1280x720" / "glyph", {"footer": 32, "header": 36, "default": 34}))
+
+    entries: list[tuple[Path, str]] = []
+    for svg_p in sorted(glyph_root.rglob("*.svg")):
+        entries.append((svg_p.relative_to(glyph_root), svg_p.read_text(encoding="utf-8")))
+
+    jobs: list[tuple[Path, str, int]] = []
+    todo: set[tuple[str, int]] = set()
+    for tree, heights in trees:
+        for rel, svg_text in entries:
+            module = rel.parts[0] if rel.parts else ""
+            target_h = heights.get(module, heights["default"])
+            jobs.append((tree / rel.with_suffix(".png"), svg_text, target_h))
+            key = (svg_text, target_h)
+            if key not in _PNG_CACHE:
+                todo.add(key)
+
+    if todo:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futures = [pool.submit(_rasterize_glyph_png, rsvg_bin, svg_text, target_h) for svg_text, target_h in todo]
+            for future in futures:
+                future.result()
+
+    written = 0
+    for dest, svg_text, target_h in jobs:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(_PNG_CACHE[(svg_text, target_h)])
+        written += 1
+
+    # Legacy 2601.x module rename: muxcustom existed before 2606.0 split muxadjust/muxmenuadjust.
+    for tree, _heights in trees:
+        custom_dir = tree / "muxcustom"
+        custom_dir.mkdir(parents=True, exist_ok=True)
+        for legacy_mod in ("muxadjust", "muxmenuadjust"):
+            mod_dir = tree / legacy_mod
+            if not mod_dir.is_dir():
+                continue
+            for png in sorted(mod_dir.glob("*.png")):
+                alias = custom_dir / png.name
+                if not alias.exists():
+                    alias.write_bytes(png.read_bytes())
+                    written += 1
+
+    return written

@@ -34,6 +34,7 @@ import nrv_state  # noqa: E402
 VISUAL_DIR = Path("/opt/muos/config/visual")
 ADV_DIR = Path("/opt/muos/config/settings/advanced")
 BK_DIR = nrv_state.BK_DIR
+MUOS_VERSION_FILE = nrv_state.MUOS_VERSION_DEFAULT
 
 # Stored values follow the muOS 2606.0 Content > Box Art option order (module/muxcustom.c).
 MODE_BEHIND = 0
@@ -110,6 +111,12 @@ def is_legacy_fullscreen_state(current: dict[str, int | None]) -> bool:
     return current.get("boxartscale") in (None, 0, SCALE_FIT) or current.get("boxartpadding") == PADDING_OFF
 
 
+def is_legacy_2601_build(version_file: Path | None = None) -> bool:
+    """True when the device muOS release code predates 2606 (e.g. 2601.x Jacaranda)."""
+    code = nrv_state.read_muos_version_code(version_file or MUOS_VERSION_FILE)
+    return code is not None and code < 2606
+
+
 def read_pad_div(adv_dir: Path = ADV_DIR) -> int:
     """Return active muOS boxart padding divisor (`{50,100,200,400,600,800}`), default 400."""
     state, idx = read_value_state(adv_dir, PAD_DIV_KEY)
@@ -124,8 +131,17 @@ def padding_for_div(pad_div: int = DEFAULT_PAD_DIV) -> int:
     return max(1, min(100, (PADDING_RIGHT_PANE * div) // DEFAULT_PAD_DIV))
 
 
-def plan_changes(current: dict[str, int | None], pad_div: int = DEFAULT_PAD_DIV) -> dict[str, int]:
-    """Return {key: value} changes to reach safe right-pane geometry (0, 8, 47, pad_for_div)."""
+def plan_changes(
+    current: dict[str, int | None],
+    pad_div: int = DEFAULT_PAD_DIV,
+    *,
+    legacy_2601: bool = False,
+) -> dict[str, int]:
+    """Return {key: value} changes to reach safe right-pane geometry (0, 8, 47, pad_for_div).
+
+    muOS 2601.x Jacaranda has no `boxartscale`/`boxartpadding` visual keys, so with
+    `legacy_2601=True` only `boxart` and `boxartalign` are ever planned.
+    """
     mode = current.get("boxart")
     if box_art_off(mode):
         return {}
@@ -136,6 +152,8 @@ def plan_changes(current: dict[str, int | None], pad_div: int = DEFAULT_PAD_DIV)
         changes["boxart"] = MODE_BEHIND
     if current.get("boxartalign") != ALIGN_MIDDLE_RIGHT:
         changes["boxartalign"] = ALIGN_MIDDLE_RIGHT
+    if legacy_2601:
+        return changes
     if current.get("boxartscale") != SCALE_RIGHT_PANE:
         changes["boxartscale"] = SCALE_RIGHT_PANE
     if current.get("boxartpadding") != target_pad:
@@ -171,10 +189,19 @@ def apply_detailed(
     visual_dir: Path = VISUAL_DIR,
     bk_dir: Path = BK_DIR,
     adv_dir: Path = ADV_DIR,
+    version_file: Path | None = None,
 ) -> dict[str, Any]:
     """Inspect visual settings, back up safely, and apply needed boxart geometry changes."""
+    legacy = is_legacy_2601_build(version_file)
     if visual_dir.is_symlink() or not visual_dir.is_dir():
-        return {"ok": False, "status": "missing_dir", "applied": {}, "skipped": {}, "states": {}}
+        return {
+            "ok": False,
+            "status": "missing_dir",
+            "applied": {},
+            "skipped": {},
+            "states": {},
+            "legacy_2601": legacy,
+        }
 
     pad_div = read_pad_div(adv_dir)
     states = {key: read_value_state(visual_dir, key) for key in KEYS}
@@ -189,6 +216,7 @@ def apply_detailed(
             "states": {k: st for k, (st, _v) in states.items()},
             "pad_div": pad_div,
             "target_padding": padding_for_div(pad_div),
+            "legacy_2601": legacy,
         }
 
     current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
@@ -201,9 +229,10 @@ def apply_detailed(
             "states": {k: st for k, (st, _v) in states.items()},
             "pad_div": pad_div,
             "target_padding": padding_for_div(pad_div),
+            "legacy_2601": legacy,
         }
 
-    planned = plan_changes(current, pad_div=pad_div)
+    planned = plan_changes(current, pad_div=pad_div, legacy_2601=legacy)
     if not planned:
         return {
             "ok": True,
@@ -213,6 +242,7 @@ def apply_detailed(
             "states": {k: st for k, (st, _v) in states.items()},
             "pad_div": pad_div,
             "target_padding": padding_for_div(pad_div),
+            "legacy_2601": legacy,
         }
 
     if bk_dir.is_symlink():
@@ -225,6 +255,7 @@ def apply_detailed(
             "states": {k: st for k, (st, _v) in states.items()},
             "pad_div": pad_div,
             "target_padding": padding_for_div(pad_div),
+            "legacy_2601": legacy,
         }
 
     applied: dict[str, int] = {}
@@ -244,9 +275,10 @@ def apply_detailed(
                 "states": {k: st for k, (st, _v) in states.items()},
                 "pad_div": pad_div,
                 "target_padding": padding_for_div(pad_div),
+                "legacy_2601": legacy,
             }
         current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
-        planned = plan_changes(current, pad_div=pad_div)
+        planned = plan_changes(current, pad_div=pad_div, legacy_2601=legacy)
 
         for key, value in planned.items():
             st, orig_val = states[key]
@@ -275,6 +307,7 @@ def apply_detailed(
         "states": {k: st for k, (st, _v) in states.items()},
         "pad_div": pad_div,
         "target_padding": padding_for_div(pad_div),
+        "legacy_2601": legacy,
     }
 
 
@@ -396,13 +429,19 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--restore", action="store_true", help="3-way restore backed-up visual settings")
     ap.add_argument("--force-restore", action="store_true", help="restore even if user modified setting afterward")
     ap.add_argument("--json", action="store_true", help="emit JSON output")
+    ap.add_argument("--version-file", type=Path, default=None, help="muOS version file for legacy 2601.x detection")
     args = ap.parse_args(argv)
 
     if args.check:
         pad_div = read_pad_div(ADV_DIR)
         states = {key: read_value_state(VISUAL_DIR, key) for key in KEYS}
         current = {key: (val if st == "ok" else None) for key, (st, val) in states.items()}
-        planned = {} if states["boxart"][0] in UNKNOWN_STATES else plan_changes(current, pad_div=pad_div)
+        legacy = is_legacy_2601_build(args.version_file)
+        planned = (
+            {}
+            if states["boxart"][0] in UNKNOWN_STATES
+            else plan_changes(current, pad_div=pad_div, legacy_2601=legacy)
+        )
         print(
             json.dumps(
                 {
@@ -412,6 +451,7 @@ def main(argv: list[str] | None = None) -> int:
                     "pad_div": pad_div,
                     "target_padding": padding_for_div(pad_div),
                     "legacy_fullscreen": is_legacy_fullscreen_state(current),
+                    "legacy_2601": legacy,
                 },
                 sort_keys=True,
             )
@@ -438,7 +478,7 @@ def main(argv: list[str] | None = None) -> int:
             print("Visual settings: nothing to restore", flush=True)
         return 0 if res["ok"] else 1
 
-    res = apply_detailed(VISUAL_DIR, BK_DIR)
+    res = apply_detailed(VISUAL_DIR, BK_DIR, version_file=args.version_file)
     if args.json:
         print(json.dumps(res, sort_keys=True))
         return 0 if res["ok"] else 1

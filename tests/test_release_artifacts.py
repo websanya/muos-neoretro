@@ -85,6 +85,7 @@ class ReleaseArtifactsTest(unittest.TestCase):
                 self.assertIn(meta, name_set, f"{arch.name} missing {meta}")
 
             with zipfile.ZipFile(arch) as zf:
+                self.assertEqual(zf.read("version.txt").decode("utf-8").strip(), "2601.0_JACARANDA")
                 for res in EXPECTED_RESOLUTIONS:
                     plore_ini = f"{res}/scheme/muxplore.ini"
                     plore_list = f"{res}/scheme/muxplore_list.ini"
@@ -110,6 +111,29 @@ class ReleaseArtifactsTest(unittest.TestCase):
                     # Right-pane self-framed none_box.png dimensions
                     nb_sz, _nb_texts = _png_size_and_text(zf.read(f"{res}/image/none_box.png"))
                     self.assertEqual(nb_sz, (sp.card_w, sp.card_h))
+
+    def test_jacaranda_png_glyph_fallbacks(self) -> None:
+        for arch in (self.dark_zip, self.light_zip):
+            names = self._assert_clean_zip(arch)
+            name_set = set(names)
+            with zipfile.ZipFile(arch) as zf:
+                # Root 1x tree shared by 640x480/720x480/720x720 (MustardOS 2601.1 layout)
+                foot_sz, _ = _png_size_and_text(zf.read("glyph/footer/a.png"))
+                self.assertEqual(foot_sz[1], 24)
+                gen_sz, _ = _png_size_and_text(zf.read("glyph/muxconfig/general.png"))
+                self.assertEqual(gen_sz, (26, 26))
+                # Legacy 2601.x muxcustom alias tree includes PNG aliases for 2606 muxadjust & muxmenuadjust stems
+                for prefix in ("glyph", "1024x768/glyph", "1280x720/glyph"):
+                    self.assertIn(f"{prefix}/muxcustom/collection.png", name_set)
+                    self.assertIn(f"{prefix}/muxcustom/menuarrange.png", name_set)
+                self.assertFalse(any(n.startswith("1024x768/glyph/") and n.endswith(".svg") for n in name_set))
+                # HiDPI 1:1 trees
+                sz_1024, _ = _png_size_and_text(zf.read("1024x768/glyph/muxconfig/general.png"))
+                self.assertEqual(sz_1024, (46, 46))
+                sz_1280, _ = _png_size_and_text(zf.read("1280x720/glyph/muxconfig/general.png"))
+                self.assertEqual(sz_1280, (34, 34))
+                # 640x480 reuses the shared root glyph/ tree — no per-resolution duplication
+                self.assertFalse(any(n.startswith("640x480/glyph/") for n in name_set))
 
     def test_rg40xx_h_preview_sequence_and_optional_companion_credits(self) -> None:
         from PIL import Image, ImageChops

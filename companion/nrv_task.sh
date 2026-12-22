@@ -75,6 +75,11 @@ nrv_apply_reconcile() {
     NRV_REC_UNFRAMED=0
     NRV_REC_RA=""
     NRV_REC_ERR=""
+    if ! command -v python3 >/dev/null 2>&1; then
+        NRV_REC_ERR="Python 3 runtime not found on this muOS build"
+        TASK_STATUS "$NRV_REC_ERR"
+        return 1
+    fi
     _nrv_out_tmp=$(mktemp /tmp/.nrv_rec_out.XXXXXX)
     _nrv_rc_tmp=$(mktemp /tmp/.nrv_rec_rc.XXXXXX)
     {

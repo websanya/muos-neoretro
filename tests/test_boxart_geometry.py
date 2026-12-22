@@ -313,5 +313,99 @@ class StateAndApplyRestoreTest(unittest.TestCase):
         self.assertEqual(self.read(self.visual / "boxart"), "1")
 
 
+class Jacaranda2601CompatTest(unittest.TestCase):
+    """muOS 2601.x Jacaranda has no boxartscale/boxartpadding — only boxart + boxartalign."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.visual = self.root / "visual"
+        self.visual.mkdir()
+        self.backup = self.root / "backup"
+        self.version = self.root / "version"
+
+    def test_is_legacy_2601_build_reads_release_code(self) -> None:
+        self.version.write_text("2601.0_JACARANDA\n", encoding="utf-8")
+        self.assertTrue(bg.is_legacy_2601_build(self.version))
+        self.version.write_text("2601.1_FUNKY_JACARANDA\n", encoding="utf-8")
+        self.assertTrue(bg.is_legacy_2601_build(self.version))
+        self.version.write_text("2606.0_ANDROMEDA\n", encoding="utf-8")
+        self.assertFalse(bg.is_legacy_2601_build(self.version))
+        self.version.write_text("2612_SUPERNOVA\n", encoding="utf-8")
+        self.assertFalse(bg.is_legacy_2601_build(self.version))
+        self.version.write_text("2612_SUPERNOVA-2025\n", encoding="utf-8")
+        self.assertFalse(bg.is_legacy_2601_build(self.version))
+        self.assertEqual(nrv_state.read_muos_version_code(self.version), 2612)
+        self.version.write_text("muOS 2601.1_FUNKY_JACARANDA-dev\n", encoding="utf-8")
+        self.assertTrue(bg.is_legacy_2601_build(self.version))
+        self.assertEqual(nrv_state.read_muos_version_code(self.version), 2601)
+        self.assertFalse(bg.is_legacy_2601_build(self.root / "missing"))
+
+    def test_plan_changes_legacy_2601_writes_only_boxart_and_align(self) -> None:
+        current = {"boxart": 2, "boxartalign": 6, "boxartscale": 100, "boxartpadding": 0}
+        self.assertEqual(bg.plan_changes(current, legacy_2601=True), {"boxart": 0, "boxartalign": 8})
+        self.assertEqual(bg.plan_changes({**current, "boxart": 0, "boxartalign": 8}, legacy_2601=True), {})
+
+    def test_apply_detailed_2601_variants_never_create_2606_keys(self) -> None:
+        for idx, text in enumerate(("2601.0_JACARANDA\n", "2601.1_FUNKY_JACARANDA\n")):
+            with self.subTest(version=text.strip()):
+                self.version.write_text(text, encoding="utf-8")
+                vis = self.root / f"visual_{idx}"
+                vis.mkdir()
+                (vis / "boxart").write_text("2", encoding="utf-8")
+                (vis / "boxartalign").write_text("6", encoding="utf-8")
+                res = bg.apply_detailed(vis, self.root / f"bk_{idx}", version_file=self.version)
+                self.assertTrue(res["ok"])
+                self.assertTrue(res["legacy_2601"])
+                self.assertEqual(res["applied"], {"boxart": 0, "boxartalign": 8})
+                self.assertEqual((vis / "boxart").read_text(encoding="utf-8"), "0")
+                self.assertEqual((vis / "boxartalign").read_text(encoding="utf-8"), "8")
+                self.assertFalse((vis / "boxartscale").exists())
+                self.assertFalse((vis / "boxartpadding").exists())
+
+    def test_andromeda_and_missing_version_keep_four_key_behavior(self) -> None:
+        self.version.write_text("2606.0_ANDROMEDA\n", encoding="utf-8")
+        self.assertFalse(bg.is_legacy_2601_build(self.version))
+        vis = self.root / "visual_andromeda"
+        vis.mkdir()
+        for key, value in STOCK.items():
+            (vis / key).write_text(str(value), encoding="utf-8")
+        res = bg.apply_detailed(vis, self.root / "bk_andromeda", version_file=self.version)
+        self.assertTrue(res["ok"])
+        self.assertFalse(res["legacy_2601"])
+        self.assertEqual(
+            res["applied"],
+            {"boxart": 0, "boxartalign": 8, "boxartscale": 47, "boxartpadding": 12},
+        )
+
+    def test_upgrade_from_2601_to_2606_on_same_sd_restores_all_four_keys(self) -> None:
+        self.version.write_text("2601.1_FUNKY_JACARANDA\n", encoding="utf-8")
+        (self.visual / "boxart").write_text("1", encoding="utf-8")
+        (self.visual / "boxartalign").write_text("6", encoding="utf-8")
+
+        res = bg.apply_detailed(self.visual, self.backup, version_file=self.version)
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["legacy_2601"])
+        self.assertEqual(res["applied"], {"boxart": 0, "boxartalign": 8})
+
+        # Simulate OS upgrade to 2606.0: stock visual gains boxartscale/boxartpadding.
+        self.version.write_text("2606.0_ANDROMEDA\n", encoding="utf-8")
+        (self.visual / "boxartscale").write_text("0", encoding="utf-8")
+        (self.visual / "boxartpadding").write_text("15", encoding="utf-8")
+
+        res = bg.apply_detailed(self.visual, self.backup, version_file=self.version)
+        self.assertTrue(res["ok"])
+        self.assertFalse(res["legacy_2601"])
+        self.assertEqual(res["applied"], {"boxartscale": 47, "boxartpadding": 12})
+
+        rest = bg.restore(self.visual, self.backup)
+        self.assertTrue(rest["ok"])
+        self.assertEqual((self.visual / "boxart").read_text(encoding="utf-8"), "1")
+        self.assertEqual((self.visual / "boxartalign").read_text(encoding="utf-8"), "6")
+        self.assertEqual((self.visual / "boxartscale").read_text(encoding="utf-8"), "0")
+        self.assertEqual((self.visual / "boxartpadding").read_text(encoding="utf-8"), "15")
+
+
 if __name__ == "__main__":
     unittest.main()

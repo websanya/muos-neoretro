@@ -532,6 +532,12 @@ def needs_v13_upgrade(
     return False
 
 
+def _is_pre_2606(version_file: Path | None = None) -> bool:
+    """True when the device muOS release code predates 2606 (e.g. 2601.x Jacaranda)."""
+    code = nrv_state.read_muos_version_code(version_file or MUOS_VERSION_FILE)
+    return code is not None and code < 2606
+
+
 def should_reload_frontend(version_file: Path | None = None) -> bool:
     """Return True on muOS builds older than 2612 (e.g. 2606.0 Andromeda) lacking PR #411."""
     vf = version_file or MUOS_VERSION_FILE
@@ -603,7 +609,11 @@ def build_plan(
     # Cross-theme guard (M11): even Gentle writes shared MUOS/info/catalogue/Folder/box
     # and ROM .nogrid markers, so require NeoRetro active unless --force is passed.
     blocked = (not is_neoretro) and (not force)
-    planned_box = {} if (eff_preset == "gentle" or blocked) else boxart_geometry.plan_changes(cur_box, pad_div=pad_div)
+    planned_box = (
+        {}
+        if (eff_preset == "gentle" or blocked)
+        else boxart_geometry.plan_changes(cur_box, pad_div=pad_div, legacy_2601=_is_pre_2606())
+    )
     counts = scan_catalogue_counts()
 
     return {
@@ -686,6 +696,10 @@ def _sync_user_init(enable: bool) -> str | None:
 
 
 def _apply_visual_polish() -> list[str]:
+    if _is_pre_2606():
+        # muOS 2601.x Jacaranda has no boxarttransition/savescreenshot visual keys.
+        return []
+
     warnings: list[str] = []
     BK_DIR.mkdir(parents=True, exist_ok=True)
     for key, val in (("boxarttransition", "13"), ("savescreenshot", "0")):
@@ -933,7 +947,7 @@ def apply_plan(
         if folders_ok or nrv_state.folder_box_has_art(CAT_ROOT):
             nrv_state.retire_theme_folder_aliases(THEME_ROOT, BK_DIR)
 
-        bg_res = boxart_geometry.apply_detailed(VISUAL_DIR, BK_DIR, adv_dir=ADV_DIR)
+        bg_res = boxart_geometry.apply_detailed(VISUAL_DIR, BK_DIR, adv_dir=ADV_DIR, version_file=MUOS_VERSION_FILE)
         if bg_res.get("ok"):
             if bg_res.get("applied"):
                 actions.append("boxart_geometry")
@@ -1005,7 +1019,9 @@ def check_health() -> dict[str, Any]:
         })
 
     if preset == "gentle":
-        if legacy_fs or cur_box.get("boxartscale") not in (None, 0, boxart_geometry.SCALE_RIGHT_PANE):
+        if not _is_pre_2606() and (
+            legacy_fs or cur_box.get("boxartscale") not in (None, 0, boxart_geometry.SCALE_RIGHT_PANE)
+        ):
             issues.append({
                 "code": "gentle_boxart_scale_warning",
                 "message": "Global box art scale/mode differs from NeoRetro v3 (0 or 47%).",
@@ -1019,7 +1035,7 @@ def check_health() -> dict[str, Any]:
             "fixable": True,
         })
     elif not boxart_geometry.box_art_off(cur_box.get("boxart")):
-        drift = boxart_geometry.plan_changes(cur_box, pad_div=pad_div)
+        drift = boxart_geometry.plan_changes(cur_box, pad_div=pad_div, legacy_2601=_is_pre_2606())
         if drift:
             issues.append({
                 "code": "boxart_geometry_drift",
@@ -1108,7 +1124,7 @@ def repair_health(
     py = sys.executable or "python3"
 
     if health["preset"] != "gentle" or fix_boxart:
-        bg = boxart_geometry.apply_detailed(VISUAL_DIR, BK_DIR, adv_dir=ADV_DIR)
+        bg = boxart_geometry.apply_detailed(VISUAL_DIR, BK_DIR, adv_dir=ADV_DIR, version_file=MUOS_VERSION_FILE)
         if bg.get("ok"):
             if bg.get("applied"):
                 actions.append("boxart_geometry")
