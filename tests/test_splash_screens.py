@@ -67,7 +67,7 @@ def _hex_rgb(hex_str: str) -> tuple[int, int, int]:
 
 
 def _rgb_dist(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
-    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b, strict=True)))
 
 
 def _accent_candidates(pal: str) -> list[tuple[int, int, int]]:
