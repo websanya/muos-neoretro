@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-26
+
+### Fixed
+- Expanded legacy Companion task cleanup from v1.0.x-v1.1.x to scan `/opt/muos/share/task` (the directory extracted by muOS and read by `muxtask.c`), `/mnt/usb/MUOS/task`, and root `task/` directories ([#18](https://github.com/websanya/muos-neoretro/pull/18)).
+- Kept cleanup symlink-safe by allowing symlinked task mount roots while refusing symlinked `NeoRetro Tasks` subfolders and symlinked files, and leaving third-party root tasks and numbered `1..3` Hub scripts untouched ([#18](https://github.com/websanya/muos-neoretro/pull/18)).
+- Added silent cleanup via `nrv_state.cleanup_legacy_tasks()` across all 7 Companion Python CLI entrypoints, the boot init script `neoretro-coll-watch.sh`, and `prompt_pager.sh` so even launching an older v1.2.x task removes duplicates without polluting JSON output on stdout ([#18](https://github.com/websanya/muos-neoretro/pull/18)).
+- Added a bilingual `legacy_cleaned` status message in `1. NeoRetro Setup & Menu.sh` and marked a frontend reload when obsolete entries are deleted ([#18](https://github.com/websanya/muos-neoretro/pull/18)).
+- Added shell and Python unit tests covering `NRV_TASK_ROOTS`, root and subfolder cleanup, symlink guards, and Hub uninstall cleanup ([#18](https://github.com/websanya/muos-neoretro/pull/18)).
+
 ## [1.3.1] - 2026-12-26
 
 ### Added
