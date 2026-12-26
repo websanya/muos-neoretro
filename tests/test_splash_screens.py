@@ -17,6 +17,7 @@ No mocks, no hand-crafted images.
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import io
 import math
@@ -51,6 +52,7 @@ _build_theme = _load_module("build_theme", TOOLS_DIR / "build-theme.py")
 ALL_RESOLUTIONS = _layout_spec.ALL_RESOLUTIONS
 SPECS = _layout_spec.SPECS
 PALETTES = _build_theme.PALETTES
+LAUNCH_ITEMS = _build_theme.LAUNCH_ITEMS
 render_transition_screen = _build_theme.render_transition_screen
 
 ALL_KINDS = ("bootlogo", "charge", "reboot", "shutdown", "load", "kiosk", "reset", "warn")
@@ -368,6 +370,69 @@ class TestSplashScreens(unittest.TestCase):
                                 f"packaged {pal} {res} {kind}: indicator not centered "
                                 f"(min_x={min_x}, max_x={max_x}, w={spec.w})",
                             )
+
+    def test_06_no_hardcoded_os_codename_or_companion_fake_boot_bar(self) -> None:
+        banned = ("andromeda", "2606")
+
+        def _flatten(value: Any) -> list[str]:
+            if isinstance(value, str):
+                return [value]
+            out: list[str] = []
+            for part in value:
+                out.extend(_flatten(part))
+            return out
+
+        for item in LAUNCH_ITEMS:
+            for field in ("path", "weblate_tags", "specs"):
+                blob = " ".join(_flatten(item[field])).lower()
+                for token in banned:
+                    self.assertNotIn(
+                        token,
+                        blob,
+                        f"LAUNCH_ITEMS '{item['id']}' field '{field}' hardcodes {token!r}",
+                    )
+
+        def _string_literals(node: ast.AST) -> list[str]:
+            return [
+                n.value.lower()
+                for n in ast.walk(node)
+                if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            ]
+
+        def _function(tree: ast.Module, name: str) -> ast.FunctionDef:
+            return next(
+                n
+                for n in ast.walk(tree)
+                if isinstance(n, ast.FunctionDef) and n.name == name
+            )
+
+        build_tree = ast.parse((ROOT / "tools" / "build-theme.py").read_text(encoding="utf-8"))
+        render_fn = _function(build_tree, "render_transition_screen")
+        for lit in _string_literals(render_fn):
+            for token in ("andromeda", "2606.0"):
+                self.assertNotIn(
+                    token, lit, f"render_transition_screen literal contains {token!r}"
+                )
+
+        personalizer_path = ROOT / "companion" / "device_personalizer.py"
+        personalizer_src = personalizer_path.read_text(encoding="utf-8")
+        personalizer_tree = ast.parse(personalizer_src)
+        for lit in _string_literals(personalizer_tree):
+            for token in ("andromeda", "2606.0"):
+                self.assertNotIn(
+                    token, lit, f"device_personalizer literal contains {token!r}"
+                )
+
+        self.assertNotIn(
+            "rw*0.78",
+            personalizer_src,
+            "fake 78%-fill bootlogo progress bar still present in device_personalizer.py",
+        )
+        self.assertNotIn(
+            "# Progress rail",
+            personalizer_src,
+            "bootlogo progress rail comment/block still present in device_personalizer.py",
+        )
 
 
 if __name__ == "__main__":

@@ -298,11 +298,11 @@ LAUNCH_ITEMS = [
         "id": "info",
         "code": "05 // MUXINFO",
         "title": "Information",
-        "path": "System Telemetry  •  muOS Andromeda",
+        "path": "System Telemetry  •  Device Status",
         "weblate_path": "/opt/muos/device",
-        "weblate_tags": ["muOS 2606.0", "Wi-Fi • BT", "{res}"],
+        "weblate_tags": ["Temp • RAM", "Wi-Fi • BT", "{res}"],
         "specs": [
-            ("FIRMWARE", "muOS 2606.0 Andromeda"),
+            ("SYSTEM", "MustardOS / Linux"),
             ("THEME", f"NeoRetro v{RELEASE_SEMVER}"),
             ("TELEMETRY", "Battery • Storage • Temp"),
             ("NETWORK", "Wi-Fi • Diagnostics"),
@@ -317,7 +317,7 @@ LAUNCH_ITEMS = [
         "title": "Configuration",
         "path": "Display  •  Connectivity  •  Power",
         "weblate_path": "/opt/muos/config",
-        "weblate_tags": ["6× RGB", "{bar}", "2606.0"],
+        "weblate_tags": ["6× RGB", "{bar}", "LVGL"],
         "specs": [
             ("THEME", "Dark & Light + 6 Accents"),
             ("STORAGE", "SD Migration & Backup"),
@@ -334,7 +334,7 @@ LAUNCH_ITEMS = [
         "title": "Reboot System",
         "path": "Warm Restart  •  Sync Storage & Reload",
         "weblate_path": "/sbin/reboot",
-        "weblate_tags": ["FS SYNC", "muOS 2606.0", "{res}"],
+        "weblate_tags": ["FS SYNC", "WARM BOOT", "{res}"],
         "specs": [
             ("FILESYSTEM", "Sync & Clean Remount"),
             ("STATE", "Flush Frontend Cache"),
@@ -351,7 +351,7 @@ LAUNCH_ITEMS = [
         "title": "Shutdown",
         "path": "Safe Power Off  •  Flush Saves & Halt",
         "weblate_path": "/sbin/poweroff",
-        "weblate_tags": ["FS SYNC", "S5", "muOS 2606.0"],
+        "weblate_tags": ["FS SYNC", "S5 HALT", "{res}"],
         "specs": [
             ("SAVES", "Commit SRAM & States"),
             ("STORAGE", "Clean Unmount Storage"),
@@ -1600,7 +1600,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
         img = img_rgba.convert("RGB")
         d = ImageDraw.Draw(img, "RGBA")
         d.text((cx, int(spec.h * 0.675)), "NEORETRO", font=f_big, fill=ink, anchor="mm")
-        d.text((cx, int(spec.h * 0.742)), "MUOS 2606.0 ANDROMEDA", font=f_sub, fill=acc, anchor="mm")
+        d.text((cx, int(spec.h * 0.742)), "MULTI-RESOLUTION MUOS THEME", font=f_sub, fill=acc, anchor="mm")
 
         # Static divider: single accent diamond flanked by muted rules
         # (replaces the 13-segment fake progress bar at int(spec.h * 0.805)).
