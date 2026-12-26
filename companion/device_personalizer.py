@@ -169,9 +169,11 @@ def detect_hardware() -> dict:
     if res not in ("640x480", "720x480", "720x720", "1024x768", "1280x720"):
         res = "640x480"
 
-    ver_raw = _read_txt(MUOS_VER_FILE, "2606.0_ANDROMEDA")
-    ver_clean = ver_raw.replace("_", " ").upper()
-    if not ver_clean.startswith("MUOS"):
+    ver_raw = _read_txt(MUOS_VER_FILE, "MUOS")
+    ver_clean = ver_raw.replace("_", " ").upper().strip()
+    if not ver_clean:
+        ver_clean = "MUOS"
+    elif not ver_clean.startswith("MUOS"):
         ver_clean = f"MUOS {ver_clean}"
 
     has_rgb = _read_flag("led/rgb") == 1 or _read_flag("board/rgb") == 1
@@ -342,7 +344,6 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
     ink_hex = "#F6F1E6" if is_dark else "#241D2E"
     muted_hex = "#ACA3CE" if is_dark else "#6C6076"
     acc_hex = "#E27996" if is_dark else "#8F3B33"
-    border_hex = "#0A0814" if is_dark else "#8C7D68"
 
     art_p = DEVICES_DIR / hw["art"]
     if not art_p.is_file():
@@ -367,10 +368,12 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
         f_tag = max(9, round(10 * sc))
         m_off = round(26 * sc)
         bl = round(20 * sc)
-        rw = round(248 * sc)
-        rh = max(12, round(14 * sc))
-        rx = (w - rw) // 2
-        ry = round(h * 0.805)
+        cx = w // 2
+        cy_div = round(h * 0.812)
+        half = max(4, round(5 * sc))
+        gap = round(10 * sc)
+        span = round(180 * sc)
+        divider_col = "rgba(172,163,206,0.43)" if is_dark else "rgba(108,96,118,0.43)"
 
         cmd = [
             MAGICK, "-size", f"{w}x{h}", f"gradient:{bg_hex}-{'#0F0D1B' if is_dark else '#EFE8DC'}",
@@ -397,11 +400,12 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
             "-font", mono_f, "-pointsize", str(f_sub), "-fill", acc_hex,
             "-gravity", "North", "-annotate", f"+0+{round(h * 0.725)}",
             esc(f"{hw['display']}  •  {hw['muos_ver']}"),
-            # Progress rail
-            "-fill", recess_hex, "-stroke", border_hex, "-strokewidth", "2",
-            "-draw", f"roundrectangle {rx},{ry} {rx+rw},{ry+rh} 4,4",
+            # Static divider: centered accent diamond flanked by muted rules
+            "-stroke", divider_col, "-strokewidth", "2",
+            "-draw", f"line {cx - span // 2},{cy_div} {cx - half - gap},{cy_div}",
+            "-draw", f"line {cx + half + gap},{cy_div} {cx + span // 2},{cy_div}",
             "-fill", acc_hex, "-stroke", "none",
-            "-draw", f"roundrectangle {rx+5},{ry+4} {rx+int(rw*0.78)},{ry+rh-4} 2,2",
+            "-draw", f"polygon {cx},{cy_div - half} {cx + half},{cy_div} {cx},{cy_div + half} {cx - half},{cy_div}",
             # Bottom spec line
             "-font", mono_f, "-pointsize", str(f_tag), "-fill", muted_hex,
             "-gravity", "North", "-annotate", f"+0+{round(h * 0.865)}",

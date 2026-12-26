@@ -89,6 +89,7 @@ jobs:
         run: |
           python3 -m py_compile tools/*.py tools/control-muos-theme companion/*.py tests/*.py
           python3 tools/layout_spec.py
+          python3 -m pip install --no-cache-dir -r requirements-build.txt
           python3 -m unittest discover -s tests -v
           python3 tools/build-site.py --check
 
@@ -144,7 +145,7 @@ jobs:
           REQUIRE_RELEASE_ARTIFACTS: "1"
           REQUIRE_PIXEL_TESTS: "1"
         run: |
-          python3 -m unittest tests/test_release_artifacts.py tests/test_pixel_geometry.py tests/test_profile_simulation.py -v
+          python3 -m unittest tests/test_release_artifacts.py tests/test_pixel_geometry.py tests/test_profile_simulation.py tests/test_splash_screens.py -v
 
       - name: Lint NeoRetro Dark with muos-theme-lint
         uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1
