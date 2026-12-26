@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-26
+
+### Added
+- Lowered the `version.txt` floor to `2601.0_JACARANDA` for muOS 2601.0 Jacaranda and 2601.1 Funky Jacaranda compatibility ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+- Generated 1:1 PNG glyph fallback trees with `theme_glyphs.build_png_glyph_fallbacks()` ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+- Added `nrv_state.read_muos_version_code()` ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+- `companion/boxart_geometry.py` skips missing `boxartscale` and `boxartpadding` keys on builds below 2606 ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+- `companion/nrv_reconcile.py` skips missing `boxarttransition` and `savescreenshot` keys on builds below 2606 ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+- `companion/nrv_reconcile.py` skips gentle `boxartscale` warnings on builds below 2606 ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+- Added a missing-python3 guard to `companion/nrv_task.sh` ([#15](https://github.com/websanya/muos-neoretro/issues/15)).
+
+### Changed
+- Refreshed RG 40XX H live captures.
+- Expanded theme previews to 4 slides across all 5 resolutions (including the standalone list view).
+- Updated landing page preview assets.
+
+### Fixed
+- Replaced static fake progress and battery bars on charge, reboot, shutdown, load, and kiosk splash screens with centered status pills (circular accent dot and high-contrast monospace text) ([#17](https://github.com/websanya/muos-neoretro/pull/17)).
+- Replaced the bootlogo progress bar (both built-in and in `companion/device_personalizer.py`) with a centered accent diamond divider ([#17](https://github.com/websanya/muos-neoretro/pull/17)).
+- Removed hardcoded Andromeda and 2606.0 labels from bootlogo (`MULTI-RESOLUTION MUOS THEME`), muxlaunch system banners (info, config, reboot, shutdown), and `companion/device_personalizer.py` (MUOS fallback) ([#17](https://github.com/websanya/muos-neoretro/pull/17)).
+- Added `tests/test_splash_screens.py` covering all 5 resolutions, WCAG 2.1 contrast, and packaged `.muxthm` archives ([#17](https://github.com/websanya/muos-neoretro/pull/17)).
+
 ## [1.3.0] - 2026-12-21
 
 ### Added

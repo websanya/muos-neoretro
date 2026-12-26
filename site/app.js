@@ -8,9 +8,9 @@
 
   /* __SITE_DATA_START__ */
   const RELEASE = {
-    version: "1.3.0",
-    tag: "v1.3.0",
-    date: "2026-12-21",
+    version: "1.3.1",
+    tag: "v1.3.1",
+    date: "2026-12-26",
     published: "2026-12-04"
   };
 
@@ -381,7 +381,7 @@
         githubLabel: "GitHub"
       },
       hero: {
-        kicker: "muOS 2606.0 Andromeda+ • 5 resolutions",
+        kicker: "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda • 5 resolutions",
         headline: "NeoRetro Dark & Light themes for muOS Andromeda.",
         subhead: "Dark and Light themes built for all 5 muOS Andromeda screen sizes, with 82 console cards, 1,094 custom icons, and opaque in-game HUDs. Both work standalone out of the box, or add the no-SSH Companion pack for carousel view, box art framing, and RetroArch themes.",
         facts: ["82 console cards", "1,094 menu icons", "6 accents + stick RGB"],
@@ -676,7 +676,7 @@
           cta: "Open muos-observer"
         },
         repoTitle: "NeoRetro " + RELEASE.tag,
-        repoBody: "Open source under MIT / GPL-3.0. Built with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1) for muOS 2606.0 Andromeda+.",
+        repoBody: "Open source under MIT / GPL-3.0. Built with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1) for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda.",
         links: {
           github: "GitHub repository",
           release: "Release " + RELEASE.tag,
@@ -685,7 +685,7 @@
           contributing: "Contributing",
           license: "MIT license"
         },
-        bottomNote: "NeoRetro for muOS 2606.0 Andromeda+. Standalone themes and an optional no-SSH Companion pack."
+        bottomNote: "NeoRetro for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda. Standalone themes and an optional no-SSH Companion pack."
       },
       lightbox: {
         close: "Close"
@@ -751,7 +751,7 @@
         githubLabel: "GitHub"
       },
       hero: {
-        kicker: "muOS 2606.0 Andromeda+, 5 родных разрешений",
+        kicker: "muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda, 5 родных разрешений",
         headline: "Темы NeoRetro Dark и\u00a0Light для muOS Andromeda.",
         subhead: "Темная и\u00a0светлая темы для всех 5 размеров экрана muOS Andromeda: 82 карточки консолей, 1\u00a0094 свои иконки меню и\u00a0непрозрачные оверлеи поверх игр. Темы работают сами по себе, а\u00a0пакет Companion без SSH добавляет карусель Explore, рамки для обложек и\u00a0оформление RetroArch.",
         facts: ["82 карточки консолей", "1\u00a0094 иконки меню", "6 акцентов + RGB стиков"],
@@ -1046,7 +1046,7 @@
           cta: "Открыть muos-observer"
         },
         repoTitle: "NeoRetro " + RELEASE.tag,
-        repoBody: "Открытый код под лицензией MIT / GPL-3.0. Сделано для muOS 2606.0 Andromeda+ со шрифтами IBM Plex Sans и\u00a0JetBrains Mono (SIL OFL 1.1).",
+        repoBody: "Открытый код под лицензией MIT / GPL-3.0. Сделано для muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda, со шрифтами IBM Plex Sans и\u00a0JetBrains Mono (SIL OFL 1.1).",
         links: {
           github: "Репозиторий на GitHub",
           release: "Релиз " + RELEASE.tag,
@@ -1055,7 +1055,7 @@
           contributing: "Разработчикам",
           license: "Лицензия MIT"
         },
-        bottomNote: "NeoRetro для muOS 2606.0 Andromeda+. Самостоятельные темы и\u00a0дополнительный пакет Companion без SSH."
+        bottomNote: "NeoRetro для muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda. Самостоятельные темы и\u00a0дополнительный пакет Companion без SSH."
       },
       lightbox: {
         close: "Закрыть"

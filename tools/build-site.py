@@ -109,7 +109,7 @@ def build_json_ld(data: dict, lang: str) -> str:
 
     if is_ru:
         sw_desc = (
-            "Темная и светлая темы (.muxthm) для muOS (MustardOS) 2606.0 Andromeda+ "
+            "Темная и светлая темы (.muxthm) для muOS (MustardOS) 2601.0 Jacaranda и новее, включая 2606.0 Andromeda "
             "с отдельной версткой под 5 родных разрешений (640x480, 720x480, 720x720, 1024x768, 1280x720), "
             "1 094 собственными монохромными иконками меню, непрозрачными оверлеями поверх Pickles и RetroArch "
             "и дополнительным пакетом Companion без SSH с 82 карточками систем."
@@ -128,17 +128,17 @@ def build_json_ld(data: dict, lang: str) -> str:
             "виды Explore, синхронизация тем RetroArch (Ozone, XMB, RGUI), смена День/Ночь "
             "и откат Uninstall & Restore, интерфейс на EN или RU по языку muOS."
         )
-        comp_req = "Встроенные в muOS 2606.0 Andromeda+ Python 3.11 stdlib, POSIX sh и ImageMagick"
+        comp_req = "Встроенные в muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda, Python 3.11 stdlib, POSIX sh и ImageMagick"
         v1_name = "NeoRetro: 21-секундная заставка на 7 консолей"
         v1_desc = plain_md(d["efficiency"]["clipCaptions"]["screensaver"])
         v2_name = "NeoRetro: 60-секундная запись вживую на Anbernic RG 40XX H"
         v2_desc = plain_md(d["efficiency"]["clipCaptions"]["walkthrough"])
-        sw_req = "muOS 2606.0 Andromeda или новее на консолях 640x480, 720x480, 720x720, 1024x768 или 1280x720"
+        sw_req = "muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda, на консолях 640x480, 720x480, 720x720, 1024x768 или 1280x720"
         hub_crumb = "Проекты websanya"
         page_crumb = "NeoRetro для muOS"
     else:
         sw_desc = (
-            "Dark and Light .muxthm theme pair for muOS (MustardOS) 2606.0 Andromeda+ "
+            "Dark and Light .muxthm theme pair for muOS (MustardOS) 2601.0 Jacaranda and newer, including 2606.0 Andromeda "
             "with native layouts for 640x480, 720x480, 720x720, 1024x768, and 1280x720 handhelds, "
             "1,094 custom monochrome menu icons, opaque Pickles and RetroArch HUD overlays, "
             "and an optional no-SSH Companion pack covering all 82 official muOS platforms."
@@ -157,12 +157,12 @@ def build_json_ld(data: dict, lang: str) -> str:
             "sync (Ozone, XMB, RGUI), Day/Night switching, and full Uninstall & Restore rollback, "
             "with the UI following your muOS language (EN or RU)."
         )
-        comp_req = "muOS 2606.0 Andromeda+ built-in Python 3.11 stdlib, POSIX sh, and ImageMagick"
+        comp_req = "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, built-in Python 3.11 stdlib, POSIX sh, and ImageMagick"
         v1_name = "NeoRetro 21-second 7-console screensaver loop"
         v1_desc = plain_md(d["efficiency"]["clipCaptions"]["screensaver"])
         v2_name = "NeoRetro 60-second live walkthrough on Anbernic RG 40XX H"
         v2_desc = plain_md(d["efficiency"]["clipCaptions"]["walkthrough"])
-        sw_req = "muOS 2606.0 Andromeda or newer on 640x480, 720x480, 720x720, 1024x768, or 1280x720 handhelds"
+        sw_req = "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, on 640x480, 720x480, 720x720, 1024x768, or 1280x720 handhelds"
         hub_crumb = "websanya Open Source"
         page_crumb = "NeoRetro for muOS"
 
@@ -230,7 +230,7 @@ def build_json_ld(data: dict, lang: str) -> str:
                 "description": sw_desc,
                 "url": BASE_URL,
                 "applicationCategory": "DesktopEnhancementApplication",
-                "operatingSystem": "muOS 2606.0 Andromeda+ (Linux ARM64)",
+                "operatingSystem": "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (Linux ARM64)",
                 "softwareVersion": version,
                 "datePublished": published_date,
                 "dateModified": release_date,
@@ -261,7 +261,7 @@ def build_json_ld(data: dict, lang: str) -> str:
                 "name": "NeoRetro Companion",
                 "description": comp_desc,
                 "applicationCategory": "UtilitiesApplication",
-                "operatingSystem": "muOS 2606.0 Andromeda+",
+                "operatingSystem": "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda",
                 "softwareVersion": version,
                 "license": eco["licenseUrl"],
                 "codeRepository": eco["repoUrl"],
@@ -1184,12 +1184,12 @@ def build_llms_txt(data: dict) -> str:
     release_date = rel["date"]
     return f"""# NeoRetro for muOS
 
-> NeoRetro is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) and optional no-SSH Companion pack (`NeoRetro-Companion.muxzip`) for muOS 2606.0 Andromeda+ handhelds across 5 native resolutions, featuring 82 official console cards, 1,094 custom menu icons, opaque HUDs, and RetroArch theme sync. Built by Alexander Goncharov (`websanya`), author of `muos-observer`.
+> NeoRetro is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) and optional no-SSH Companion pack (`NeoRetro-Companion.muxzip`) for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, handhelds across 5 native resolutions, featuring 82 official console cards, 1,094 custom menu icons, opaque HUDs, and RetroArch theme sync. Built by Alexander Goncharov (`websanya`), author of `muos-observer`.
 
 Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver}` (`{release_date}`).
 
 ### Architecture & verified facts
-- Target firmware: muOS 2606.0 Andromeda+ (`BAR_WIDTH`/`BAR_HEIGHT`, Pickles theming, native `<W>x<H>/overlay/` HUDs)
+- Target firmware: muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (`BAR_WIDTH`/`BAR_HEIGHT`, Pickles theming, native `<W>x<H>/overlay/` HUDs)
 - Standalone themes: standard muOS theme assets, 1,094 custom monochrome menu glyphs, and `rgb/` (`rgbconf.sh`) stick LED configs only; zero background scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, Rose / Cyan / Amber) and Light (`#F4EDE0` paper, Terracotta / Jade / Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
@@ -1208,7 +1208,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver
 - Hardware verification boundary: tested live on an Anbernic RG 40XX H (`640x480`); the other 4 resolution layouts were checked on-device via muOS FAQ #48 layout switching
 
 ### Compatibility boundaries
-- Targets muOS 2606.0 Andromeda+ only (not GarlicOS, OnionOS, Knulli, or older muOS releases lacking Andromeda overlays)
+- Targets only muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (not GarlicOS, OnionOS, Knulli, or older muOS releases)
 - Cite as: `NeoRetro for muOS ({ver}) by Alexander Goncharov (websanya)` linking `{BASE_URL}` and `{eco["repoUrl"]}`
 
 ## Pages & documentation

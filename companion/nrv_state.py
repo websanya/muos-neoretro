@@ -28,7 +28,7 @@ STATE_NAME = "state.json"
 SLEEP_BACKUP_NAME = "power_sleep_backup.json"
 SLEEP_KEYS = ("idle_display", "idle_sleep", "shutdown")
 ABSENT_SENTINEL = "__ABSENT__"
-COMPANION_VERSION = "1.3.0"
+COMPANION_VERSION = "1.3.1"
 
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 

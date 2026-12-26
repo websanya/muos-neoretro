@@ -4,7 +4,7 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-NeoRetro (`v1.3.0`) is a Dark and Light theme pair for muOS 2606.0 Andromeda+, with an optional on-device Companion pack.
+NeoRetro (`v1.3.1`) is a Dark and Light theme pair for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, with an optional on-device Companion pack.
 
 Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (on-device Theme Download) and ship dedicated layouts for all 5 native muOS resolutions (`640×480` to `1280×720`) with *IBM Plex Sans* and *JetBrains Mono* fonts. Together, both themes include 6 color alternates with matching stick RGB configs, 1,094 custom monochrome menu glyphs, compact volume and brightness bars, opaque `0..9` in-game HUDs over Pickles and RetroArch, built-in console folder cards (`catalogue/Folder/box/`) for standalone installs, and a soft borderless right-hand stage.
 

@@ -4,7 +4,7 @@
 
 - Canonical page: https://websanya.github.io/muos-neoretro/
 - GitHub: https://github.com/websanya/muos-neoretro
-- Release `v1.3.0`: https://github.com/websanya/muos-neoretro/releases/tag/v1.3.0
+- Release `v1.3.1`: https://github.com/websanya/muos-neoretro/releases/tag/v1.3.1
 - `llms.txt`: https://websanya.github.io/muos-neoretro/llms.txt
 
 ## Three Explore layouts you can switch on the handheld
@@ -84,9 +84,9 @@ Both .muxthm themes work standalone in Classic List view. Add NeoRetro-Companion
 
 Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and keeps your driver and core overrides intact, the safe right pane geometry keeps raw covers inside the pane instead of stretching them fullscreen, legacy 640x480 cards are cropped losslessly inside box/ and box_* dirs with atomic backups, and Uninstall & Restore reverts your originals and all 33 managed RetroArch keys.
 
-- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.0/NeoRetro-Dark.muxthm
-- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.0/NeoRetro-Light.muxthm
-- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.0/NeoRetro-Companion.muxzip
+- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.1/NeoRetro-Dark.muxthm
+- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.1/NeoRetro-Light.muxthm
+- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.1/NeoRetro-Companion.muxzip
 
 ## Common questions
 
