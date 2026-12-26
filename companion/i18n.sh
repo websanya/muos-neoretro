@@ -126,6 +126,7 @@ nrv_tr() {
             uninst_done_skip)   printf "Companion удален (восстановление RetroArch пропущено, копия сохранена)." ;;
             uninst_ra_cancel)   printf "Удаление отменено. Копия RetroArch сохранена." ;;
             last_warns)         printf "Последние предупреждения (%s): %s" "$2" "$3" ;;
+            legacy_cleaned)     printf "Удалены старые пункты задач (%s). Список обновится при выходе из папки." "$2" ;;
             *)                  printf "%s" "$_k" ;;
         esac
     else
@@ -233,6 +234,7 @@ nrv_tr() {
             uninst_done_skip)   printf "NeoRetro Companion uninstalled (RetroArch restore skipped; backup kept)." ;;
             uninst_ra_cancel)   printf "Uninstall cancelled. RetroArch backup kept." ;;
             last_warns)         printf "Last warnings (%s): %s" "$2" "$3" ;;
+            legacy_cleaned)     printf "Removed %s legacy task entries (re-open folder to refresh list)." "$2" ;;
             *)                  printf "%s" "$_k" ;;
         esac
     fi

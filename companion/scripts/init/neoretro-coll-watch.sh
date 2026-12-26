@@ -1,6 +1,7 @@
 #!/bin/sh
 # NeoRetro Live Collection Artwork Watcher (0.0% idle CPU via kernel inotify)
 # Safe by default: does nothing unless ENABLE_COLL_DAEMON=1 in config.env.
+# shellcheck disable=SC1091
 
 umask 022
 
@@ -9,6 +10,12 @@ CFG="$COMP_DIR/config.env"
 RUN_DIR="/run/neoretro-companion"
 PID_FILE="$RUN_DIR/coll-watch.pid"
 LOG_FILE="$RUN_DIR/coll-watch.log"
+
+# Legacy task cleanup runs at every boot, even with the watcher disabled.
+if [ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ]; then
+    . "$COMP_DIR/nrv_task.sh"
+    nrv_cleanup_legacy_tasks
+fi
 
 ENABLE_COLL_DAEMON=0
 load_cfg() {

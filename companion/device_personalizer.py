@@ -713,6 +713,7 @@ def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None
 
 
 def main() -> None:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Hardware-Aware Device Personalizer")
     ap.add_argument("--probe", action="store_true", help="Print detected hardware JSON and exit")
     ap.add_argument("--apply", action="store_true", help="Personalize installed NeoRetro themes + PortMaster card")

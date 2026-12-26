@@ -15,6 +15,7 @@ import struct
 import tempfile
 import time
 import zlib
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -28,7 +29,25 @@ STATE_NAME = "state.json"
 SLEEP_BACKUP_NAME = "power_sleep_backup.json"
 SLEEP_KEYS = ("idle_display", "idle_sleep", "shutdown")
 ABSENT_SENTINEL = "__ABSENT__"
-COMPANION_VERSION = "1.3.1"
+COMPANION_VERSION = "1.3.2"
+
+LEGACY_TASK_FILENAMES: tuple[str, ...] = (
+    "NeoRetro - Setup & Personalize.sh",
+    "NeoRetro - Explore View Mode.sh",
+    "NeoRetro - Frame System Boxart.sh",
+    "NeoRetro - RetroArch Theme.sh",
+    "NeoRetro - Customize Collection.sh",
+    "NeoRetro - Status & Repair.sh",
+    "NeoRetro - Toggle Dark & Light.sh",
+    "NeoRetro - Uninstall & Restore.sh",
+)
+DEFAULT_TASK_ROOTS: tuple[Path, ...] = (
+    Path("/opt/muos/share/task"),
+    Path("/run/muos/storage/task"),
+    Path("/mnt/mmc/MUOS/task"),
+    Path("/mnt/sdcard/MUOS/task"),
+    Path("/mnt/usb/MUOS/task"),
+)
 
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
@@ -67,6 +86,66 @@ KNOWN_CARD_CANVASES: dict[tuple[int, int], str] = {
     (481, 598): "1024x768",
     (601, 570): "1280x720",
 }
+
+
+def cleanup_legacy_tasks(
+    extra_dirs: Sequence[Path | str] | None = None,
+    task_roots: Sequence[Path | str] | None = None,
+) -> int:
+    """Silently remove obsolete task scripts without touching the numbered Hub scripts."""
+    roots: list[Path] = []
+    if task_roots is not None:
+        roots.extend(Path(root) for root in task_roots)
+    else:
+        env_roots = os.environ.get("NRV_TASK_ROOTS", "")
+        if env_roots:
+            roots.extend(Path(root) for root in env_roots.split(":") if root)
+        else:
+            for key in ("MUOS_SHARE_DIR", "MUOS_STORE_DIR"):
+                if base := os.environ.get(key):
+                    roots.append(Path(base) / "task")
+            roots.extend(DEFAULT_TASK_ROOTS)
+
+    subdirs: list[Path] = []
+    for item in extra_dirs or ():
+        path = Path(item)
+        if path.name == "NeoRetro Tasks":
+            subdirs.append(path)
+            roots.append(path.parent)
+        else:
+            roots.append(path)
+
+    def _unlink_regular(path: Path) -> int:
+        try:
+            # Recheck each candidate, so aliases of a previously removed file are not counted.
+            if not path.is_symlink() and path.is_file():
+                path.unlink()
+                return 1
+        except OSError:
+            pass
+        return 0
+
+    cleaned = 0
+    for root in dict.fromkeys(roots):
+        try:
+            if not root.is_dir():
+                continue
+        except OSError:
+            continue
+        subdirs.append(root / "NeoRetro Tasks")
+        cleaned += sum(_unlink_regular(root / name) for name in LEGACY_TASK_FILENAMES)
+
+    for sub in dict.fromkeys(subdirs):
+        try:
+            if sub.is_symlink() or not sub.is_dir():
+                continue
+            cleaned += sum(_unlink_regular(sub / name) for name in LEGACY_TASK_FILENAMES)
+            for path in sub.glob("NeoRetro - *.sh"):
+                if path.name not in LEGACY_TASK_FILENAMES:
+                    cleaned += _unlink_regular(path)
+        except OSError:
+            continue
+    return cleaned
 
 
 def is_safe_target(path: Path) -> bool:

@@ -422,6 +422,7 @@ def restore(
 
 
 def main(argv: list[str] | None = None) -> int:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="Line up muOS box art settings with NeoRetro full-screen cards")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="print current values and planned changes")

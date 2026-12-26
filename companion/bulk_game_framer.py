@@ -875,6 +875,7 @@ def crop_right_half_cards(
 
 
 def main() -> None:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Per-System Bulk Game Card Framer")
     ap.add_argument("--list", action="store_true", help="List catalogue systems containing raw PNGs")
     ap.add_argument("--system", default=None, help="Catalogue system folder name to frame")

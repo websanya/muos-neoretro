@@ -1660,6 +1660,7 @@ def repair_explore(clean_unknown_nogrid: bool = False) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Direction A v3 Explore Carousel Builder")
     ap.add_argument("--mode", choices=["list", "hybrid", "carousel"], default=None)
     ap.add_argument("--consoles-only", action="store_true")
