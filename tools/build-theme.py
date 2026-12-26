@@ -1378,6 +1378,9 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
 
 # ---------------------------------------------------------------------------
 # Generic Transition & Splash Screens (All 5 Resolutions, ZERO RG40XXH text!)
+# Static-only splashes: muxsplash.c renders these PNGs 100% statically, with no
+# fake segmented progress bars or fake battery telemetry. Calm status pill
+# instead. `reset` / `warn` kept verbatim; RELEASE_SEMVER untouched.
 # ---------------------------------------------------------------------------
 def _render_splash_card(
     pal_name: str,
@@ -1390,8 +1393,7 @@ def _render_splash_card(
     sub_accent_hex: str,
     bar_fill_hex: str,
     halo_hex: str,
-    bar_segments: int = 12,
-    draw_battery_bar: bool = False,
+    status_pill_text: str = "",
     draw_bios_rings: bool = False,
     draw_crt_horizon: bool = False,
 ) -> Image.Image:
@@ -1495,30 +1497,53 @@ def _render_splash_card(
     d.text((cx, stage_bot + round(36 * sc)), headline, font=f_big, fill=ink, anchor="mm")
     d.text((cx, stage_bot + round(66 * sc)), subline, font=f_sub, fill=sub_col, anchor="mm")
 
-    rail_y = stage_bot + round(90 * sc)
-    if draw_battery_bar:
-        bw_tot = round(140 * sc)
-        bh_tot = round(32 * sc)
-        bx = cx - bw_tot // 2
-        d.rounded_rectangle([bx, rail_y, bx + bw_tot, rail_y + bh_tot], radius=7, fill=h2rgba(p["recess"]), outline=h2rgba(p["border"]), width=2)
-        d.rounded_rectangle([bx + bw_tot + 2, rail_y + bh_tot // 4, bx + bw_tot + 9, rail_y + 3 * bh_tot // 4], radius=3, fill=h2rgba(p["border"]))
-        seg_w = max(10, round(18 * sc))
-        gap = max(4, round(6 * sc))
-        for si in range(5):
-            sx = bx + 10 + si * (seg_w + gap)
-            if sx + seg_w <= bx + bw_tot - 8:
-                d.rounded_rectangle([sx, rail_y + 6, sx + seg_w, rail_y + bh_tot - 6], radius=3, fill=(*bar_rgb, 240))
-    else:
-        rw_tot = round(card_w * 0.59)
-        rh_tot = max(12, round(14 * sc))
-        rx = cx - rw_tot // 2
-        d.rounded_rectangle([rx, rail_y, rx + rw_tot, rail_y + rh_tot], radius=4, fill=h2rgba(p["recess"]), outline=h2rgba(p["border"]), width=2)
-        step = max(14, round(18 * sc))
-        sw = max(8, round(12 * sc))
-        for si in range(bar_segments):
-            sx = rx + 6 + si * step
-            if sx + sw <= rx + rw_tot - 6:
-                d.rounded_rectangle([sx, rail_y + 4, sx + sw, rail_y + rh_tot - 4], radius=2, fill=(*bar_rgb, 255))
+    # Calm static status pill in the lower slot (replaces fake segmented bar /
+    # fake 5/5 battery bar). Verified clear margin >= round(9 * sc) above and
+    # below on all 5 resolutions against subline (stage_bot + round(66*sc))
+    # and the bottom tag (y0 + card_h - round(24*sc)).
+    if status_pill_text:
+        pill_cy = stage_bot + round(95 * sc)
+        pill_h = max(22, round(24 * sc))
+        pill_r = pill_h // 2
+        dot_r = max(3, round(3.5 * sc))
+        dot_d = 2 * dot_r
+        dot_gap = max(6, round(8 * sc))
+        pad_x = max(12, round(14 * sc))
+
+        pill_size = max(9, round(10 * sc))
+        f_pill = load_font(FONT_MONO_BOLD, pill_size)
+        bb = d.textbbox((0, 0), status_pill_text, font=f_pill)
+        text_w = bb[2] - bb[0]
+        avail_w = card_w - 2 * pad - round(20 * sc)
+        while pill_size > 8 and pad_x + dot_d + dot_gap + text_w + pad_x > avail_w:
+            pill_size -= 1
+            f_pill = load_font(FONT_MONO_BOLD, pill_size)
+            bb = d.textbbox((0, 0), status_pill_text, font=f_pill)
+            text_w = bb[2] - bb[0]
+        pill_w = min(avail_w, pad_x + dot_d + dot_gap + text_w + pad_x)
+
+        # Centered around cx = spec.w // 2 (within 1-2px for inclusive PIL boxes)
+        px0 = cx - pill_w // 2
+        px1 = px0 + pill_w
+        pill_top = pill_cy - pill_h // 2
+        pill_bot = pill_cy + pill_h // 2
+
+        pill_bg = h2rgba(p["recess"]) if is_dark else h2rgba(p["panel2"])
+        pill_outline_w = 1 if sc < 1.3 else 2
+        d.rounded_rectangle(
+            [px0, pill_top, px1, pill_bot],
+            radius=pill_r,
+            fill=pill_bg,
+            outline=p["recess_line"],
+            width=pill_outline_w,
+        )
+
+        dot_cx = px0 + pad_x + dot_r
+        d.ellipse(
+            [dot_cx - dot_r, pill_cy - dot_r, dot_cx + dot_r, pill_cy + dot_r],
+            fill=(*bar_rgb, 255),
+        )
+        d.text((dot_cx + dot_r + dot_gap, pill_cy), status_pill_text, font=f_pill, fill=ink, anchor="lm")
 
     d.text((cx, y0 + card_h - round(24 * sc)), f"NEORETRO  •  MUOS  •  {spec.w}x{spec.h}", font=f_tag, fill=muted, anchor="mm")
     return out
@@ -1577,17 +1602,19 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
         d.text((cx, int(spec.h * 0.675)), "NEORETRO", font=f_big, fill=ink, anchor="mm")
         d.text((cx, int(spec.h * 0.742)), "MUOS 2606.0 ANDROMEDA", font=f_sub, fill=acc, anchor="mm")
 
-        rw = round(248 * sc)
-        rh = max(12, round(14 * sc))
-        rx = cx - rw // 2
-        ry = int(spec.h * 0.805)
-        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=4, fill=h2rgba(p["recess"]), outline=h2rgba(p["border"]), width=2)
-        step = max(11, round(14 * sc))
-        sw = max(7, round(9 * sc))
-        for si in range(13):
-            sx = rx + 6 + si * step
-            if sx + sw <= rx + rw - 6:
-                d.rounded_rectangle([sx, ry + 4, sx + sw, ry + rh - 4], radius=2, fill=acc)
+        # Static divider: single accent diamond flanked by muted rules
+        # (replaces the 13-segment fake progress bar at int(spec.h * 0.805)).
+        cy_div = int(spec.h * 0.812)
+        half = max(4, round(5 * sc))
+        gap = round(10 * sc)
+        span = round(180 * sc)
+        rule_col = h2rgba(p["muted"], 110)
+        d.line([(cx - span // 2, cy_div), (cx - half - gap, cy_div)], fill=rule_col, width=2)
+        d.line([(cx + half + gap, cy_div), (cx + span // 2, cy_div)], fill=rule_col, width=2)
+        d.polygon(
+            [(cx, cy_div - half), (cx + half, cy_div), (cx, cy_div + half), (cx - half, cy_div)],
+            fill=acc,
+        )
         d.text((cx, int(spec.h * 0.88)), f"BOOTING FRONTEND  •  {spec.w}x{spec.h} {spec.aspect_label}", font=f_tag, fill=muted, anchor="mm")
         return img
 
@@ -1602,7 +1629,7 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
             sub_accent_hex=p["accent2"],
             bar_fill_hex=p["accent2"],
             halo_hex=p["accent2"],
-            draw_battery_bar=True,
+            status_pill_text="USB POWER DETECTED  •  PLEASE WAIT",
         )
 
     if kind == "reboot":
@@ -1615,9 +1642,9 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
             subline="SYNCING FILESYSTEMS  •  RELOADING MUOS",
             sub_accent_hex=p["accent2"],
             bar_fill_hex=p["accent2"],
-            bar_segments=11,
             halo_hex=p["accent2"],
             draw_bios_rings=False,
+            status_pill_text="RESTARTING  •  DO NOT REMOVE SD",
         )
 
     if kind == "shutdown":
@@ -1630,9 +1657,9 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
             subline="UNMOUNTING STORAGE  •  FLUSHING CACHE",
             sub_accent_hex=p["accent"],
             bar_fill_hex=p["accent"],
-            bar_segments=15,
             halo_hex=p["accent"],
             draw_crt_horizon=False,
+            status_pill_text="POWERING OFF  •  DO NOT REMOVE SD",
         )
 
     if kind == "load":
@@ -1645,8 +1672,8 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
             subline="MOUNTING CORE  •  PREPARING DISPLAY",
             sub_accent_hex=p["accent"],
             bar_fill_hex=p["accent"],
-            bar_segments=13,
             halo_hex=p["accent"],
+            status_pill_text="LAUNCHING GAME  •  PLEASE WAIT",
         )
 
     if kind in ("reset", "warn"):
@@ -1692,8 +1719,8 @@ def render_transition_screen(pal_name: str, kind: str, spec: ResolutionSpec) -> 
         subline="CONFIGURATION & SYSTEM TOOLS LOCKED",
         sub_accent_hex="56D4CA" if is_dark else "26756A",
         bar_fill_hex="56D4CA" if is_dark else "26756A",
-        bar_segments=10,
         halo_hex=p["accent2"],
+        status_pill_text="RESTRICTED ACCESS  •  TOOLS LOCKED",
     )
 
 
