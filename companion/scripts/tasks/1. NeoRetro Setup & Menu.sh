@@ -27,9 +27,16 @@ fi
 
 # Remove legacy v1.2.x flat scripts on upgrade.
 _NRV_TASK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# Keep the count from the self-clean done while sourcing prompt_pager.sh.
+_nrv_pre_cleaned=${NRV_LEGACY_CLEANED:-0}
 nrv_cleanup_legacy_tasks "$_NRV_TASK_DIR"
+NRV_LEGACY_CLEANED=$((${NRV_LEGACY_CLEANED:-0} + _nrv_pre_cleaned))
 
 TASK_BEGIN "neoretro_hub" "$(nrv_tr app_title)"
+if [ "${NRV_LEGACY_CLEANED:-0}" -gt 0 ]; then
+    NRV_RELOAD_NEEDED=1
+    TASK_STATUS "$(nrv_tr legacy_cleaned "$NRV_LEGACY_CLEANED")"
+fi
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v magick >/dev/null 2>&1; then
     TASK_ERROR "missing_deps" "$(nrv_tr missing_deps)"

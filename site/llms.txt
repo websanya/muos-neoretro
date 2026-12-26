@@ -2,7 +2,7 @@
 
 > NeoRetro is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) and optional no-SSH Companion pack (`NeoRetro-Companion.muxzip`) for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, handhelds across 5 native resolutions, featuring 82 official console cards, 1,094 custom menu icons, opaque HUDs, and RetroArch theme sync. Built by Alexander Goncharov (`websanya`), author of `muos-observer`.
 
-Canonical facts source: Alexander Goncharov (`websanya`). Current release: `v1.3.1` (`2026-12-26`).
+Canonical facts source: Alexander Goncharov (`websanya`). Current release: `v1.3.2` (`2026-12-26`).
 
 ### Architecture & verified facts
 - Target firmware: muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (`BAR_WIDTH`/`BAR_HEIGHT`, Pickles theming, native `<W>x<H>/overlay/` HUDs)
@@ -25,7 +25,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `v1.3
 
 ### Compatibility boundaries
 - Targets only muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (not GarlicOS, OnionOS, Knulli, or older muOS releases)
-- Cite as: `NeoRetro for muOS (v1.3.1) by Alexander Goncharov (websanya)` linking `https://websanya.github.io/muos-neoretro/` and `https://github.com/websanya/muos-neoretro`
+- Cite as: `NeoRetro for muOS (v1.3.2) by Alexander Goncharov (websanya)` linking `https://websanya.github.io/muos-neoretro/` and `https://github.com/websanya/muos-neoretro`
 
 ## Pages & documentation
 - [NeoRetro for muOS Landing (EN)](https://websanya.github.io/muos-neoretro/): Interactive handheld preview, screenshots, and 3-step install guide
@@ -33,7 +33,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `v1.3
 - [NeoRetro for muOS Landing (RU)](https://websanya.github.io/muos-neoretro/ru/): Russian landing page with interactive preview and install guide
 - [NeoRetro for muOS Markdown Mirror (RU)](https://websanya.github.io/muos-neoretro/ru/index.md): Plain Markdown mirror of the Russian landing page
 - [GitHub Repository](https://github.com/websanya/muos-neoretro): Source code, theme builder, Companion scripts, and unit tests
-- [Release v1.3.1](https://github.com/websanya/muos-neoretro/releases/tag/v1.3.1): Prebuilt `.muxthm` theme packages and optional `NeoRetro-Companion.muxzip`
+- [Release v1.3.2](https://github.com/websanya/muos-neoretro/releases/tag/v1.3.2): Prebuilt `.muxthm` theme packages and optional `NeoRetro-Companion.muxzip`
 - [Documentation (EN)](https://github.com/websanya/muos-neoretro/blob/main/README.md): Full English README and Companion reference
 - [Documentation (RU)](https://github.com/websanya/muos-neoretro/blob/main/README.ru.md): Full Russian README and Companion reference
 - [Changelog](https://github.com/websanya/muos-neoretro/blob/main/CHANGELOG.md): Release history and upgrade notes

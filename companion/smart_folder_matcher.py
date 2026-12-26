@@ -278,6 +278,7 @@ def match_and_install() -> int:
 
 
 def main() -> None:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Smart Folder Art Auto-Matcher")
     ap.parse_args()
     match_and_install()

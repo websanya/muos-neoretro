@@ -3,16 +3,26 @@
 
 from __future__ import annotations
 
+import io
 import json
+import os
 import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from companion import nrv_state  # noqa: E402
+
 SCRIPTS_ROOT = REPO_ROOT / "companion" / "scripts"
 PROMPT_PAGER = REPO_ROOT / "companion" / "prompt_pager.sh"
 I18N_SH = REPO_ROOT / "companion" / "i18n.sh"
@@ -173,20 +183,192 @@ class CompanionPromptStaticTest(unittest.TestCase):
             hub_file = tdir / "1. NeoRetro Setup & Menu.sh"
             hub_file.write_text("#!/bin/sh\n", encoding="utf-8")
 
-            # Run the actual cleanup function pointed at our temp dir
-            src = NRV_TASK_SH.read_text(encoding="utf-8").replace(
-                '"/run/muos/storage/task/NeoRetro Tasks"', f'"{tdir}"'
-            ).replace('"/mnt/mmc/MUOS/task/NeoRetro Tasks"', '"/nonexistent-nrv-1"').replace(
-                '"/mnt/sdcard/MUOS/task/NeoRetro Tasks"', '"/nonexistent-nrv-2"'
+            subprocess.run(
+                ["sh", "-c", '. "$1" && nrv_cleanup_legacy_tasks', "cleanup-test", str(NRV_TASK_SH)],
+                env={**os.environ, "NRV_TASK_ROOTS": str(root)},
+                check=True,
             )
-            patched = root / "nrv_task_test.sh"
-            patched.write_text(src, encoding="utf-8")
-            subprocess.run(["sh", "-c", f'. "{patched}"; nrv_cleanup_legacy_tasks'], check=True)
 
             self.assertFalse(old_file.exists())
             self.assertTrue(sym_file.is_symlink())
             self.assertEqual(outside.read_text(encoding="utf-8"), "keep\n")
             self.assertTrue(hub_file.exists())
+
+
+_HUB_TASK_FILENAMES = (
+    "1. NeoRetro Setup & Menu.sh",
+    "2. NeoRetro - Toggle Dark & Light.sh",
+    "3. NeoRetro - Uninstall & Restore.sh",
+)
+
+
+def _cleanup_fixture(base: Path) -> tuple[tuple[Path, ...], tuple[Path, ...], tuple[Path, ...], tuple[Path, ...]]:
+    root = base / "opt/muos/share/task"
+    sub = root / "NeoRetro Tasks"
+    sub.mkdir(parents=True)
+    real_root = base / "real-task-root"
+    real_root.mkdir()
+    linked_root = base / "linked task root"
+    linked_root.symlink_to(real_root, target_is_directory=True)
+    blocked_root = base / "blocked-task-root"
+    blocked_root.mkdir()
+    outside = base / "outside"
+    outside.mkdir()
+    linked_sub = blocked_root / "NeoRetro Tasks"
+    linked_sub.symlink_to(outside, target_is_directory=True)
+
+    removed = (
+        sub / "NeoRetro - Setup & Personalize.sh",
+        root / "NeoRetro - Frame System Boxart.sh",
+        sub / "NeoRetro - Unlisted Legacy Action.sh",
+        real_root / "NeoRetro - Status & Repair.sh",
+    )
+    preserved = (
+        root / "Other Task.sh",
+        root / "NeoRetro - Local Task.sh",
+        outside / "NeoRetro - Customize Collection.sh",
+        *(sub / name for name in _HUB_TASK_FILENAMES),
+    )
+    for path in (*removed, *preserved):
+        path.write_text("fixture\n", encoding="utf-8")
+    linked_flat_file = root / "NeoRetro - Toggle Dark & Light.sh"
+    linked_sub_file = sub / "NeoRetro - Linked Legacy Action.sh"
+    linked_flat_file.symlink_to(preserved[0])
+    linked_sub_file.symlink_to(preserved[2])
+    return (root, linked_root, blocked_root), removed, preserved, (linked_flat_file, linked_sub_file, linked_sub)
+
+
+class TaskCleanupRuntimeTest(unittest.TestCase):
+    def _assert_cleanup(
+        self, removed: tuple[Path, ...], preserved: tuple[Path, ...], links: tuple[Path, ...]
+    ) -> None:
+        for path in removed:
+            self.assertFalse(path.exists(), str(path))
+        for path in preserved:
+            self.assertEqual(path.read_text(encoding="utf-8"), "fixture\n", str(path))
+        for path in links:
+            self.assertTrue(path.is_symlink(), str(path))
+
+    def test_shell_legacy_cleanup_uses_task_roots_and_counts_only_unlinked_files(self) -> None:
+        for shell in SHELLS:
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory() as td:
+                roots, removed, preserved, links = _cleanup_fixture(Path(td))
+                env_roots = ":".join([*(str(root) for root in roots), str(roots[1])])
+                res = subprocess.run(
+                    [
+                        shell, "-c",
+                        '. "$1" && nrv_cleanup_legacy_tasks >/dev/null && '
+                        'printf "%s\\n" "$NRV_LEGACY_CLEANED" && nrv_cleanup_legacy_tasks >/dev/null && '
+                        'printf "%s\\n" "$NRV_LEGACY_CLEANED"',
+                        "cleanup-test", str(NRV_TASK_SH),
+                    ],
+                    env={**os.environ, "NRV_TASK_ROOTS": env_roots},
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(res.stdout.splitlines(), [str(len(removed)), "0"])
+                self._assert_cleanup(removed, preserved, links)
+
+    def test_shell_hub_cleanup_removes_numbered_tasks_and_empty_subdir(self) -> None:
+        for shell in SHELLS:
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory() as td:
+                root = Path(td) / "opt/muos/share/task"
+                sub = root / "NeoRetro Tasks"
+                sub.mkdir(parents=True)
+                removed = (
+                    *(sub / name for name in _HUB_TASK_FILENAMES),
+                    root / "NeoRetro - Status & Repair.sh",
+                    sub / "NeoRetro - RetroArch Theme.sh",
+                    sub / "NeoRetro - Leftover Action.sh",
+                )
+                other = root / "Other Task.sh"
+                for path in (*removed, other):
+                    path.write_text("fixture\n", encoding="utf-8")
+                subprocess.run(
+                    [shell, "-c", '. "$1" && nrv_cleanup_hub_tasks', "cleanup-test", str(NRV_TASK_SH)],
+                    env={**os.environ, "NRV_TASK_ROOTS": str(root)},
+                    check=True,
+                )
+                self._assert_cleanup(removed, (other,), ())
+                self.assertFalse(sub.exists())
+                self.assertTrue(root.is_dir())
+
+    def test_python_legacy_cleanup_with_environment_and_explicit_roots(self) -> None:
+        for explicit in (False, True):
+            with self.subTest(explicit=explicit), tempfile.TemporaryDirectory() as td:
+                base = Path(td)
+                roots, removed, preserved, links = _cleanup_fixture(base)
+                extra_root = base / "extra-root"
+                extra_root.mkdir()
+                extra_sub = base / "extra-parent" / "NeoRetro Tasks"
+                extra_sub.mkdir(parents=True)
+                extra_removed = (
+                    extra_root / "NeoRetro - Uninstall & Restore.sh",
+                    extra_sub / "NeoRetro - Extra Action.sh",
+                    extra_sub.parent / "NeoRetro - RetroArch Theme.sh",
+                )
+                for path in extra_removed:
+                    path.touch()
+                decoy_root = base / "decoy"
+                decoy_root.mkdir()
+                decoy = decoy_root / "NeoRetro - Setup & Personalize.sh"
+                decoy.write_text("fixture\n", encoding="utf-8")
+
+                env_roots = ":".join(("", *(str(root) for root in roots), str(roots[1]), ""))
+                task_roots = (roots[0], str(roots[1]), roots[2], roots[1]) if explicit else None
+                extra_dirs = (extra_root, str(extra_sub), links[-1], roots[0] / "NeoRetro Tasks")
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with (
+                    patch.dict(os.environ, {"NRV_TASK_ROOTS": str(decoy_root) if explicit else env_roots}),
+                    patch.object(nrv_state, "DEFAULT_TASK_ROOTS", (decoy_root,)),
+                    redirect_stdout(stdout),
+                    redirect_stderr(stderr),
+                ):
+                    self.assertEqual(
+                        nrv_state.cleanup_legacy_tasks(extra_dirs=extra_dirs, task_roots=task_roots),
+                        len(removed) + len(extra_removed),
+                    )
+                    self.assertEqual(nrv_state.cleanup_legacy_tasks(extra_dirs, task_roots), 0)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(stderr.getvalue(), "")
+                self._assert_cleanup(removed + extra_removed, (*preserved, decoy), links)
+
+    def test_python_legacy_cleanup_defaults_and_muos_directory_overrides(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            share, store, default = (base / name for name in ("share", "store", "default-task"))
+            roots = (share / "task", store / "task", default)
+            tasks = tuple(root / "NeoRetro - Setup & Personalize.sh" for root in roots)
+            for path in tasks:
+                path.parent.mkdir(parents=True)
+                path.touch()
+            with (
+                patch.dict(os.environ, {"NRV_TASK_ROOTS": "", "MUOS_SHARE_DIR": str(share), "MUOS_STORE_DIR": str(store)}),
+                patch.object(nrv_state, "DEFAULT_TASK_ROOTS", (default,)),
+            ):
+                self.assertEqual(nrv_state.cleanup_legacy_tasks(task_roots=()), 0)
+                self.assertTrue(all(path.is_file() for path in tasks))
+                self.assertEqual(nrv_state.cleanup_legacy_tasks(), len(tasks))
+            self._assert_cleanup(tasks, (), ())
+
+    def test_python_legacy_cleanup_does_not_count_failed_unlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            blocked = root / "NeoRetro - Setup & Personalize.sh"
+            removable = root / "NeoRetro - Explore View Mode.sh"
+            blocked.write_text("fixture\n", encoding="utf-8")
+            removable.touch()
+            original_unlink = Path.unlink
+
+            def unlink(path: Path) -> None:
+                if path == blocked:
+                    raise PermissionError("fixture: refused unlink")
+                original_unlink(path)
+
+            with patch.object(Path, "unlink", unlink):
+                self.assertEqual(nrv_state.cleanup_legacy_tasks(task_roots=(root,)), 1)
+            self._assert_cleanup((removable,), (blocked,), ())
 
 
 class PromptPagerRuntimeTest(unittest.TestCase):

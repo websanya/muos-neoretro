@@ -170,3 +170,16 @@ neoretro_format_frame_list() {
 neoretro_parse_frame_pick() {
     printf "%s" "$1" | sed -e 's/^[0-9][0-9]*\. //' -e 's/ ([0-9][0-9]*)$//'
 }
+
+# Best-effort self-clean so legacy v1.2.x scripts sourcing this file also
+# remove old task entries.
+if ! command -v nrv_cleanup_legacy_tasks >/dev/null 2>&1; then
+    _nrv_pp_task="/run/muos/storage/init/neoretro-companion/nrv_task.sh"
+    if [ -f "$_nrv_pp_task" ] && [ ! -L "$_nrv_pp_task" ]; then
+        # shellcheck disable=SC1090,SC1091
+        . "$_nrv_pp_task"
+    fi
+fi
+if command -v nrv_cleanup_legacy_tasks >/dev/null 2>&1; then
+    nrv_cleanup_legacy_tasks >/dev/null 2>&1 || true
+fi

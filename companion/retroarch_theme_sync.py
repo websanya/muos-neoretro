@@ -970,6 +970,7 @@ def status_info(cfg_path: Path, backup_dir: Path, ra_bin_override: Path | None =
 
 
 def main(argv: list[str] | None = None) -> int:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro RetroArch Theme Sync (Ozone + XMB + RGUI)")
     action = ap.add_mutually_exclusive_group()
     action.add_argument("--apply", action="store_true", help="Apply NeoRetro theme across all 3 RetroArch drivers (default)")

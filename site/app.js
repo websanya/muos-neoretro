@@ -8,8 +8,8 @@
 
   /* __SITE_DATA_START__ */
   const RELEASE = {
-    version: "1.3.1",
-    tag: "v1.3.1",
+    version: "1.3.2",
+    tag: "v1.3.2",
     date: "2026-12-26",
     published: "2026-12-04"
   };

@@ -7,6 +7,7 @@ NRV_BK_DIR="/run/muos/storage/backup/neoretro-companion"
 NRV_RUN_DIR="/run/neoretro-companion"
 NRV_CFG="$NRV_COMP_DIR/config.env"
 NRV_RELOAD_NEEDED=0
+NRV_LEGACY_CLEANED=0
 
 nrv_run_with_status() {
     _nrv_rc_tmp=$(mktemp /tmp/.nrv_rc.XXXXXX)
@@ -38,31 +39,92 @@ nrv_stop_coll_daemon() {
     rm -f -- "$NRV_RUN_DIR/coll-watch.pid" /tmp/neoretro-coll-watch.pid
 }
 
-# Remove legacy v1.2.x flat Task Toolkit scripts on upgrade so Archive Manager
+# A task root may itself be a symlink (muOS mount roots), but a symlinked
+# 'NeoRetro Tasks' subfolder is never traversed.
+nrv_visit_task_sub() {
+    [ -d "$2" ] && [ ! -L "$2" ] || return 0
+    "$1" sub "$2"
+}
+
+nrv_visit_task_root() {
+    [ -n "$2" ] && [ -d "$2" ] || return 0
+    "$1" root "$2"
+    nrv_visit_task_sub "$1" "$2/NeoRetro Tasks"
+}
+
+# Call `$1 root|sub DIR` for every task directory. $2 is an optional extra dir.
+# A non-empty NRV_TASK_ROOTS (':' separated) replaces the default roots.
+nrv_for_each_task_dir() {
+    _nrv_cb="$1"
+    _nrv_extra="${2:-}"
+    if [ -n "${NRV_TASK_ROOTS:-}" ]; then
+        _nrv_rest="$NRV_TASK_ROOTS:"
+        while [ -n "$_nrv_rest" ]; do
+            _nrv_item=${_nrv_rest%%:*}
+            _nrv_rest=${_nrv_rest#*:}
+            nrv_visit_task_root "$_nrv_cb" "$_nrv_item"
+        done
+    else
+        for _nrv_item in \
+            "${MUOS_SHARE_DIR:-/opt/muos/share}/task" \
+            "/opt/muos/share/task" \
+            "${MUOS_STORE_DIR:-/run/muos/storage}/task" \
+            "/run/muos/storage/task" \
+            "/mnt/mmc/MUOS/task" \
+            "/mnt/sdcard/MUOS/task" \
+            "/mnt/usb/MUOS/task"; do
+            nrv_visit_task_root "$_nrv_cb" "$_nrv_item"
+        done
+    fi
+    [ -n "$_nrv_extra" ] || return 0
+    # A trailing slash would make the symlink test follow the link.
+    while :; do
+        case "$_nrv_extra" in
+            ?*/) _nrv_extra=${_nrv_extra%/} ;;
+            *) break ;;
+        esac
+    done
+    if [ "$(basename -- "$_nrv_extra")" = "NeoRetro Tasks" ]; then
+        nrv_visit_task_sub "$_nrv_cb" "$_nrv_extra"
+        nrv_visit_task_root "$_nrv_cb" "$(dirname -- "$_nrv_extra")"
+    else
+        nrv_visit_task_root "$_nrv_cb" "$_nrv_extra"
+    fi
+}
+
+nrv_unlink_legacy() {
+    _fp="$1"
+    [ -f "$_fp" ] && [ ! -L "$_fp" ] || return 0
+    if rm -f -- "$_fp" 2>/dev/null && [ ! -e "$_fp" ]; then
+        NRV_LEGACY_CLEANED=$((NRV_LEGACY_CLEANED + 1))
+    fi
+}
+
+nrv_purge_legacy_dir() {
+    for _old in \
+        "NeoRetro - Setup & Personalize.sh" \
+        "NeoRetro - Explore View Mode.sh" \
+        "NeoRetro - Frame System Boxart.sh" \
+        "NeoRetro - RetroArch Theme.sh" \
+        "NeoRetro - Customize Collection.sh" \
+        "NeoRetro - Status & Repair.sh" \
+        "NeoRetro - Toggle Dark & Light.sh" \
+        "NeoRetro - Uninstall & Restore.sh"; do
+        nrv_unlink_legacy "$2/$_old"
+    done
+    [ "$1" = "sub" ] || return 0
+    # Unnumbered pre-v1.3 entries; the numbered Hub scripts never match.
+    for _old in "$2"/NeoRetro\ -\ *.sh; do
+        nrv_unlink_legacy "$_old"
+    done
+}
+
+# Remove legacy v1.0.x-v1.2.x Task Toolkit scripts on upgrade so Archive Manager
 # extraction never leaves duplicate entries alongside the 3-entry Hub.
 nrv_cleanup_legacy_tasks() {
     _nrv_extra_dir="${1:-}"
-    for _tdir in \
-        "$_nrv_extra_dir" \
-        "/run/muos/storage/task/NeoRetro Tasks" \
-        "/mnt/mmc/MUOS/task/NeoRetro Tasks" \
-        "/mnt/sdcard/MUOS/task/NeoRetro Tasks"; do
-        [ -n "$_tdir" ] && [ -d "$_tdir" ] && [ ! -L "$_tdir" ] || continue
-        for _old in \
-            "NeoRetro - Setup & Personalize.sh" \
-            "NeoRetro - Explore View Mode.sh" \
-            "NeoRetro - Frame System Boxart.sh" \
-            "NeoRetro - RetroArch Theme.sh" \
-            "NeoRetro - Customize Collection.sh" \
-            "NeoRetro - Status & Repair.sh" \
-            "NeoRetro - Toggle Dark & Light.sh" \
-            "NeoRetro - Uninstall & Restore.sh"; do
-            _fp="$_tdir/$_old"
-            if [ -f "$_fp" ] && [ ! -L "$_fp" ]; then
-                rm -f -- "$_fp" 2>/dev/null || true
-            fi
-        done
-    done
+    NRV_LEGACY_CLEANED=0
+    nrv_for_each_task_dir nrv_purge_legacy_dir "$_nrv_extra_dir"
 }
 
 # Run nrv_reconcile.py keeping stdout JSON strictly separate from stderr progress lines.
@@ -122,28 +184,25 @@ PY
     [ "$NRV_REC_RC" -eq 0 ] && [ "$NRV_REC_OK" = "1" ]
 }
 
+nrv_purge_hub_dir() {
+    [ "$1" = "sub" ] || return 0
+    for _cur in \
+        "1. NeoRetro Setup & Menu.sh" \
+        "2. NeoRetro - Toggle Dark & Light.sh" \
+        "3. NeoRetro - Uninstall & Restore.sh"; do
+        _fp="$2/$_cur"
+        if [ -f "$_fp" ] && [ ! -L "$_fp" ]; then
+            rm -f -- "$_fp" 2>/dev/null || true
+        fi
+    done
+    rmdir "$2" 2>/dev/null || true
+}
+
 # Remove all 3 v1.3.0 Hub scripts (and empty NeoRetro Tasks folder) during Uninstall.
 nrv_cleanup_hub_tasks() {
     _nrv_extra_dir="${1:-}"
-    for _tdir in \
-        "$_nrv_extra_dir" \
-        "/run/muos/storage/task/NeoRetro Tasks" \
-        "/mnt/mmc/MUOS/task/NeoRetro Tasks" \
-        "/mnt/sdcard/MUOS/task/NeoRetro Tasks"; do
-        [ -n "$_tdir" ] && [ -d "$_tdir" ] && [ ! -L "$_tdir" ] || continue
-        for _cur in \
-            "1. NeoRetro Setup & Menu.sh" \
-            "2. NeoRetro - Toggle Dark & Light.sh" \
-            "3. NeoRetro - Uninstall & Restore.sh"; do
-            _fp="$_tdir/$_cur"
-            if [ -f "$_fp" ] && [ ! -L "$_fp" ]; then
-                rm -f -- "$_fp" 2>/dev/null || true
-            fi
-        done
-        if [ "$(basename "$_tdir")" = "NeoRetro Tasks" ]; then
-            rmdir "$_tdir" 2>/dev/null || true
-        fi
-    done
+    nrv_cleanup_legacy_tasks "$_nrv_extra_dir"
+    nrv_for_each_task_dir nrv_purge_hub_dir "$_nrv_extra_dir"
 }
 
 # On muOS < 2612 (e.g. 2606.0 Andromeda, lacking PR #411), request a clean

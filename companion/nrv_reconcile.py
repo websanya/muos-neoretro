@@ -1162,6 +1162,7 @@ def repair_health(
 
 
 def main(argv: list[str] | None = None) -> int:
+    nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Companion Declarative Reconcile Engine")
     act = ap.add_mutually_exclusive_group(required=True)
     act.add_argument("--plan", action="store_true", help="Inspect active state and print reconcile plan")

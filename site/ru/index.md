@@ -4,7 +4,7 @@
 
 - Каноническая страница: https://websanya.github.io/muos-neoretro/ru/
 - GitHub: https://github.com/websanya/muos-neoretro
-- Релиз `v1.3.1`: https://github.com/websanya/muos-neoretro/releases/tag/v1.3.1
+- Релиз `v1.3.2`: https://github.com/websanya/muos-neoretro/releases/tag/v1.3.2
 - `llms.txt`: https://websanya.github.io/muos-neoretro/llms.txt
 
 ## Три режима списка игр прямо на консоли
@@ -84,9 +84,9 @@
 
 Основные темы .muxthm вообще не трогают RetroArch, настройки обложек и Pickles. Синхронизация RetroArch в Companion включается по желанию и сохраняет ваш движок и настройки ядер, безопасная геометрия правой панели удерживает обычные обложки внутри панели без растяжки на весь экран, старые обложки 640x480 режутся без потерь в папках box/ и box_* с атомарными резервными копиями, а Uninstall & Restore возвращает исходные файлы и все 33 ключа RetroArch.
 
-- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.1/NeoRetro-Dark.muxthm
-- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.1/NeoRetro-Light.muxthm
-- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.1/NeoRetro-Companion.muxzip
+- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.2/NeoRetro-Dark.muxthm
+- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.2/NeoRetro-Light.muxthm
+- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.3.2/NeoRetro-Companion.muxzip
 
 ## Частые вопросы
 
