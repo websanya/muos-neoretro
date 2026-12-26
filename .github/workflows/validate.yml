@@ -75,10 +75,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-qa.txt
+          cache-dependency-path: |
+            requirements-qa.txt
+            requirements-build.txt
 
       - name: Install pinned static analysis tools (pyright & ruff)
-        run: python3 -m pip install --no-cache-dir -r requirements-qa.txt
+        run: python3 -m pip install --no-cache-dir -r requirements-qa.txt -r requirements-build.txt
 
       - name: Run ruff & pyright static checks
         run: |
@@ -144,7 +146,7 @@ jobs:
           REQUIRE_RELEASE_ARTIFACTS: "1"
           REQUIRE_PIXEL_TESTS: "1"
         run: |
-          python3 -m unittest tests/test_release_artifacts.py tests/test_pixel_geometry.py tests/test_profile_simulation.py -v
+          python3 -m unittest tests/test_release_artifacts.py tests/test_pixel_geometry.py tests/test_profile_simulation.py tests/test_splash_screens.py -v
 
       - name: Lint NeoRetro Dark with muos-theme-lint
         uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1
