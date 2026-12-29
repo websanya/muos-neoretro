@@ -3442,7 +3442,8 @@ def build_theme_dir(
     (target_dir / "credits.txt").write_text(
         f"by: {AUTHOR_HANDLE}\n"
         f"{theme_name} v{RELEASE_SEMVER} ({REPO_URL})\n"
-        f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching. {REPO_URL}\n"
+        f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching.\n"
+        f"Support: boosty.to/websanya\n"
         f"Multi-resolution showcase theme for muOS 2601.0 Jacaranda+ & 2606.0 Andromeda+ (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
         f"Fonts: IBM Plex Sans (IBM Corp.) & JetBrains Mono (JetBrains s.r.o.) under SIL OFL 1.1 (see OFL.txt).\n",
         encoding="utf-8",
