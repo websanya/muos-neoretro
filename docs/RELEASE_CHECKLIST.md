@@ -24,5 +24,6 @@ muos-device-lab doctor --profile rg40xx-h
    - Run **Explore View Mode**: switch `List -> Hybrid -> Carousel -> List` under both `NeoRetro-Dark` and `NeoRetro-Light` (#3, #8).
    - Run **Frame System Boxart** on a system with 300x300 mix-images: confirm covers are horizontally & vertically centered in both Collections and Content Explorer (#10).
    - Run `muos-device-lab run tests/e2e/neoretro-companion-regression.json --profile rg40xx-h --json`.
+   - Run [the support QR scenario](../tests/e2e/support-qr-manual.md) on muOS 2601 and 2606 in English and Russian. Record the scan result for [PR #20](https://github.com/websanya/muos-neoretro/pull/20).
 3. **Uninstall & Restore:**
    - Run **NeoRetro - Uninstall & Restore** and verify visual settings, boxart backups, and RetroArch config return to pre-install state.
