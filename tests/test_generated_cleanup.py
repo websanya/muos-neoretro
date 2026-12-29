@@ -269,7 +269,7 @@ class GeneratedCleanupTest(unittest.TestCase):
             'STORAGE = Path("/run/muos/storage")', f'STORAGE = Path({str(storage)!r})')
         (comp / "nrv_state.py").write_text(nrv)
         daynight = (root / "scripts/init/neoretro-daynight.sh").read_text()
-        begin = daynight.index('    CAT_ROOT="/run/muos/storage/info/catalogue"')
+        begin = daynight.index("    _NR_ART_OK=0")
         end = daynight.index('    # Also sync Direction A', begin)
         snippet = daynight[begin:end].replace("/run/muos/storage", str(storage))
         env = dict(__import__("os").environ, COMP_DIR=str(comp), NRV_BK_DIR=str(bk), TARGET_MODE="light")

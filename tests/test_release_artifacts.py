@@ -81,6 +81,28 @@ class ReleaseArtifactsTest(unittest.TestCase):
                 self.assertNotIn(bad, name, f"Forbidden junk entry {name!r} in {path.name}")
         return names
 
+    def test_splash_metadata(self) -> None:
+        for path in (self.dark_zip, self.light_zip):
+            with zipfile.ZipFile(path) as archive:
+                palettes = {Path(p).stem for p in archive.namelist()
+                            if p.startswith("alternate/") and p.endswith(".ini")}
+                expected = ({"Dark", "Dark_Cyan", "Dark_Amber"} if path == self.dark_zip
+                            else {"Light", "Light_Jade", "Light_Cobalt"})
+                self.assertEqual(palettes, expected)
+                self.assertIn(archive.read("active.txt").decode().strip(), palettes)
+                for palette in palettes:
+                    ini = configparser.ConfigParser(interpolation=None)
+                    ini.read_string(archive.read(f"alternate/{palette}.ini").decode())
+                    for role in ("bootlogo", "reboot", "shutdown", "charge", "load", "reset"):
+                        with self.subTest(palette=palette, role=role):
+                            meta = json.loads(archive.read(f"alternate/{palette}_{role}.json"))
+                            if role != "reset":
+                                self.assertEqual(meta["background_colour"], ini["background"]["BACKGROUND"])
+                                self.assertEqual(meta["background_gradient_colour"], ini["background"]["BACKGROUND_GRADIENT_COLOR"])
+                            for key in ("background_colour", "background_gradient_colour", "png_recolour"):
+                                self.assertRegex(meta[key], r"^[0-9a-fA-F]{6}$")
+                            self.assertEqual(meta["png_recolour_alpha"], 0)
+
     def test_theme_archives_have_all_resolutions_standalone_cards_and_list_default(self) -> None:
         for arch, expected_mode in ((self.dark_zip, "dark"), (self.light_zip, "light")):
             self.assertTrue(nrv_state.is_neoretro_theme(arch.stem))
@@ -92,10 +114,11 @@ class ReleaseArtifactsTest(unittest.TestCase):
 
             with zipfile.ZipFile(arch) as zf:
                 self.assertEqual(zf.read("version.txt").decode("utf-8").strip(), "2601.0_JACARANDA")
-                banner_hashes = json.loads(zf.read(".neoretro.json"))["explore_sha256"]
+                marker = json.loads(zf.read(".neoretro.json"))
                 for res in EXPECTED_RESOLUTIONS:
-                    banner = zf.read(f"{res}/image/static/muxlaunch/explore.png")
-                    self.assertEqual(hashlib.sha256(banner).hexdigest(), banner_hashes[res])
+                    for kind, field in (("static", "explore_sha256"), ("grid", "explore_grid_sha256")):
+                        banner = zf.read(f"{res}/image/{kind}/muxlaunch/explore.png")
+                        self.assertEqual(hashlib.sha256(banner).hexdigest(), marker[field][res])
                     plore_ini = f"{res}/scheme/muxplore.ini"
                     plore_list = f"{res}/scheme/muxplore_list.ini"
                     self.assertIn(plore_ini, name_set)

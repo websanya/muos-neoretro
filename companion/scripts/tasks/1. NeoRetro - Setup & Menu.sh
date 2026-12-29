@@ -60,6 +60,15 @@ if ! command -v python3 >/dev/null 2>&1 || ! command -v magick >/dev/null 2>&1; 
     exit 1
 fi
 
+if ! _upgrade=$(python3 "$COMP_DIR/device_personalizer.py" --refresh-upgrade); then
+    _msg=$(nrv_tr upgrade_failed)
+    TASK_ERROR "upgrade_failed" "$_msg"
+    TASK_COMPLETE "$_msg"
+    exit 1
+fi
+if [ "$_upgrade" = "refreshed" ]; then
+    NRV_RELOAD_NEEDED=1
+fi
 HW_JSON=$(python3 "$COMP_DIR/device_personalizer.py" --probe 2>/dev/null || echo "{}")
 DEV_NAME=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('display','muOS Handheld'))" 2>/dev/null || echo "muOS Handheld")
 RES_STR=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('res','640x480'))" 2>/dev/null || echo "640x480")

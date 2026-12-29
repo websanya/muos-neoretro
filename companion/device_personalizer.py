@@ -271,7 +271,7 @@ def backup_once(src: Path, rel_bucket: str) -> None:
     shutil.copy2(src, dst)
 
 
-def backup_banner(theme: Path, res: str, src: Path, bucket: str) -> bool:
+def backup_banner(theme: Path, res: str, src: Path, bucket: str, *, refresh_only: bool = False) -> bool:
     """Keep the original for repeat renders, but start a new backup on theme upgrade."""
     dst = BACKUP_ROOT / bucket / src.name
     marker = theme / ".neoretro.json"
@@ -287,10 +287,20 @@ def backup_banner(theme: Path, res: str, src: Path, bucket: str) -> bool:
         meta = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {}
     except (ValueError, OSError):
         return False
-    hashes = meta.get("explore_sha256") if isinstance(meta, dict) and bucket.endswith("/static_muxlaunch") else None
+    key = "explore_grid_sha256" if bucket.endswith("/grid_muxlaunch") else "explore_sha256"
+    hashes = meta.get(key) if isinstance(meta, dict) else None
     expected = hashes.get(res) if isinstance(hashes, dict) else None
     clean = src.read_bytes()
     live = hashlib.sha256(clean).hexdigest()
+    if refresh_only:
+        if live != expected or not dst.is_file() or not stamp.is_file():
+            return False
+        previous = stamp.read_text(encoding="utf-8", errors="replace").strip()
+        if previous == live or not re.fullmatch(r"[a-f0-9]{64}", previous):
+            return False
+        # Older installations used the original's digest to protect an unmarked edit.
+        if previous == hashlib.sha256(dst.read_bytes()).hexdigest():
+            return False
     if not dst.exists():
         if expected and live != expected:
             return False
@@ -374,11 +384,11 @@ def find_neoretro_themes() -> list[tuple[Path, str]]:
     return out
 
 
-def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
+def personalize_theme(theme_dir: Path, variant: str, hw: dict, *, refresh_only: bool = False) -> bool:
     res = hw["res"]
     img_dir = theme_dir / res / "image"
     if not img_dir.is_dir():
-        return
+        return False
 
     w, h = hw["w"], hw["h"]
     sc = min(w / 640.0, h / 480.0)
@@ -397,6 +407,10 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
     sans_f = resolve_font("sans")
     mono_f = resolve_font("mono")
     bkt = f"themes/{theme_dir.name}/{res}"
+
+    sh_col = "rgba(0,0,0,0.44)" if is_dark else "rgba(92,76,56,0.18)"
+    if refresh_only:
+        return _render_home(theme_dir, res, art_p, is_dark, sc, acc_hex, sh_col, refresh_only=True)
 
     # 1. Bootlogo (.png + .bmp) — full crisp personalized boot screen with user's exact console!
     boot_png = img_dir / "bootlogo.png"
@@ -498,7 +512,6 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
         )
 
     # 4. Personalize image/charge.png & wall/muxcharge.png (unified 472x396 card, NO hard circle, soft Gaussian shadow!)
-    sh_col = "rgba(0,0,0,0.44)" if is_dark else "rgba(92,76,56,0.18)"
     card_w = min(w - round(84 * sc), round(472 * sc))
     pad_c = round(16 * sc)
     hdr_h_c = round(32 * sc)
@@ -561,7 +574,34 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
             mc,
         )
 
-    # 5. Personalize Main Menu Explore Content hero icon bay & grid tile #1 with user's exact console!
+    return _render_home(theme_dir, res, art_p, is_dark, sc, acc_hex, sh_col)
+
+
+def _render_home(theme_dir: Path, res: str, art_p: Path, is_dark: bool, sc: float,
+                 acc_hex: str, sh_col: str, *, refresh_only: bool = False) -> bool:
+    img_dir = theme_dir / res / "image"
+    bkt = f"themes/{theme_dir.name}/{res}"
+    changed = False
+
+    def render(cmd: list[str], live: Path, kind: str) -> bool:
+        stamp = BACKUP_ROOT / bkt / kind / ".explore.sha256"
+        if not refresh_only:
+            if not atomic_magick(cmd, live):
+                return False
+            nrv_state.atomic_write_text(stamp, hashlib.sha256(live.read_bytes()).hexdigest())
+            return True
+
+        # Publish the stamp first. If interrupted, the stock image still qualifies for a retry.
+        with tempfile.TemporaryDirectory(dir=live.parent, prefix=".nrv_home_") as tmp:
+            staged = Path(tmp) / live.name
+            if not atomic_magick(cmd, staged):
+                raise OSError("Could not render Home artwork")
+            if live.is_symlink() or live.read_bytes() != (stamp.parent / live.name).read_bytes():
+                return False
+            nrv_state.atomic_write_text(stamp, hashlib.sha256(staged.read_bytes()).hexdigest())
+            os.replace(staged, live)
+            return True
+
     metrics_p = TPL_ROOT / res / "metrics.json"
     if metrics_p.is_file():
         cm = json.loads(metrics_p.read_text(encoding="utf-8"))
@@ -570,7 +610,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
 
         # 5a. Upper showcase banner Icon Bay (`static/muxlaunch/explore.png`)
         exp_ov = img_dir / "static/muxlaunch/explore.png"
-        if bay and backup_banner(theme_dir, res, exp_ov, f"{bkt}/static_muxlaunch"):
+        if bay and backup_banner(theme_dir, res, exp_ov, f"{bkt}/static_muxlaunch", refresh_only=refresh_only):
             src_clean = BACKUP_ROOT / f"{bkt}/static_muxlaunch" / exp_ov.name
             bx0, by0, bay_s, bay_r = [int(v) for v in bay]
             bay_bg = "#120E20" if is_dark else "#F2ECE0"
@@ -584,7 +624,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
                 off = ((dy // step) % 2) * (step // 2)
                 for dx in range(step // 2 + off, bay_s - 6, step):
                     dot_draws.append(f"rectangle {bx0 + dx},{by0 + dy} {bx0 + dx + 1},{by0 + dy + 1}")
-            if atomic_magick(
+            if render(
                 [
                     MAGICK, str(src_clean if src_clean.is_file() else exp_ov),
                     # Refill recessed Icon Bay identically to Explore/Collection stage (#120E20 / #FAF4E8 + dot-grid)
@@ -607,24 +647,37 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
                     "-gravity", "Center", "-geometry", f"+0-{round(2 * sc)}", "-composite", ")",
                     "-gravity", "NorthWest", "-geometry", f"+{bx0}+{by0}", "-composite",
                 ],
-                exp_ov,
+                exp_ov, "static_muxlaunch",
             ):
-                stamp = BACKUP_ROOT / bkt / "static_muxlaunch/.explore.sha256"
-                nrv_state.atomic_write_text(stamp, hashlib.sha256(exp_ov.read_bytes()).hexdigest())
+                changed = True
 
         # 5b. Matching 4x2 grid icon #1 (`grid/muxlaunch/explore.png`)
         exp_grid = img_dir / "grid/muxlaunch/explore.png"
-        if backup_banner(theme_dir, res, exp_grid, f"{bkt}/grid_muxlaunch"):
-            if atomic_magick(
+        if backup_banner(theme_dir, res, exp_grid, f"{bkt}/grid_muxlaunch", refresh_only=refresh_only):
+            if render(
                 [
                     MAGICK, "-size", f"{g_px}x{g_px}", "xc:none",
                     "(", str(art_p), "-filter", "Triangle", "-resize", f"{g_px}x{g_px}", ")",
                     "-gravity", "Center", "-composite",
                 ],
-                exp_grid,
+                exp_grid, "grid_muxlaunch",
             ):
-                stamp = BACKUP_ROOT / bkt / "grid_muxlaunch/.explore.sha256"
-                nrv_state.atomic_write_text(stamp, hashlib.sha256(exp_grid.read_bytes()).hexdigest())
+                changed = True
+    return changed
+
+
+def refresh_home(hw: dict) -> bool:
+    """Restore only previously personalized Home art replaced by a theme archive."""
+    if not nrv_state.is_neoretro_theme(nrv_state.read_active_theme_name()):
+        return False
+    if nrv_state.parse_env(nrv_state.CONFIG_FILE).get("ENABLE_PERSONALIZE") != "1":
+        return False
+    changed = False
+    for theme, variant in find_neoretro_themes():
+        if nrv_state.neoretro_theme_mode(theme.name) == variant:
+            if personalize_theme(theme, variant, hw, refresh_only=True):
+                changed = True
+    return changed
 
 
 def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None = None) -> None:
@@ -760,11 +813,23 @@ def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None
 def main() -> None:
     nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Hardware-Aware Device Personalizer")
+    ap.add_argument("--refresh-upgrade", action="store_true", help="Restore Home and Explore after an upgrade")
     ap.add_argument("--probe", action="store_true", help="Print detected hardware JSON and exit")
     ap.add_argument("--apply", action="store_true", help="Personalize installed NeoRetro themes + PortMaster card")
     args = ap.parse_args()
 
     hw = detect_hardware()
+    if args.refresh_upgrade:
+        from carousel_grid_builder import refresh_explore_layout
+
+        with nrv_state.companion_lock() as locked:
+            if not locked:
+                raise OSError("Could not lock the Companion profile")
+            layout = refresh_explore_layout(find_neoretro_themes(), hw["res"])
+            home = refresh_home(hw)
+        if layout or home:
+            print("refreshed")
+        return
     if args.probe:
         print(json.dumps(hw, indent=2))
         return

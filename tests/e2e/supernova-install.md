@@ -21,6 +21,8 @@ Start each run with MustardOS active, list view, no installed Companion, and no 
 
 In a separate upgrade run, replace a previously framed cover with a new untagged PNG before installation. Include a 640×480 PNG with transparent corners. Check that the old backup cannot replace the new cover during a theme switch or uninstall.
 
+After personalizing Home, extract both themes again, then reinstall Companion. Open Setup & Menu and exit without choosing a preset. The Content card and grid tile should show the handheld in both palettes. Replace the grid image with a custom PNG and reopen Setup. The custom file should stay unchanged.
+
 ## Explore and power on Supernova (#12)
 
 Start with Empty Folders visible and Folder Item Count off. Put five games in one folder and leave another empty. Apply As in Screenshots. The empty folder should disappear and the other label should end in `(5)`. Move the selection onto that folder in the three-slot carousel. At 640×480 its centered frame should measure 196×274 in both palettes. Check the same folders in List. Turn the count off manually and repeat Setup. It should stay off. Uninstall should restore the original empty folder setting.

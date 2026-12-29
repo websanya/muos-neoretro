@@ -44,6 +44,7 @@ nrv_tr() {
             plan_gentle)        printf "Будет: карусель консолей, карточки папок и заставки под %s. Глобальные настройки muOS, автозапуск и RetroArch не меняются. Продолжить?" "$2" ;;
             activate_first)     printf "Сначала включите NeoRetro Dark или Light в Theme Picker." ;;
             config_failed)      printf "Не удалось открыть настройки Companion. Проверьте config.env." ;;
+            upgrade_failed)     printf "Восстановление темы прервано. Проверьте карту и снова откройте настройки NeoRetro." ;;
             layout_original)    printf "Сначала выберите Theme Default в Explore → Layout Style в настройках muOS." ;;
             layout_invalid)     printf "Не удалось прочитать настройки Explore. Проверьте info/layout/global.json." ;;
             plan_non_nr)        printf "Активна тема %s, а не NeoRetro. Сначала включите NeoRetro Dark или Light в Theme Picker." "$2" ;;
@@ -160,6 +161,7 @@ nrv_tr() {
             plan_gentle)        printf "Will set up console carousel, folder cards, and %s splashes. Global muOS settings, autostart, and RetroArch stay untouched. Continue?" "$2" ;;
             activate_first)     printf "Select NeoRetro Dark or Light in Theme Picker first." ;;
             config_failed)      printf "Could not load Companion settings. Check config.env." ;;
+            upgrade_failed)     printf "Theme restore stopped. Check the card and reopen NeoRetro Setup." ;;
             layout_original)    printf "Set Explore Layout Style to Theme Default in muOS before changing it in NeoRetro." ;;
             layout_invalid)     printf "Cannot read the muOS Explore layout. Check info/layout/global.json." ;;
             plan_non_nr)        printf "Active theme is %s, not NeoRetro. Switch to NeoRetro Dark or Light in Theme Picker first." "$2" ;;

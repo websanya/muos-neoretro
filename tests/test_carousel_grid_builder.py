@@ -1325,6 +1325,46 @@ class ExploreCarouselTest(unittest.TestCase):
         self.assert_layout(res_dir, LIST_INI, LIST_WALL)
         self.assertFalse((self.rom_sd1 / "NES/.nogrid").exists())
 
+    def test_upgrade_refresh_restores_only_stock_explore_pairs(self) -> None:
+        dark = make_res_dir(self.theme_root, "NeoRetro Dark")
+        light = make_res_dir(self.theme_root, "NeoRetro-Light")
+        themes = [(dark.parent, "dark"), (light.parent, "light")]
+        cfg = self.tmp / "config.env"
+
+        def refresh() -> int:
+            return cgb.refresh_explore_layout(themes, "640x480")
+
+        with (mock.patch.object(nrv_state, "CONFIG_FILE", cfg),
+              mock.patch.object(nrv_state, "explore_layout_warning", return_value=None) as warning):
+            cfg.write_text("EXPLORE_MODE=hybrid")
+            self.assertEqual(refresh(), 0)
+            self.grid_cfg.write_text("1")
+            warning.return_value = "Custom layout"
+            self.assertEqual(refresh(), 0)
+            warning.return_value = None
+            self.theme_active.write_text("Other")
+            self.assertEqual(refresh(), 0)
+            self.theme_active.write_text("NeoRetro Dark")
+            cfg.write_text("EXPLORE_MODE=list")
+            self.assertEqual(refresh(), 0)
+            cfg.write_text("EXPLORE_MODE=hybrid")
+            (light / "scheme/muxplore.ini").write_text("custom")
+            self.assertEqual(refresh(), 2)
+            self.assertEqual((dark / "scheme/muxplore.ini").read_text(), CAROUSEL_INI)
+            self.assertEqual((dark / "image/wall/muxplore.png").read_bytes(), CAROUSEL_WALL)
+            self.assertEqual((light / "scheme/muxplore.ini").read_text(), "custom")
+            self.assertEqual((light / "image/wall/muxplore.png").read_bytes(), LIST_WALL)
+            self.assertEqual(refresh(), 0)
+            cfg.write_text("EXPLORE_MODE=carousel")
+            (light / "scheme/muxplore.ini").write_text(CAROUSEL_INI)
+            self.assertEqual(refresh(), 1)
+            self.assertEqual(refresh(), 0)
+            target = dark / "scheme/muxplore_carousel.ini"
+            target.unlink()
+            target.symlink_to(light / "scheme/muxplore_carousel.ini")
+            (dark / "image/wall/muxplore.png").write_bytes(LIST_WALL)
+            self.assertEqual(refresh(), 0)
+
     def test_swap_explore_layout_atomic_advances_mtime_and_skips_identical(self) -> None:
         res_dir = make_res_dir(self.theme_root, "NeoRetro Dark")
         zip_epoch = 315532800

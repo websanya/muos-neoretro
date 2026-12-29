@@ -1741,6 +1741,40 @@ def _atomic_copy_with_mtime_bump(src: Path, dst: Path) -> bool:
         raise
 
 
+def refresh_explore_layout(themes: list[tuple[Path, str]], res: str) -> int:
+    """Restore a saved carousel after Archive Manager installs standalone List assets."""
+    if not nrv_state.is_neoretro_theme(active_theme_name()) or nrv_state.explore_layout_warning(STORAGE):
+        return 0
+    mode = nrv_state.parse_env(nrv_state.CONFIG_FILE).get("EXPLORE_MODE")
+    if mode not in ("hybrid", "carousel") or nrv_state.load_state(BK_DIR).get("explore_mode") != mode:
+        return 0
+    if GRID_CFG.is_symlink() or not GRID_CFG.is_file() or GRID_CFG.read_bytes().strip() != b"1":
+        return 0
+
+    changed = 0
+    for theme, variant in themes:
+        if theme.parent != THEME_ROOT or theme.is_symlink() or nrv_state.neoretro_theme_mode(theme.name) != variant:
+            continue
+        # A custom or incomplete pair is left intact. A partial copy can resume on the next run.
+        pair = []
+        for sub, active, plain, carousel in EXPLORE_LAYOUT_FILES:
+            folder = theme / res / sub
+            live, stock, target = (folder / name for name in (active, plain, carousel))
+            if any(not p.is_file() or p.resolve() != theme.resolve() / p.relative_to(theme)
+                   for p in (live, stock, target)):
+                break
+            current = live.read_bytes()
+            if current == target.read_bytes():
+                continue
+            if current != stock.read_bytes():
+                break
+            pair.append((target, live))
+        else:
+            for src, dst in pair:
+                changed += int(_atomic_copy_with_mtime_bump(src, dst))
+    return changed
+
+
 def swap_explore_layout(carousel: bool) -> int:
     """Atomically swap List or Carousel Explore wall and scheme over active muxplore files.
 

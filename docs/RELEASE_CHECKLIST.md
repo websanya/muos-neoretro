@@ -11,17 +11,18 @@ Run `bash tests/e2e/rc_regression.sh --archive FILE` for each locally built Comp
 
 ## 2. Hardware regression with muos-device-lab
 
-For [Supernova #12](https://github.com/websanya/muos-neoretro/issues/12), follow the [installation and upgrade procedure](../tests/e2e/supernova-install.md) on independent test profiles. Prepare the upgrade data before the first extraction. Use the same archives you plan to distribute. Open Explore manually before either JSON scenario. Check that the selected system changes in the screenshots.
+For [Supernova #12](https://github.com/websanya/muos-neoretro/issues/12), follow the [installation and upgrade procedure](../tests/e2e/supernova-install.md) on independent test profiles. Prepare the upgrade data before the first extraction. Use the same archives you plan to distribute. Open Explore manually before either JSON scenario. Check that the selected system changes in the screenshots. On RG40XX H use the Supernova profile below for 2612. For 2601 and 2606 set `LAB_PROFILE=rg40xx-h`.
 
 ```bash
 export MUOS_LAB_HOST=<handheld-lan-ip>
-muos-device-lab doctor --profile rg40xx-h
+LAB_PROFILE=rg40xx-h-supernova-2612
+muos-device-lab doctor --profile "$LAB_PROFILE"
 ```
 
 1. **Standalone Dark & Light (`.muxthm` only, before Companion):**
    - Install `NeoRetro-Dark.muxthm` and `NeoRetro-Light.muxthm` through Archive Manager, then activate each in Theme Picker. Start in list mode without Companion.
    - On 2601, 2606 and 2612 (#12), use the theme default grid icon size. Move the highlight across both rows on Home. All icons should stay centered inside the cards, clear of the top border and text.
-   - Run `muos-device-lab run tests/e2e/neoretro-standalone-smoke.json --profile rg40xx-h --json`.
+   - Run `muos-device-lab run tests/e2e/neoretro-standalone-smoke.json --profile "$LAB_PROFILE" --json`.
    - Confirm Explore Content defaults to readable List mode (never blank, #4) and Applications icons are crisp.
 2. **Companion Full Matrix (`.muxzip` on top of `.muxthm`):**
    - Install only the matching archive via Archive Manager. Use `NeoRetro-Companion.muxzip` on 2601 and 2606, or `NeoRetro-Companion-Supernova.muxzip` on 2612.
@@ -35,6 +36,6 @@ muos-device-lab doctor --profile rg40xx-h
    - Run **Explore View Mode**: switch `List -> Hybrid -> Carousel -> List` under both `NeoRetro-Dark` and `NeoRetro-Light` (#3, #8).
    - On 2612, apply As in Screenshots with one empty folder and one containing five games. Expect only the latter with `(5)`. The focused frame on 640×480 should measure 196×274 in both palettes.
    - Run **Frame System Boxart** on a system with 300x300 mix-images: confirm covers are horizontally & vertically centered in both Collections and Content Explorer (#10).
-   - Select Hybrid and open the top level of Explore. Run `muos-device-lab run tests/e2e/neoretro-companion-regression.json --profile rg40xx-h --json`.
+   - Select Hybrid and open the top level of Explore. Run `muos-device-lab run tests/e2e/neoretro-companion-regression.json --profile "$LAB_PROFILE" --json`.
 3. **Uninstall & Restore:**
    - Run **NeoRetro - Uninstall & Restore** and verify visual settings, boxart backups, and RetroArch config return to pre-install state.

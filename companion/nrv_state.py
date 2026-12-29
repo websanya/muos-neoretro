@@ -43,7 +43,7 @@ STATE_NAME = "state.json"
 SLEEP_BACKUP_NAME = "power_sleep_backup.json"
 SLEEP_KEYS = ("idle_display", "idle_sleep", "shutdown")
 ABSENT_SENTINEL = "__ABSENT__"
-COMPANION_VERSION = "1.4.0-rc.1"
+COMPANION_VERSION = "1.4.0-rc.3"
 
 LEGACY_TASK_FILENAMES: tuple[str, ...] = (
     "NeoRetro - Setup & Personalize.sh",

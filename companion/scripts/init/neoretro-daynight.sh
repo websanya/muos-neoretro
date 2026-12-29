@@ -218,7 +218,6 @@ fi
 # (supports standard box_dark/box_light AND legacy box_midnight/box_daylight, non-destructively)
 if [ "$CUR_THEME" != "$TARGET_THEME" ] || [ "$LAST_CAT" != "$TARGET_MODE" ]; then
     [ "${NRV_PROGRESS:-0}" = "1" ] && printf "Updating folder and game artwork...\n"
-    CAT_ROOT="/run/muos/storage/info/catalogue"
     _NR_ART_OK=0
     if [ -f "$COMP_DIR/nrv_state.py" ] && [ ! -L "$COMP_DIR/nrv_state.py" ] && command -v python3 >/dev/null 2>&1; then
         if python3 "$COMP_DIR/nrv_state.py" sync-generated-art "$TARGET_MODE"; then

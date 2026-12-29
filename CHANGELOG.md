@@ -7,10 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Theme Lab now opens the boot, reboot and shutdown screens with the colors of the selected NeoRetro palette.
 - Added a Companion archive for muOS 2612 Supernova. It runs from `hook/startup/` and imports the schedule and cover backups from older installations. Jacaranda and Andromeda still use the original `init/` archive.
 - Added Restart, Trophy and Extension glyphs to both themes.
 
 ### Fixed
+- When an update replaces your handheld on the Content card or grid, open Setup & Menu to restore it. Setup keeps custom images.
+- Setup now restores the Explore background and layout after a theme update resets Hybrid or Carousel to List. It keeps custom layouts.
+- Restored the larger center tile in the Explore carousel. On Supernova, choosing As in Screenshots for the first time hides empty folders and shows item counts. Later runs keep your changes.
 - Kept the Home icons inside their cards and aligned the names of all three Task Toolkit entries.
 - Updated the version on the personalized Content banner after theme upgrades. Setup and Uninstall now leave manually replaced Content artwork in place.
 - Applied the scheduled palette earlier during startup. Preserved manually edited artwork, folder layouts and disabled sleep timers during setup and removal.

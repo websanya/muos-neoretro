@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2601.0_JACARANDA"
-RELEASE_SEMVER = "1.4.0-rc.1"
+RELEASE_SEMVER = "1.4.0-rc.3"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -3488,6 +3488,7 @@ def build_theme_dir(
     )
     for pal_k in palette_family:
         write_alternate_ini(pal_k, alt_dir / f"{pal_k}.ini")
+        write_transition_jsons(pal_k, alt_dir)
         write_rgbconf(pal_k, alt_dir / "rgb" / pal_k / "rgbconf.sh")
     (target_dir / "active.txt").write_text(default_pal + "\n", encoding="utf-8")
     write_rgbconf(default_pal, target_dir / "rgb/rgbconf.sh")
@@ -3517,6 +3518,10 @@ def build_theme_dir(
                 "resolutions": list(resolutions),
                 "explore_sha256": {
                     res: hashlib.sha256((target_dir / res / "image/static/muxlaunch/explore.png").read_bytes()).hexdigest()
+                    for res in resolutions
+                },
+                "explore_grid_sha256": {
+                    res: hashlib.sha256((target_dir / res / "image/grid/muxlaunch/explore.png").read_bytes()).hexdigest()
                     for res in resolutions
                 },
                 "author": AUTHOR_HANDLE,

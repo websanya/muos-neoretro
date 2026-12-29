@@ -4,7 +4,7 @@
   "steps": [
     {
       "type": "assert_cmd",
-      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 1",
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 1 && d=\"/run/muos/storage/theme/$(cat /opt/muos/config/theme/active)/640x480\" && cmp -s \"$d/scheme/muxplore.ini\" \"$d/scheme/muxplore_carousel.ini\" && cmp -s \"$d/image/wall/muxplore.png\" \"$d/image/wall/muxplore_carousel.png\"",
       "exit_code": 0
     },
     {
