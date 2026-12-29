@@ -2,6 +2,10 @@
 
 [English](README.md) | **Русский** · [Интерактивное демо и сайт](https://websanya.github.io/muos-neoretro/ru/) · [Телеметрия muos-observer](https://websanya.github.io/muos-observer/ru/)
 
+[![Validate](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/websanya/muos-neoretro)](https://github.com/websanya/muos-neoretro/releases/latest)
+[![muOS: 2601.0+](https://img.shields.io/badge/muOS-2601.0%2B-6753AD)](#поддерживаемые-устройства-и-разрешения)
+
 ![NeoRetro Dark & Light для muOS Andromeda](assets/previews/social-preview-1280x640-ru.png)
 
 В NeoRetro (`v1.3.2`) входят темная и светлая темы для muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda. Обе темы уже доступны в официальном каталоге [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (встроенный `Theme Download` на консоли). Дополнительно можно поставить пакет Companion, чтобы включить карусель консолей, подобрать заставки под модель консоли и оформить RetroArch.
@@ -36,6 +40,8 @@
 > Я проверил тему вживую на Anbernic RG 40XX H (`640×480`): меню паузы Pickles в Dark и Light, непрозрачные HUD-оверлеи `0..9` поверх игр, все 6 режимов RetroArch (`Ozone`, `XMB` и `RGUI` в темной и светлой палитре) с точным поключевым откатом всех 33 ключей, единый хаб Companion (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1 094 иконки меню, горизонтальную карусель `Explore` и все 5 разрешений методом из muOS FAQ #48. Если у вас консоль на `720×480`, `720×720`, `1024×768` или `1280×720`, присылайте скриншоты в Issues или PR.
 
 ---
+
+Поддержка на [Boosty](https://boosty.to/websanya) помогает мне проверять обе темы на консолях с разными экранами.
 
 ## Поддерживаемые устройства и разрешения
 
@@ -105,11 +111,13 @@
 
 ## Сборка из исходников
 
-[![Validate](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml/badge.svg)](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml)
+Понадобятся Python 3.11+ и `rsvg-convert` (`librsvg2-bin` / `librsvg`). Для роликов `.mp4` и музыки `.ogg` установите `ffmpeg`.
 
-Понадобятся Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`) и `ffmpeg` (если нужны `.mp4` ролики и `.ogg` музыка).
+Pillow собирается из исходников с [исправлением CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08). Установите компилятор C/C++ и заголовочные файлы Python, zlib, JPEG, FreeType и WebP. Выполните команды в виртуальном окружении.
 
 ```bash
+python3 -m pip install -r requirements-build.txt
+
 # Сборка под все 5 разрешений, строгая проверка (--strict-rgb) и упаковка dist/*.muxthm + dist/*.muxzip
 python3 tools/build-release.py
 
