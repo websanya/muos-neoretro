@@ -2,6 +2,10 @@
 
 **English** | [Русский](README.ru.md) · [Live Demo & Landing](https://websanya.github.io/muos-neoretro/) · [muos-observer Telemetry](https://websanya.github.io/muos-observer/)
 
+[![Validate](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/websanya/muos-neoretro)](https://github.com/websanya/muos-neoretro/releases/latest)
+[![muOS: 2601.0+](https://img.shields.io/badge/muOS-2601.0%2B-6753AD)](#supported-devices--native-resolutions)
+
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
 NeoRetro (`v1.3.2`) is a Dark and Light theme pair for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, with an optional on-device Companion pack.
@@ -36,6 +40,8 @@ Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=Neo
 > I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, the Companion Task Toolkit hub (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1,094 custom menu glyphs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
 
 ---
+
+Support on [Boosty](https://boosty.to/websanya) helps me test both themes on handhelds with different screen sizes.
 
 ## Supported devices & native resolutions
 
@@ -104,8 +110,6 @@ All Folder, Collection, `none_box.png`, and framed game cards use self-framed ri
 ---
 
 ## Building from source
-
-[![Validate](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml/badge.svg)](https://github.com/websanya/muos-neoretro/actions/workflows/validate.yml)
 
 Requires Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional, for `.mp4` loops and `.ogg` BGM).
 
