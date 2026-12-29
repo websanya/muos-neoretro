@@ -111,9 +111,13 @@ All Folder, Collection, `none_box.png`, and framed game cards use self-framed ri
 
 ## Building from source
 
-Requires Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional, for `.mp4` loops and `.ogg` BGM).
+Use Python 3.11+ and `rsvg-convert` (`librsvg2-bin` / `librsvg`). Install `ffmpeg` for `.mp4` loops and `.ogg` music.
+
+The build uses Pillow source with the [fix for CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08). Install a C/C++ compiler, Python headers and the development files for zlib, JPEG, FreeType and WebP. In a virtual environment, run the following commands.
 
 ```bash
+python3 -m pip install -r requirements-build.txt
+
 # Build all 5 resolutions, validate (--strict-rgb), and package dist/*.muxthm + dist/*.muxzip
 python3 tools/build-release.py
 

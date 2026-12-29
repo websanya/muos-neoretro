@@ -111,9 +111,13 @@
 
 ## Сборка из исходников
 
-Понадобятся Python 3.10+, Pillow (`pip install pillow`), `rsvg-convert` (`librsvg2-bin` / `librsvg`) и `ffmpeg` (если нужны `.mp4` ролики и `.ogg` музыка).
+Понадобятся Python 3.11+ и `rsvg-convert` (`librsvg2-bin` / `librsvg`). Для роликов `.mp4` и музыки `.ogg` установите `ffmpeg`.
+
+Pillow собирается из исходников с [исправлением CVE-2026-137940](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08). Установите компилятор C/C++ и заголовочные файлы Python, zlib, JPEG, FreeType и WebP. Выполните команды в виртуальном окружении.
 
 ```bash
+python3 -m pip install -r requirements-build.txt
+
 # Сборка под все 5 разрешений, строгая проверка (--strict-rgb) и упаковка dist/*.muxthm + dist/*.muxzip
 python3 tools/build-release.py
 

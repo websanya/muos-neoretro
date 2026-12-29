@@ -1,2 +1,4 @@
 # Pinned desktop build dependency for NeoRetro themes (on-device Companion uses Python 3.11 stdlib only)
-pillow==13.0.0
+# Includes the upstream fix for CVE-2026-137940. Return to a stable pin once
+# PyPI ships the fix. Keep pylock.toml in sync so OSV sees the archive version.
+pillow @ https://github.com/python-pillow/Pillow/archive/22b2bd09fdd6e26b8c40be9145b1f2c755fe2e1b.tar.gz --hash=sha256:6a4f50e6c7f4bcfa68a6583cab1a78c93c2e1b22a423916deaba0ea4aec9b57a
