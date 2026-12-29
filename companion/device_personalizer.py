@@ -14,6 +14,7 @@ Always backs up original generic theme files before modifying so Uninstall resto
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -24,7 +25,6 @@ import tempfile
 from pathlib import Path
 
 STORAGE = Path("/run/muos/storage")
-BACKUP_ROOT = STORAGE / "backup/neoretro-companion"
 DEV_CFG = Path("/opt/muos/device/config")
 MUOS_VER_FILE = Path("/opt/muos/config/system/version")
 THEME_ROOT = STORAGE / "theme"
@@ -35,6 +35,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 import nrv_state  # noqa: E402
 
+BACKUP_ROOT = nrv_state.BK_DIR
 DEVICES_DIR = SCRIPT_DIR / "devices"
 TPL_ROOT = SCRIPT_DIR / "templates"
 FONTS_DIR = SCRIPT_DIR / "fonts"
@@ -268,6 +269,50 @@ def backup_once(src: Path, rel_bucket: str) -> None:
         return  # Never overwrite original clean backup!
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
+
+
+def backup_banner(theme: Path, res: str, src: Path, bucket: str) -> bool:
+    """Keep the original for repeat renders, but start a new backup on theme upgrade."""
+    dst = BACKUP_ROOT / bucket / src.name
+    marker = theme / ".neoretro.json"
+    for path, root in ((src, theme), (marker, theme), (dst, BACKUP_ROOT)):
+        if root.is_symlink() or path.resolve() != root.resolve() / path.relative_to(root):
+            raise OSError(f"Unsafe banner path: {path}")
+    if not src.is_file():
+        return False
+    stamp = dst.parent / ".explore.sha256"
+    if stamp.is_symlink():
+        raise OSError("Unsafe banner stamp")
+    try:
+        meta = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {}
+    except (ValueError, OSError):
+        return False
+    hashes = meta.get("explore_sha256") if isinstance(meta, dict) and bucket.endswith("/static_muxlaunch") else None
+    expected = hashes.get(res) if isinstance(hashes, dict) else None
+    clean = src.read_bytes()
+    live = hashlib.sha256(clean).hexdigest()
+    if not dst.exists():
+        if expected and live != expected:
+            return False
+        nrv_state.atomic_write_bytes(dst, clean, verify=True)
+        return True
+    old = dst.read_bytes()
+    if old == clean and (not expected or live == expected):
+        return True
+    if not expected or live != expected:
+        # An unmarked edit must also survive the shell uninstaller.
+        if not stamp.exists():
+            nrv_state.atomic_write_text(stamp, hashlib.sha256(old).hexdigest())
+        return live == stamp.read_text().strip() and (not expected or hashlib.sha256(old).hexdigest() == expected)
+    archive = BACKUP_ROOT / ".previous-banners" / (hashlib.sha256(old).hexdigest() + ".png")
+    if not nrv_state.is_safe_target(archive):
+        raise OSError(f"Unsafe banner archive: {archive}")
+    if not archive.exists():
+        nrv_state.atomic_write_bytes(archive, old, verify=True)
+    if archive.read_bytes() != old:
+        raise OSError("Previous banner backup differs")
+    nrv_state.atomic_write_bytes(dst, clean, verify=True)
+    return True
 
 
 def resolve_font(kind: str) -> str:
@@ -525,8 +570,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
 
         # 5a. Upper showcase banner Icon Bay (`static/muxlaunch/explore.png`)
         exp_ov = img_dir / "static/muxlaunch/explore.png"
-        if bay and exp_ov.is_file():
-            backup_once(exp_ov, f"{bkt}/static_muxlaunch")
+        if bay and backup_banner(theme_dir, res, exp_ov, f"{bkt}/static_muxlaunch"):
             src_clean = BACKUP_ROOT / f"{bkt}/static_muxlaunch" / exp_ov.name
             bx0, by0, bay_s, bay_r = [int(v) for v in bay]
             bay_bg = "#120E20" if is_dark else "#F2ECE0"
@@ -540,7 +584,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
                 off = ((dy // step) % 2) * (step // 2)
                 for dx in range(step // 2 + off, bay_s - 6, step):
                     dot_draws.append(f"rectangle {bx0 + dx},{by0 + dy} {bx0 + dx + 1},{by0 + dy + 1}")
-            atomic_magick(
+            if atomic_magick(
                 [
                     MAGICK, str(src_clean if src_clean.is_file() else exp_ov),
                     # Refill recessed Icon Bay identically to Explore/Collection stage (#120E20 / #FAF4E8 + dot-grid)
@@ -564,20 +608,23 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
                     "-gravity", "NorthWest", "-geometry", f"+{bx0}+{by0}", "-composite",
                 ],
                 exp_ov,
-            )
+            ):
+                stamp = BACKUP_ROOT / bkt / "static_muxlaunch/.explore.sha256"
+                nrv_state.atomic_write_text(stamp, hashlib.sha256(exp_ov.read_bytes()).hexdigest())
 
         # 5b. Matching 4x2 grid icon #1 (`grid/muxlaunch/explore.png`)
         exp_grid = img_dir / "grid/muxlaunch/explore.png"
-        if exp_grid.is_file():
-            backup_once(exp_grid, f"{bkt}/grid_muxlaunch")
-            atomic_magick(
+        if backup_banner(theme_dir, res, exp_grid, f"{bkt}/grid_muxlaunch"):
+            if atomic_magick(
                 [
                     MAGICK, "-size", f"{g_px}x{g_px}", "xc:none",
                     "(", str(art_p), "-filter", "Triangle", "-resize", f"{g_px}x{g_px}", ")",
                     "-gravity", "Center", "-composite",
                 ],
                 exp_grid,
-            )
+            ):
+                stamp = BACKUP_ROOT / bkt / "grid_muxlaunch/.explore.sha256"
+                nrv_state.atomic_write_text(stamp, hashlib.sha256(exp_grid.read_bytes()).hexdigest())
 
 
 def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None = None) -> None:
@@ -691,13 +738,11 @@ def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None
                 targets.append(CAT_ROOT / "Folder/box")
 
             for t_box in targets:
-                t_box.mkdir(parents=True, exist_ok=True)
                 for fname in ("PORTS.png", "PortMaster.png", "External - Ports.png", "Ports.png"):
                     dst = t_box / fname
                     if dst.is_symlink():
                         continue
-                    backup_once(dst, f"Folder/{t_box.name}")
-                    shutil.copy2(card_out_tmp, dst)
+                    nrv_state.install_generated_art(card_out_tmp, dst, CAT_ROOT, BACKUP_ROOT)
 
             # Shadowing guard (catalogue.c checks cat_theme before cat_info): keep any still-present
             # `catalogue/Folder/box/<res>/ports.png` inside installed NeoRetro themes in sync with the

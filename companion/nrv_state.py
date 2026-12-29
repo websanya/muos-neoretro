@@ -6,12 +6,15 @@ from __future__ import annotations
 import contextlib
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
 import shutil
 import signal
 import struct
+import subprocess
+import sys
 import tempfile
 import time
 import zlib
@@ -20,16 +23,27 @@ from pathlib import Path
 from typing import Any, Iterator
 
 STORAGE = Path("/run/muos/storage")
-BK_DIR = STORAGE / "backup/neoretro-companion"
+# Both locations are on the card, outside the installed payload.
+HOOK_INSTALL = Path(__file__).resolve().parent.parts[-3:] == ("hook", "startup", "neoretro-companion")
+BK_DIR = STORAGE / ("hook/neoretro-companion-backup" if HOOK_INSTALL else "init/neoretro-companion-backup")
 THEME_ACTIVE_DEFAULT = Path("/opt/muos/config/theme/active")
 MUOS_VERSION_DEFAULT = Path("/opt/muos/config/system/version")
 POWER_SETTINGS_DIR = Path("/opt/muos/config/settings/power")
 LOCK_NAME = ".companion.lock"
+VALID_EXPLORE_MODES = ("list", "hybrid", "carousel")
+EXPLORE_FOLDER_OPTIONS = {"folderempty": 0, "folderitemcount": 1}
+ALL_VISUAL_KEYS = (
+    "boxart", "boxartalign", "boxartscale", "boxartpadding", "boxarthide",
+    "boxartplaceholder", "gridmodecontent", "boxarttransition", "savescreenshot",
+    *EXPLORE_FOLDER_OPTIONS,
+)
+ENV_LINE_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+CONFIG_FILE = Path(__file__).resolve().with_name("config.env")
 STATE_NAME = "state.json"
 SLEEP_BACKUP_NAME = "power_sleep_backup.json"
 SLEEP_KEYS = ("idle_display", "idle_sleep", "shutdown")
 ABSENT_SENTINEL = "__ABSENT__"
-COMPANION_VERSION = "1.3.2"
+COMPANION_VERSION = "1.4.0-rc.1"
 
 LEGACY_TASK_FILENAMES: tuple[str, ...] = (
     "NeoRetro - Setup & Personalize.sh",
@@ -140,6 +154,24 @@ def cleanup_legacy_tasks(
             if sub.is_symlink() or not sub.is_dir():
                 continue
             cleaned += sum(_unlink_regular(sub / name) for name in LEGACY_TASK_FILENAMES)
+            old_setup = sub / "1. NeoRetro Setup & Menu.sh"
+            replacement = sub / "1. NeoRetro - Setup & Menu.sh"
+            if (not old_setup.is_symlink() and old_setup.is_file()
+                    and not replacement.is_symlink() and replacement.is_file()):
+                try:
+                    with replacement.open("rb") as fp:
+                        content = fp.read(262145)
+                    valid_header = (len(content) <= 262144 and content.startswith(b"#!/bin/sh\n")
+                                    and b"# HELP: NeoRetro Setup," in content
+                                    and b"# PROTOCOL_VERSION: 1" in content
+                                    and b"nrv_prepare_config" in content)
+                    if valid_header and subprocess.run(
+                        ["sh", "-n", str(replacement)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        timeout=5, check=False,
+                    ).returncode == 0:
+                        cleaned += _unlink_regular(old_setup)
+                except (OSError, subprocess.SubprocessError):
+                    pass
             for path in sub.glob("NeoRetro - *.sh"):
                 if path.name not in LEGACY_TASK_FILENAMES:
                     cleaned += _unlink_regular(path)
@@ -160,7 +192,7 @@ def is_safe_target(path: Path) -> bool:
         return False
 
 
-def atomic_write_bytes(dest: Path, data: bytes, mode: int = 0o644) -> None:
+def atomic_write_bytes(dest: Path, data: bytes, mode: int = 0o644, *, verify: bool = False) -> None:
     """Write `data` to `dest` atomically with symlink refusal, fsync, chmod, and temp cleanup."""
     if not is_safe_target(dest):
         raise OSError(f"Refusing to write through symlink: {dest}")
@@ -173,6 +205,8 @@ def atomic_write_bytes(dest: Path, data: bytes, mode: int = 0o644) -> None:
             fp.write(data)
             fp.flush()
             os.fsync(fp.fileno())
+        if verify and Path(tmp_path).read_bytes() != data:
+            raise OSError("Backup verification failed")
         os.chmod(tmp_path, mode)
         os.replace(tmp_path, dest)
     except BaseException:
@@ -237,6 +271,544 @@ def companion_lock(lock_path: Path | None = None, timeout: float = 10.0) -> Iter
             pass
 
 
+def _legacy_root(storage: Path, mounts: Path) -> Path:
+    """Follow only the card selected by muOS for hook. Never search the other card."""
+    bindmap = storage / "bindmap"
+    ready = storage / "mount_ready"
+    if not ready.is_file() or ready.is_symlink() or not is_safe_target(bindmap) or not bindmap.is_file():
+        raise OSError("Storage is not ready")
+    entries = [line for line in bindmap.read_text(encoding="utf-8").splitlines() if line.startswith("hook|")]
+    for backend, mount in (("ROM", "mmc"), ("SDCARD", "sdcard")):
+        card = mounts / mount / "MUOS"
+        if entries == [f"hook|{backend}|{card}/hook"]:
+            if (not (card / "hook").is_dir() or card.is_symlink() or card.parent.is_symlink()
+                    or (card / "hook").is_symlink()):
+                raise OSError("Unsafe hook mount")
+            return card
+    raise OSError("Cannot identify the active hook mount")
+
+
+def _copy_backup_contents(source: Path, target: Path) -> None:
+    """Let exFAT itself reject aliases. Never open an existing staged file for writing."""
+    for entry in source.iterdir():
+        out = target / entry.name
+        if entry.is_symlink():
+            raise OSError("Unsafe legacy backup link")
+        if entry.is_dir():
+            out.mkdir()
+            _copy_backup_contents(entry, out)
+        elif entry.is_file():
+            with os.fdopen(os.open(entry, os.O_RDONLY | os.O_NOFOLLOW), "rb") as src, out.open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+                dst.flush()
+                os.fsync(dst.fileno())
+        else:
+            raise OSError("Unsupported backup entry")
+
+
+def _quarantine_legacy_os_settings(data: Path) -> None:
+    """Keep old OS rollback snapshots for reference, outside active rollback."""
+    snapshots = {f"{key}.{suffix}" for key in ALL_VISUAL_KEYS for suffix in ("orig", "absent")}
+    snapshots.update({"user_init.orig", "rgb-settings", "retroarch_orig.json", "retroarch.cfg.orig",
+                      "ozone_omarchy.cfg.orig", SLEEP_BACKUP_NAME})
+    entries: dict[str, Path] = {}
+    for entry in data.iterdir():
+        name = entry.name.casefold()
+        if name in entries:
+            raise OSError("Colliding legacy backup names")
+        entries[name] = entry
+    if ".legacy-settings" in entries:
+        raise OSError("Legacy settings archive already exists")
+    state_path = entries.get(STATE_NAME.casefold())
+    payload = None
+    if state_path is not None:
+        try:
+            if not state_path.is_file():
+                raise ValueError("Invalid state file")
+            payload = json.loads(state_path.read_text(encoding="utf-8"))
+            if (not isinstance(payload, dict)
+                    or ("visual_overrides" in payload and not isinstance(payload["visual_overrides"], dict))
+                    or ("scan_cache" in payload and not isinstance(payload["scan_cache"], dict))):
+                raise ValueError("Invalid state fields")
+        except ValueError as exc:
+            raise OSError("Invalid legacy state") from exc
+    archive = data / ".legacy-settings"
+    archive.mkdir()
+    for name in {key.casefold() for key in snapshots} & entries.keys():
+        entry = entries[name]
+        if (name == "rgb-settings" and not entry.is_dir()) or (name != "rgb-settings" and not entry.is_file()):
+            raise OSError("Invalid legacy OS snapshot")
+        entry.rename(archive / entry.name)
+    if state_path is not None and payload is not None:
+        state_path.rename(archive / STATE_NAME)
+        payload.pop("visual_overrides", None)
+        payload.pop("scan_cache", None)
+        atomic_write_text(data / STATE_NAME, json.dumps(payload, indent=2, sort_keys=True) + "\n")
+
+
+def migrate_backups(storage: Path = STORAGE, mounts: Path = Path("/mnt"), *, hook_install: bool = HOOK_INSTALL) -> None:
+    """Import old backups once without deleting or overwriting the source."""
+    parent = storage / ("hook" if hook_install else "init")
+    dest = parent / "neoretro-companion-backup"
+    marker = parent / ".neoretro-companion-backup-imported"
+    if not parent.is_dir() or any(p.is_symlink() for p in (storage, parent, dest, marker)):
+        raise OSError("Unsafe backup location")
+    with companion_lock(storage / ".neoretro-backup-migration.lock") as locked:
+        if not locked:
+            raise OSError("Cannot lock backup migration")
+        if marker.is_file():
+            return
+        if marker.exists() or dest.is_symlink() or (dest.exists() and not dest.is_dir()):
+            raise OSError("Unsafe backup destination")
+        source = (_legacy_root(storage, mounts) / "init/neoretro-companion-backup"
+                  if hook_install and not dest.exists() else storage / "backup/neoretro-companion")
+        if any(path.is_symlink() for path in (source, source.parent)):
+            raise OSError("Unsafe backup source")
+        if source.exists() and not source.is_dir():
+            raise OSError("Invalid backup source")
+        # Never overwrite existing data. Preserve volatile legacy data separately.
+        copy_source = source.is_dir() and (not dest.exists() or not hook_install)
+        if copy_source:
+            stage = Path(tempfile.mkdtemp(prefix=".neoretro-backup-stage-", dir=parent))
+            try:
+                (stage / "data").mkdir()
+                _copy_backup_contents(source, stage / "data")
+                if hook_install and not dest.exists():
+                    _quarantine_legacy_os_settings(stage / "data")
+                if not dest.exists():
+                    os.rename(stage / "data", dest)
+                elif not hook_install:
+                    archive = Path(tempfile.mkdtemp(prefix="neoretro-companion-backup.legacy-", dir=parent))
+                    os.rename(stage / "data", archive / "data")
+                # Persist the renamed tree before the one-time import marker.
+                os.sync()
+            finally:
+                shutil.rmtree(stage, ignore_errors=True)
+        atomic_write_text(marker, "1\n")
+
+
+
+GENERATED_ART_NAME = ".generated-art"
+
+
+def _generated_art_path(root: Path, name: str) -> Path:
+    parts = name.split("/")
+    if (len(parts) != 3 or any(not part or part in (".", "..") or "\\" in part for part in parts)
+            or parts[1] not in ("box", "box_dark", "box_light")
+            or not parts[2].lower().endswith(".png")):
+        raise OSError("Invalid generated artwork path")
+    return root.joinpath(*parts)
+
+
+def _generated_art_entry_path(bk_dir: Path, name: str) -> Path:
+    digest = hashlib.sha256(name.casefold().encode("utf-8")).hexdigest()
+    return bk_dir / GENERATED_ART_NAME / (digest + ".json")
+
+
+def _generated_art_entry(bk_dir: Path, name: str) -> dict[str, Any] | None:
+    folder = bk_dir / GENERATED_ART_NAME
+    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+        raise OSError("Unsafe generated artwork journal")
+    path = _generated_art_entry_path(bk_dir, name)
+    if path.is_symlink():
+        raise OSError("Unsafe generated artwork entry")
+    if not path.exists():
+        return None
+    try:
+        item = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            raise ValueError("Invalid journal entry")
+        stored_name = item["name"]
+        _generated_art_path(Path("/"), stored_name)
+        if (stored_name.casefold() != name.casefold()
+                or _generated_art_entry_path(bk_dir, stored_name) != path
+                or not isinstance(item.get("created"), bool)
+                or not isinstance(item.get("hashes"), list) or not item["hashes"]
+                or any(not isinstance(h, str) or re.fullmatch(r"[0-9a-f]{64}", h) is None
+                       for h in item["hashes"])):
+            raise ValueError("Invalid journal entry")
+        if item["created"] and stored_name.split("/")[0] != "Folder" and stored_name.split("/")[1] == "box":
+            raise ValueError("Invalid created game artwork")
+        return item
+    except (ValueError, UnicodeError) as exc:
+        raise OSError("Invalid generated artwork journal") from exc
+
+
+def _generated_art_journal(bk_dir: Path) -> dict[str, Any]:
+    folder = bk_dir / GENERATED_ART_NAME
+    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+        raise OSError("Unsafe generated artwork journal")
+    if not folder.exists():
+        return {}
+    result: dict[str, Any] = {}
+    for path in folder.iterdir():
+        # A power loss can leave mkstemp's uncommitted sibling behind.
+        if (not path.is_symlink() and path.is_file()
+                and re.fullmatch(r"\.[0-9a-f]{64}\.json\.[a-z0-9_]{8}", path.name)):
+            continue
+        if path.is_symlink() or not path.is_file() or re.fullmatch(r"[0-9a-f]{64}\.json", path.name) is None:
+            raise OSError("Invalid generated artwork journal file")
+        try:
+            entry = json.loads(path.read_text(encoding="utf-8"))
+            name = entry["name"]
+            if not isinstance(name, str) or _generated_art_entry_path(bk_dir, name) != path:
+                raise ValueError("Invalid journal filename")
+            validated = _generated_art_entry(bk_dir, name)
+            if validated is None or name.casefold() in result:
+                raise ValueError("Duplicate journal entry")
+            result[name.casefold()] = validated
+        except (ValueError, UnicodeError, KeyError, TypeError) as exc:
+            raise OSError("Invalid generated artwork journal") from exc
+    return result
+
+
+def _safe_art_path(root: Path, path: Path, *, create_parent: bool = False) -> None:
+    if root.is_symlink() or root.parent.is_symlink():
+        raise OSError("Unsafe artwork root")
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError as exc:
+        raise OSError("Artwork outside root") from exc
+    if any(part in ("", ".", "..") for part in parts):
+        raise OSError("Unsafe artwork path")
+    if create_parent:
+        root.mkdir(parents=True, exist_ok=True)
+    current = root
+    for part in parts[:-1]:
+        current = current / part
+        if current.is_symlink() or (current.exists() and not current.is_dir()):
+            raise OSError("Unsafe artwork directory")
+        if create_parent:
+            current.mkdir(exist_ok=True)
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise OSError("Unsafe artwork target")
+
+
+def _art_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fp:
+        for chunk in iter(lambda: fp.read(131072), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _generated_art_backup(bk_dir: Path, name: str) -> Path:
+    system, sub, filename = name.split("/")
+    if system == "Folder":
+        return bk_dir / "Folder" / sub / filename
+    root = bk_dir / "game-box" / system
+    return root / filename if sub == "box" else root / sub / filename
+
+
+def install_generated_art(source: Path, dest: Path, cat_root: Path, bk_dir: Path) -> bool:
+    """Install generated artwork; preserve originals and track only confirmed writes."""
+    try:
+        name = dest.relative_to(cat_root).as_posix()
+    except ValueError as exc:
+        raise OSError("Artwork outside catalogue") from exc
+    if _generated_art_path(cat_root, name) != dest or source.is_symlink() or not source.is_file():
+        raise OSError("Unsafe generated artwork")
+    if bk_dir.is_symlink() or bk_dir.parent.is_symlink():
+        raise OSError("Unsafe backup directory")
+    bk_dir.mkdir(parents=True, exist_ok=True)
+    with companion_lock(bk_dir / ".generated-art.lock") as locked:
+        if not locked:
+            raise OSError("Cannot lock generated artwork journal")
+        item = _generated_art_entry(bk_dir, name)
+        _safe_art_path(cat_root, dest)
+        if item is not None:
+            name = item["name"]
+            canonical = _generated_art_path(cat_root, name)
+            if dest != canonical and not dest.exists():
+                # Optional PortMaster spelling on case-sensitive storage.
+                return False
+            if dest != canonical and (not canonical.exists() or not os.path.samefile(dest, canonical)):
+                raise OSError("Conflicting artwork names")
+            dest = canonical
+        _safe_art_path(cat_root, dest, create_parent=True)
+        if item and dest.exists() and _art_hash(dest) not in item["hashes"]:
+            system, subdir, _ = name.split("/")
+            siblings = ((_generated_art_entry(bk_dir, f"{system}/{sub}/{dest.name}") or {}).get("hashes", [])
+                        for sub in ("box_dark", "box_light")) if subdir == "box" else ()
+            if not any(_art_hash(dest) in hashes for hashes in siblings):
+                return False
+        if item and dest.exists():
+            digest = _art_hash(dest)
+            if digest in item["hashes"] and digest == _art_hash(source):
+                return True
+        previous = json.dumps(item, sort_keys=True) + "\n" if item is not None else None
+        if item is None:
+            created = not dest.exists()
+            system, sub, filename = name.split("/")
+            if created and system != "Folder" and sub == "box":
+                raise OSError("Cannot create a game original")
+            if not created:
+                backup = _generated_art_backup(bk_dir, name)
+                _safe_art_path(bk_dir, backup, create_parent=True)
+                if not backup.exists():
+                    with os.fdopen(os.open(dest, os.O_RDONLY | os.O_NOFOLLOW), "rb") as src:
+                        atomic_write_bytes(backup, src.read(), verify=True)
+            item = {"name": name, "created": created, "hashes": []}
+        fd, tmp = tempfile.mkstemp(prefix=".nrv-art-", dir=str(dest.parent))
+        try:
+            with os.fdopen(fd, "wb") as out, os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW), "rb") as src:
+                shutil.copyfileobj(src, out)
+                out.flush()
+                os.fsync(out.fileno())
+            digest = _art_hash(Path(tmp))
+            if digest not in item["hashes"]:
+                item["hashes"].append(digest)
+            # Record before replacement, so a failed write cannot leave an untracked file.
+            journal_dir = bk_dir / GENERATED_ART_NAME
+            journal_dir.mkdir(exist_ok=True)
+            entry = _generated_art_entry_path(bk_dir, name)
+            atomic_write_text(entry, json.dumps(item, sort_keys=True) + "\n")
+            try:
+                os.replace(tmp, dest)
+            except OSError:
+                # Keep the original eligible for another attempt after a failed rename.
+                if previous is None:
+                    entry.unlink()
+                else:
+                    atomic_write_text(entry, previous)
+                raise
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        return True
+
+
+def cleanup_generated_art(cat_root: Path, bk_dir: Path) -> None:
+    """Remove unchanged created files; keep edits, originals and unsafe paths."""
+    if not bk_dir.exists():
+        return
+    if bk_dir.is_symlink() or bk_dir.parent.is_symlink() or not bk_dir.is_dir():
+        raise OSError("Unsafe backup directory")
+    with companion_lock(bk_dir / ".generated-art.lock") as locked:
+        if not locked:
+            raise OSError("Cannot lock generated artwork journal")
+        journal = _generated_art_journal(bk_dir)
+        for item in journal.values():
+            name = item["name"]
+            path = _generated_art_path(cat_root, name)
+            system, sub, _ = name.split("/")
+            hashes = list(item["hashes"])
+            if sub == "box":
+                for variant in ("box_dark", "box_light"):
+                    hashes.extend(journal.get(f"{system}/{variant}/{path.name}".casefold(), {}).get("hashes", []))
+            try:
+                _safe_art_path(cat_root, path)
+                changed = path.exists() and _art_hash(path) not in hashes
+            except OSError:
+                changed = True
+            if item["created"]:
+                if not changed and path.is_file():
+                    path.unlink()
+            elif changed:
+                # Keep the original in the retired backup without overwriting a user's edit.
+                backup = _generated_art_backup(bk_dir, name)
+                _safe_art_path(bk_dir, backup)
+                if backup.exists():
+                    preserve_legacy_backup(bk_dir, backup)
+
+
+def is_untagged_png(path: Path) -> bool:
+    """Protect complete images even when their dimensions resemble a legacy card."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    if read_png_text(path, "NRV_Card") is not None:
+        return False
+    try:
+        if path.stat().st_size > 64 * 1024 * 1024:
+            return False
+        data = path.read_bytes()
+        if not data.startswith(PNG_SIG):
+            return False
+        offset = len(PNG_SIG)
+        seen_header = seen_idat = False
+        decoder = zlib.decompressobj()
+        expanded = 0
+        while offset + 12 <= len(data):
+            length, kind = struct.unpack(">I4s", data[offset:offset + 8])
+            end = offset + length + 12
+            if end > len(data):
+                return False
+            payload = data[offset + 8:end - 4]
+            crc, = struct.unpack(">I", data[end - 4:end])
+            if zlib.crc32(kind + payload) & 0xFFFFFFFF != crc:
+                return False
+            if not seen_header:
+                if kind != b"IHDR" or length != 13:
+                    return False
+                seen_header = True
+            elif kind == b"IHDR":
+                return False
+            if kind == b"IDAT":
+                seen_idat = True
+                pending = payload
+                while pending:
+                    expanded += len(decoder.decompress(pending, 65536))
+                    if expanded > 128 * 1024 * 1024:
+                        return False
+                    pending = decoder.unconsumed_tail
+            if kind == b"IEND":
+                return length == 0 and seen_idat and decoder.eof and end == len(data)
+            offset = end
+    except (OSError, ValueError, struct.error, zlib.error):
+        return False
+    return False
+
+
+def preserve_legacy_backup(bk_dir: Path, backup: Path) -> None:
+    """Move an old backup aside without replacing a previous preserved original."""
+    _safe_art_path(bk_dir, backup)
+    if not backup.exists():
+        return
+    saved = bk_dir / ".preserved-originals" / backup.relative_to(bk_dir)
+    _safe_art_path(bk_dir, saved, create_parent=True)
+    if saved.exists():
+        digest = _art_hash(backup)
+        if _art_hash(saved) == digest:
+            backup.unlink()
+            return
+        saved = saved.parent / ".versions" / (digest + ".png")
+        _safe_art_path(bk_dir, saved, create_parent=True)
+        if saved.exists():
+            if _art_hash(saved) != digest:
+                raise OSError("Conflicting preserved artwork")
+            backup.unlink()
+            return
+    backup.rename(saved)
+
+
+def protect_legacy_art(cat_root: Path, bk_dir: Path) -> None:
+    """Keep newly scraped originals instead of restoring an older legacy backup."""
+    backup_root = bk_dir / "game-box"
+    if backup_root.is_symlink() or not backup_root.is_dir():
+        if backup_root.is_symlink():
+            raise OSError("Unsafe game backup directory")
+        return
+    for system in backup_root.iterdir():
+        if system.is_symlink() or not system.is_dir():
+            continue
+        for backup in system.iterdir():
+            if backup.is_symlink() or not backup.is_file() or not backup.name.lower().endswith(".png"):
+                continue
+            name = f"{system.name}/box/{backup.name}"
+            cover = _generated_art_path(cat_root, name)
+            _safe_art_path(cat_root, cover)
+            if _generated_art_entry(bk_dir, name) is not None:
+                continue
+            if is_untagged_png(cover) and _art_hash(cover) != _art_hash(backup):
+                preserve_legacy_backup(bk_dir, backup)
+
+
+def sync_generated_art(cat_root: Path, bk_dir: Path, mode: str) -> None:
+    """Switch paired artwork without overwriting edits to journalled files."""
+    if mode not in ("dark", "light"):
+        raise ValueError("Invalid artwork mode")
+    if cat_root.is_symlink() or cat_root.parent.is_symlink():
+        raise OSError("Unsafe catalogue")
+    if not cat_root.is_dir():
+        return
+    target = "box_light" if mode == "light" else "box_dark"
+    legacy = "box_daylight" if mode == "light" else "box_midnight"
+    alternate = "box_dark" if mode == "light" else "box_light"
+    alternate_legacy = "box_midnight" if mode == "light" else "box_daylight"
+
+    def recorded(path: Path) -> dict[str, Any] | None:
+        parts = path.relative_to(cat_root).parts
+        if len(parts) != 3 or parts[1] not in ("box", "box_dark", "box_light") or not parts[2].lower().endswith(".png"):
+            return None
+        item = _generated_art_entry(bk_dir, path.relative_to(cat_root).as_posix())
+        if item:
+            canonical = _generated_art_path(cat_root, item["name"])
+            if path != canonical and (not canonical.exists() or not os.path.samefile(path, canonical)):
+                raise OSError("Conflicting artwork names")
+        return item
+
+    def copy_tree(source: Path, destination: Path) -> None:
+        for directory, subdirs, files in os.walk(source, followlinks=False):
+            directory_path = Path(directory)
+            subdirs[:] = [name for name in subdirs if not (directory_path / name).is_symlink()]
+            for filename in files:
+                src = directory_path / filename
+                dst = destination / src.relative_to(source)
+                if src.is_symlink() or not src.is_file() or dst.is_symlink():
+                    continue
+                _safe_art_path(cat_root, src)
+                _safe_art_path(cat_root, dst)
+                source_item = recorded(src)
+                dest_item = recorded(dst)
+                if source_item:
+                    hashes = list(source_item["hashes"])
+                    parts = src.relative_to(cat_root).parts
+                    if parts[1] == "box":
+                        for variant in ("box_dark", "box_light"):
+                            sibling = _generated_art_entry(bk_dir, f"{parts[0]}/{variant}/{parts[2]}")
+                            if sibling:
+                                hashes.extend(sibling["hashes"])
+                    if _art_hash(src) not in hashes:
+                        continue
+                    if not dest_item and (dst.exists() or (dst.parent.name == "box" and dst.parent.parent.name != "Folder")):
+                        continue
+                    install_generated_art(src, dst, cat_root, bk_dir)
+                elif not dest_item:
+                    src_parts = src.relative_to(cat_root).parts
+                    dst_parts = dst.relative_to(cat_root).parts
+                    if len(src_parts) == 3 and src_parts[1] == "box" and is_untagged_png(src):
+                        continue
+                    if len(dst_parts) == 3 and dst_parts[1] == "box" and is_untagged_png(dst):
+                        existing = _art_hash(dst)
+                        paired = any(
+                            (candidate := dst.parent.parent / variant / dst.name).is_file()
+                            and not candidate.is_symlink() and _art_hash(candidate) == existing
+                            for variant in ("box_dark", "box_light", "box_midnight", "box_daylight")
+                        )
+                        if not paired:
+                            continue
+                    _safe_art_path(cat_root, dst, create_parent=True)
+                    with os.fdopen(os.open(src, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fp:
+                        atomic_write_bytes(dst, fp.read(), verify=True)
+
+    for system in cat_root.iterdir():
+        if system.is_symlink() or not system.is_dir():
+            continue
+        source = system / target
+        if source.is_symlink() or not source.is_dir():
+            source = system / legacy
+        if source.is_symlink() or not source.is_dir():
+            continue
+        box = system / "box"
+        alt = system / alternate
+        alt_legacy = system / alternate_legacy
+        if box.is_dir() and not box.is_symlink() and not alt.exists() and not alt.is_symlink() and not alt_legacy.exists():
+            copy_tree(box, alt)
+        if not box.is_symlink():
+            copy_tree(source, box)
+
+
+def migrate_startup_config(storage: Path = STORAGE, mounts: Path = Path("/mnt")) -> None:
+    """Copy the old settings once. Leave the old installation and user edits intact."""
+    dest = storage / "hook/startup/neoretro-companion/config.env"
+    if any(p.is_symlink() for p in (storage, *dest.parents[:3], dest)):
+        raise OSError("Unsafe startup path")
+    if dest.is_file():
+        return
+    root = _legacy_root(storage, mounts)
+    source = root / "init/neoretro-companion/config.env"
+    if not is_safe_target(source) or (root / "init").is_symlink():
+        raise OSError("Unsafe legacy configuration")
+    if not source.exists():
+        return
+    if not source.is_file() or source.stat().st_size > 65536:
+        raise OSError("Invalid legacy configuration")
+    with companion_lock(dest.parent / LOCK_NAME) as locked:
+        if not locked or not is_safe_target(dest):
+            raise OSError("Cannot lock startup configuration")
+        if not dest.exists():
+            atomic_write_bytes(dest, source.read_bytes(), mode=0o600)
+
+
 def read_active_theme_name(theme_active_path: Path = THEME_ACTIVE_DEFAULT) -> str | None:
     """Read the exact active muOS theme name, or None if missing/symlink/unreadable."""
     if theme_active_path.is_symlink() or not theme_active_path.is_file():
@@ -260,6 +832,27 @@ def read_muos_version_code(version_file: Path = MUOS_VERSION_DEFAULT) -> int | N
     if not m:
         return None
     return int(m.group(1))
+
+
+def explore_layout_warning(storage: Path, version_file: Path | None = None) -> str | None:
+    """muOS 2612 applies a global Explore style after reading the theme."""
+    if (read_muos_version_code(version_file or MUOS_VERSION_DEFAULT) or 0) < 2612:
+        return None
+    layout = storage / "info/layout/global.json"
+    try:
+        if not is_safe_target(layout):
+            raise ValueError
+        data = json.loads(layout.read_text(encoding="utf-8"))
+        style = data.get("explore", {}).get("style", 0)
+        if type(style) is not int:
+            raise ValueError
+    except FileNotFoundError:
+        return None
+    except (AttributeError, OSError, ValueError, RecursionError):
+        return "Cannot read the muOS Explore layout. Check info/layout/global.json."
+    if style > 0:
+        return "Set Explore Layout Style to Theme Default in muOS before changing it in NeoRetro."
+    return None
 
 
 def neoretro_theme_mode(name: str | None) -> str | None:
@@ -375,6 +968,33 @@ def retire_theme_folder_aliases(theme_root: Path | None = None, bk_dir: Path | N
     return retired
 
 
+def _strip_quotes(val: str) -> str:
+    val = val.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+        inner = val[1:-1]
+        if val[0] == '"':
+            inner = inner.replace('\\"', '"').replace("\\\\", "\\")
+        return inner
+    return val
+
+
+def parse_env(path: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not path.is_file() or path.is_symlink():
+        return out
+    try:
+        for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            stripped = raw.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            m = ENV_LINE_RE.match(stripped)
+            if m:
+                out[m.group(1)] = _strip_quotes(m.group(2))
+    except OSError:
+        return out
+    return out
+
+
 def _default_state() -> dict[str, Any]:
     return {
         "version": 1,
@@ -389,16 +1009,20 @@ def load_state(bk_dir: Path = BK_DIR) -> dict[str, Any]:
     """Load unified Companion state from `bk_dir / state.json`."""
     state_path = bk_dir / STATE_NAME
     base = _default_state()
-    if state_path.is_symlink() or not state_path.is_file():
-        return base
-    try:
-        loaded = json.loads(state_path.read_text(encoding="utf-8"))
-        if isinstance(loaded, dict):
-            base.update(loaded)
-            if not isinstance(base.get("visual_overrides"), dict):
-                base["visual_overrides"] = {}
-    except (OSError, ValueError, json.JSONDecodeError):
-        return _default_state()
+    loaded = None
+    if not state_path.is_symlink() and state_path.is_file():
+        try:
+            loaded = json.loads(state_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    if isinstance(loaded, dict):
+        base.update(loaded)
+        if not isinstance(base.get("visual_overrides"), dict):
+            base["visual_overrides"] = {}
+    # A first catalogue scan may save state before the next explicit mode switch.
+    if not isinstance(loaded, dict) or loaded.get("explore_mode") not in VALID_EXPLORE_MODES:
+        mode = parse_env(CONFIG_FILE).get("EXPLORE_MODE")
+        base["explore_mode"] = mode if mode in VALID_EXPLORE_MODES else "list"
     return base
 
 
@@ -414,11 +1038,32 @@ def save_state(state: dict[str, Any], bk_dir: Path = BK_DIR) -> None:
     atomic_write_text(state_path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
 
+def write_folder_option(visual_dir: Path, key: str, value: int) -> None:
+    """Keep Supernova's variable cache and on-disk folder settings in sync."""
+    target = visual_dir / key
+    if key not in EXPLORE_FOLDER_OPTIONS or value not in (0, 1):
+        raise ValueError(f"Invalid folder setting: {key}")
+    if not is_safe_target(target) or not target.is_file():
+        raise OSError(f"Unavailable folder setting: {key}")
+    if visual_dir != Path("/opt/muos/config/visual"):
+        atomic_write_text(target, str(value))
+        return
+    try:
+        subprocess.run(
+            ["/opt/muos/frontend/tool/muvarctl", "set", "global", f"visual/{key}", str(value)],
+            capture_output=True, check=True, timeout=5,
+        )
+    except subprocess.SubprocessError as exc:
+        raise OSError(f"muvarctl failed for {key}") from exc
+
+
 def record_visual_override(
     bk_dir: Path,
     key: str,
     orig: int | str,
     applied: int,
+    *,
+    pending: bool = False,
 ) -> dict[str, Any]:
     """Record a 3-way visual override preserving the first-seen `orig` value."""
     state = load_state(bk_dir)
@@ -429,6 +1074,8 @@ def record_visual_override(
     else:
         kept_orig = orig
     overrides[key] = {"orig": kept_orig, "applied": int(applied)}
+    if pending:
+        overrides[key]["pending"] = True
     save_state(state, bk_dir)
     return overrides[key]
 
@@ -870,3 +1517,24 @@ def inhibit_idle_sleep(
             except (ValueError, OSError):
                 pass
         restore_idle_sleep(pdir, bp)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] not in (["migrate-config"], ["migrate-backups"], ["cleanup-generated"], ["protect-legacy-art"],
+                            ["sync-generated-art", "dark"], ["sync-generated-art", "light"]):
+        raise SystemExit(1)
+    try:
+        if sys.argv[1] == "sync-generated-art":
+            sync_generated_art(STORAGE / "info/catalogue", BK_DIR, sys.argv[2])
+        elif sys.argv[1] == "protect-legacy-art":
+            protect_legacy_art(STORAGE / "info/catalogue", BK_DIR)
+        elif sys.argv[1] == "cleanup-generated":
+            cleanup_generated_art(STORAGE / "info/catalogue", BK_DIR)
+        elif sys.argv[1] == "migrate-backups":
+            migrate_backups()
+        elif HOOK_INSTALL and is_neoretro_theme(read_active_theme_name()):
+            migrate_startup_config()
+        else:
+            raise SystemExit(1)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Cannot import NeoRetro data: {exc}") from exc

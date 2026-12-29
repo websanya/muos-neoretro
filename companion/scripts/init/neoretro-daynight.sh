@@ -8,18 +8,72 @@ umask 022
 . /opt/muos/script/var/func.sh 2>/dev/null || true
 
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
+[ ! -L "$COMP_DIR" ] && [ ! -L "${COMP_DIR%/*}" ] && [ ! -L "${COMP_DIR%/*/*}" ] || exit 1
 CFG="$COMP_DIR/config.env"
 
-if [ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ]; then
-    . "$COMP_DIR/nrv_task.sh"
-    nrv_cleanup_legacy_tasks
+[ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ] || exit 1
+. "$COMP_DIR/nrv_task.sh" || exit 1
+CUR_THEME=$(nrv_active_theme) || { [ -z "${1:-}" ] && exit 0; exit 1; }
+
+# Only an already imported Supernova profile can select its boot theme early.
+# mount_ready does not wait for this hook, so this reduces but cannot eliminate
+# the race with the first frontend frame.
+NRV_FAST_START=0
+if [ "${MUOS_HOOK_EVENT:-}" = startup ] && [ "$#" -eq 0 ] &&
+   [ "$COMP_DIR" = /run/muos/storage/hook/startup/neoretro-companion ] &&
+   [ -f /opt/muos/config/system/version ] && [ ! -L /opt/muos/config/system/version ] &&
+   [ -f "$CFG" ] && [ ! -L "$CFG" ] &&
+   [ -f "$COMP_DIR/config.env.default" ] && [ ! -L "$COMP_DIR/config.env.default" ] &&
+   [ -d /run/muos/storage/hook/neoretro-companion-backup ] &&
+   [ ! -L /run/muos/storage/hook/neoretro-companion-backup ] &&
+   [ -f /run/muos/storage/hook/neoretro-companion-backup/state.json ] && [ -r /run/muos/storage/hook/neoretro-companion-backup/state.json ] &&
+   [ ! -L /run/muos/storage/hook/neoretro-companion-backup/state.json ] &&
+   [ -f /run/muos/storage/hook/.neoretro-companion-backup-imported ] &&
+   [ ! -L /run/muos/storage/hook/.neoretro-companion-backup-imported ]; then
+    case "$(cat /opt/muos/config/system/version 2>/dev/null)" in
+        2612*)
+            if NRV_DEFAULT_SUM=$(cksum < "$COMP_DIR/config.env.default") &&
+               NRV_CONFIG_SUM=$(cksum < "$CFG") &&
+               NRV_DEFAULT_DATA=$(cat "$COMP_DIR/config.env.default") &&
+               NRV_CONFIG_DATA=$(cat "$CFG") &&
+               [ "$(cksum < "$COMP_DIR/config.env.default")" = "$NRV_DEFAULT_SUM" ] &&
+               [ "$(cksum < "$CFG")" = "$NRV_CONFIG_SUM" ] &&
+               printf '%s\n%s\n' "$NRV_DEFAULT_DATA" "$NRV_CONFIG_DATA" | awk -F= '
+                   $1 == "ENABLE_DAYNIGHT" || $1 == "DAY_START" || $1 == "NIGHT_START" {
+                       v = $2
+                       if (v ~ /^"[^"]*"$/ || v ~ /^\047[^\047]*\047$/) v = substr(v, 2, length(v) - 2)
+                       if (NF != 2 || v !~ /^[0-9]+$/) exit 1
+                       if ($1 == "ENABLE_DAYNIGHT" && v != "0" && v != "1") exit 1
+                       if ($1 != "ENABLE_DAYNIGHT" && (v + 0 > 23)) exit 1
+                   }
+               '; then
+                NRV_FAST_START=1
+            fi ;;
+    esac
 fi
 
-# Recover power sleep timers if a previous long render was interrupted by hard power-off
-_SLEEP_BK="/run/muos/storage/backup/neoretro-companion/power_sleep_backup.json"
-if [ -f "$_SLEEP_BK" ] && [ ! -L "$_SLEEP_BK" ] && command -v python3 >/dev/null 2>&1; then
-    python3 -c 'import sys; sys.path.insert(0, "/run/muos/storage/init/neoretro-companion"); import nrv_state; nrv_state.restore_idle_sleep()' 2>/dev/null || true
-fi
+boot_profile_unchanged() {
+    [ -f "$CFG" ] && [ ! -L "$CFG" ] &&
+    [ -f "$COMP_DIR/config.env.default" ] && [ ! -L "$COMP_DIR/config.env.default" ] || return 1
+    _nrv_current=$(nrv_active_theme) || return 1
+    [ "$_nrv_current" = "$TARGET_THEME" ] || return 1
+    _nrv_config_sum=$(cksum < "$CFG") || return 1
+    _nrv_default_sum=$(cksum < "$COMP_DIR/config.env.default") || return 1
+    [ "$_nrv_config_sum" = "$NRV_CONFIG_SUM" ] && [ "$_nrv_default_sum" = "$NRV_DEFAULT_SUM" ]
+}
+
+prepare_runtime() {
+    nrv_prepare_config || return 1
+    if [ "$NRV_FAST_START" = 1 ]; then boot_profile_unchanged || return 1; fi
+    nrv_cleanup_legacy_tasks
+    # Recover power sleep timers after an interrupted render.
+    _SLEEP_BK="/run/muos/storage/init/neoretro-companion-backup/power_sleep_backup.json"
+    if [ -f "$_SLEEP_BK" ] && [ ! -L "$_SLEEP_BK" ] && command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import sys; sys.path.insert(0, "/run/muos/storage/init/neoretro-companion"); import nrv_state; nrv_state.restore_idle_sleep()' 2>/dev/null || true
+    fi
+}
+
+[ "$NRV_FAST_START" = 1 ] || prepare_runtime || exit 1
 
 ENABLE_DAYNIGHT=0
 DAY_START=7
@@ -39,8 +93,7 @@ LIGHT_ALT="Light"
 EXPLORE_MODE="list"
 ENABLE_RA_THEME=0
 
-load_cfg() {
-    [ -f "$1" ] && [ ! -L "$1" ] || return 0
+parse_cfg() {
     while IFS='=' read -r _k _v; do
         case "$_k" in ""|\#*) continue ;; esac
         _v=${_v%\"}; _v=${_v#\"}; _v=${_v%\'}; _v=${_v#\'}
@@ -63,20 +116,37 @@ load_cfg() {
             EXPLORE_MODE)      case "$_v" in list|hybrid|carousel) EXPLORE_MODE="$_v" ;; esac ;;
             ENABLE_RA_THEME)   case "$_v" in 0|1) ENABLE_RA_THEME="$_v" ;; esac ;;
         esac
-    done < "$1"
+    done
 }
 
-load_cfg "$COMP_DIR/config.env.default"
-load_cfg "$CFG"
+load_cfg() {
+    [ -f "$1" ] && [ ! -L "$1" ] || return 0
+    parse_cfg < "$1"
+}
+
+if [ "$NRV_FAST_START" = 1 ]; then
+    parse_cfg <<EOF
+$NRV_DEFAULT_DATA
+EOF
+    parse_cfg <<EOF
+$NRV_CONFIG_DATA
+EOF
+else
+    load_cfg "$COMP_DIR/config.env.default"
+    load_cfg "$CFG"
+fi
 
 FORCE_MODE="${1:-}"
 if [ -z "$FORCE_MODE" ] && [ "$ENABLE_DAYNIGHT" != "1" ]; then
+    if [ "$NRV_FAST_START" = 1 ]; then NRV_FAST_START=0; prepare_runtime || exit 1; fi
     exit 0
 fi
 
 THEME_DIR="/run/muos/storage/theme"
 DARK_NAME="$THEME_DARK"
 LIGHT_NAME="$THEME_LIGHT"
+case "$DARK_NAME" in "NeoRetro Dark"|"NeoRetro-Dark") ;; *) exit 1 ;; esac
+case "$LIGHT_NAME" in "NeoRetro Light"|"NeoRetro-Light") ;; *) exit 1 ;; esac
 if [ ! -d "$THEME_DIR/$DARK_NAME" ] && [ -d "$THEME_DIR/NeoRetro-Dark" ]; then
     DARK_NAME="NeoRetro-Dark"
 fi
@@ -84,18 +154,14 @@ if [ ! -d "$THEME_DIR/$LIGHT_NAME" ] && [ -d "$THEME_DIR/NeoRetro-Light" ]; then
     LIGHT_NAME="NeoRetro-Light"
 fi
 
-if [ ! -d "$THEME_DIR/$DARK_NAME" ] || [ ! -d "$THEME_DIR/$LIGHT_NAME" ]; then
-    exit 0
-fi
-
-# Exact active-theme check: pause automatically when user switched to a foreign theme
-CUR_THEME=$(cat /opt/muos/config/theme/active 2>/dev/null || true)
-if [ -z "$FORCE_MODE" ]; then
-    case "$CUR_THEME" in
-        "$DARK_NAME"|"$LIGHT_NAME"|"NeoRetro Dark"|"NeoRetro-Dark"|"NeoRetro Light"|"NeoRetro-Light") ;;
-        *) exit 0 ;;
-    esac
-fi
+[ ! -L "$THEME_DIR" ] || exit 1
+for _theme in "$THEME_DIR/$DARK_NAME" "$THEME_DIR/$LIGHT_NAME"; do
+    [ ! -L "$_theme" ] && [ ! -L "$_theme/rgb" ] && [ ! -L "$_theme/alternate" ] || exit 1
+    if [ ! -d "$_theme" ]; then
+        [ -z "$FORCE_MODE" ] && exit 0
+        exit 1
+    fi
+done
 
 HOUR=$(date +%H | sed 's/^0//')
 [ -z "$HOUR" ] && HOUR=12
@@ -113,19 +179,27 @@ fi
 if [ "$TARGET_MODE" = "light" ]; then
     TARGET_THEME="$LIGHT_NAME"
     TARGET_ALT="$LIGHT_ALT"
-    SRC_BOX="box_light"
-    SRC_LEGACY="box_daylight"
-    ALT_BOX="box_dark"
-    ALT_LEGACY="box_midnight"
-    SRC_GRID="grid_light"
 else
     TARGET_THEME="$DARK_NAME"
     TARGET_ALT="$DARK_ALT"
-    SRC_BOX="box_dark"
-    SRC_LEGACY="box_midnight"
-    ALT_BOX="box_light"
-    ALT_LEGACY="box_daylight"
-    SRC_GRID="grid_dark"
+fi
+
+# Keep CUR_THEME as the original value so artwork still follows a theme change.
+# A preparation failure must stop all remaining mutations.
+if [ "$NRV_FAST_START" = 1 ]; then
+    if [ "$CUR_THEME" != "$TARGET_THEME" ]; then
+        _nrv_theme_tmp=$(mktemp /opt/muos/config/theme/active.XXXXXX) || exit 1
+        if ! printf "%s" "$TARGET_THEME" > "$_nrv_theme_tmp" ||
+           ! chmod 0644 "$_nrv_theme_tmp" ||
+           [ -L /opt/muos/config/theme/active ] ||
+           ! _nrv_current=$(nrv_active_theme) || [ "$_nrv_current" != "$CUR_THEME" ] ||
+           ! mv -f "$_nrv_theme_tmp" /opt/muos/config/theme/active; then
+            rm -f "$_nrv_theme_tmp"
+            exit 1
+        fi
+    fi
+    prepare_runtime || exit 1
+    boot_profile_unchanged || exit 1
 fi
 
 # Preserve chosen accent variant (e.g. Dark_Cyan / Light_Jade) inside theme active.txt
@@ -136,7 +210,7 @@ fi
 CAT_STAMP="$COMP_DIR/.cat_mode"
 LAST_CAT=$(cat "$CAT_STAMP" 2>/dev/null || true)
 
-if [ "$CUR_THEME" != "$TARGET_THEME" ] && [ ! -L /opt/muos/config/theme/active ]; then
+if [ "$NRV_FAST_START" != 1 ] && [ "$CUR_THEME" != "$TARGET_THEME" ] && [ ! -L /opt/muos/config/theme/active ]; then
     printf "%s" "$TARGET_THEME" > /opt/muos/config/theme/active
 fi
 
@@ -145,32 +219,19 @@ fi
 if [ "$CUR_THEME" != "$TARGET_THEME" ] || [ "$LAST_CAT" != "$TARGET_MODE" ]; then
     [ "${NRV_PROGRESS:-0}" = "1" ] && printf "Updating folder and game artwork...\n"
     CAT_ROOT="/run/muos/storage/info/catalogue"
-    for SYS_D in "$CAT_ROOT"/*; do
-        [ -d "$SYS_D" ] && [ ! -L "$SYS_D" ] || continue
-        SRC_DIR=""
-        if [ -d "$SYS_D/$SRC_BOX" ] && [ ! -L "$SYS_D/$SRC_BOX" ]; then
-            SRC_DIR="$SYS_D/$SRC_BOX"
-        elif [ -d "$SYS_D/$SRC_LEGACY" ] && [ ! -L "$SYS_D/$SRC_LEGACY" ]; then
-            SRC_DIR="$SYS_D/$SRC_LEGACY"
-        else
-            continue
+    _NR_ART_OK=0
+    if [ -f "$COMP_DIR/nrv_state.py" ] && [ ! -L "$COMP_DIR/nrv_state.py" ] && command -v python3 >/dev/null 2>&1; then
+        if python3 "$COMP_DIR/nrv_state.py" sync-generated-art "$TARGET_MODE"; then
+            _NR_ART_OK=1
         fi
-        # Preserve current active box/ into ALT_BOX once if no mirror exists yet
-        if [ -d "$SYS_D/box" ] && [ ! -L "$SYS_D/box" ] && [ ! -d "$SYS_D/$ALT_BOX" ] && [ ! -d "$SYS_D/$ALT_LEGACY" ]; then
-            mkdir -p -- "$SYS_D/$ALT_BOX" 2>/dev/null || true
-            cp -rf -- "$SYS_D/box/." "$SYS_D/$ALT_BOX/" 2>/dev/null || true
-        fi
-        mkdir -p -- "$SYS_D/box" 2>/dev/null || true
-        # Non-destructive overlay preserves any freshly scraped raw covers not yet mirrored
-        cp -rf -- "$SRC_DIR/." "$SYS_D/box/" 2>/dev/null || true
-    done
-    # Also sync Direction A v3 carousel grid art (grid_dark / grid_light -> grid)
-    for SYS_D in "$CAT_ROOT"/*; do
-        [ -d "$SYS_D/$SRC_GRID" ] && [ ! -L "$SYS_D/$SRC_GRID" ] || continue
-        mkdir -p -- "$SYS_D/grid" 2>/dev/null || true
-        cp -rf -- "$SYS_D/$SRC_GRID/." "$SYS_D/grid/" 2>/dev/null || true
-    done
-    if [ ! -L "$CAT_STAMP" ]; then
+    fi
+    # Also sync Direction A carousel tiles only while generated content is verified.
+    if [ -f "$COMP_DIR/carousel_grid_builder.py" ] && [ ! -L "$COMP_DIR/carousel_grid_builder.py" ] && command -v python3 >/dev/null 2>&1; then
+        python3 "$COMP_DIR/carousel_grid_builder.py" --sync-grid "$TARGET_MODE" || _NR_ART_OK=0
+    else
+        _NR_ART_OK=0
+    fi
+    if [ "$_NR_ART_OK" = "1" ] && [ ! -L "$CAT_STAMP" ]; then
         printf "%s" "$TARGET_MODE" > "$CAT_STAMP" 2>/dev/null || true
     fi
 fi
@@ -186,7 +247,7 @@ if [ -f "$COMP_DIR/carousel_grid_builder.py" ] && [ ! -L "$COMP_DIR/carousel_gri
     if [ "$EXPLORE_MODE" = "hybrid" ]; then
         python3 "$COMP_DIR/carousel_grid_builder.py" --sync-nogrid >/dev/null 2>&1 || true
     fi
-else
+elif [ ! -e /run/muos/storage/info/layout/global.json ]; then
     for _RES_D in "$THEME_DIR/$TARGET_THEME"/*; do
         if [ -f "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" ] && [ ! -L "$_RES_D/image/wall/muxplore.png" ]; then
             cp -- "$_RES_D/image/wall/muxplore_${_NR_LAYOUT}.png" "$_RES_D/image/wall/muxplore.png" 2>/dev/null || true
@@ -233,7 +294,7 @@ if [ "${LED_CAP:-0}" = "1" ] && [ "${RGB_MODE:-1}" != "0" ] && ! RGB_EXTERNAL 2>
     fi
 
     # Back up user's original persistent RGB brightness settings once for clean Uninstall
-    RGB_BK="/run/muos/storage/backup/neoretro-companion/rgb-settings"
+    RGB_BK="/run/muos/storage/init/neoretro-companion-backup/rgb-settings"
     if [ ! -d "$RGB_BK" ] && [ -d /opt/muos/config/settings/rgb ]; then
         mkdir -p -- "$RGB_BK" 2>/dev/null || true
         for RK in bright bright_theme bright_l bright_r bright_f1 bright_f2 bright_m; do

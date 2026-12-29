@@ -21,7 +21,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = REPO_ROOT / "site"
 APP_JS = SITE_DIR / "app.js"
 CHANGELOG_MD = REPO_ROOT / "CHANGELOG.md"
-BUILD_THEME_PY = REPO_ROOT / "tools" / "build-theme.py"
 
 HUB_URL = "https://websanya.github.io/"
 BASE_URL = "https://websanya.github.io/muos-neoretro/"
@@ -1193,7 +1192,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver
 - Standalone themes: standard muOS theme assets, 1,094 custom monochrome menu glyphs, and `rgb/` (`rgbconf.sh`) stick LED configs only; zero background scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, Rose / Cyan / Amber) and Light (`#F4EDE0` paper, Terracotta / Jade / Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
-- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in console folder cards across all 5 resolutions and no `default.png` so user `.jpg` cards are not shadowed; optional Companion (`1. NeoRetro Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
+- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in console folder cards across all 5 resolutions and no `default.png` so user `.jpg` cards are not shadowed; optional Companion (`1. NeoRetro - Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
 - Companion (`NeoRetro-Companion.muxzip`): 3 ordered Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), safe right pane v3 cover geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12` at divisor 400) with lossless cropping of legacy 640x480 right-half cards inside `box/` and `box_*` dirs, 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), automatic EN/RU UI detection, and full `Uninstall & Restore` rollback of atomic backups and all 33 managed RetroArch keys
 - Video loops: native-resolution MPEG-4 main-menu background (6s, 10 fps, ~49 KB at `640x480`, with static PNG fallback) and 21s 7-console screensaver (12 fps, 4x4 Bayer dithering); all other screens stay static
 - Localization: Weblate-friendly Main Menu banner leaving live `CURRENT_ITEM_LABEL` text unbaked
@@ -1332,33 +1331,28 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
     return "\n".join(lines)
 
 
-def assert_site_hygiene(data: dict, outputs: dict[Path, str]) -> list[str]:
-    errors: list[str] = []
-    rel = data["RELEASE"]
-    ver = rel["version"]
-    rel_date = rel["date"]
+def check_release(release: dict, changelog: str) -> list[str]:
+    """The download page tracks the first stable release, even during RC builds."""
+    for heading in re.findall(r"^## (.+)$", changelog, re.M):
+        if heading.strip().lower() == "[unreleased]":
+            continue
+        entry = re.fullmatch(r"\[(\d+\.\d+\.\d+)(-[\w.-]+)?\] - (\d{4}-\d{2}-\d{2})", heading.strip())
+        if not entry:
+            return [f"Invalid CHANGELOG.md release heading: {heading}"]
+        version, prerelease, date = entry.groups()
+        if prerelease:
+            continue
+        errors = []
+        if release["version"] != version:
+            errors.append(f"RELEASE.version ({release['version']}) != latest stable version ({version})")
+        if release["date"] != date:
+            errors.append(f"RELEASE.date ({release['date']}) != latest stable date ({date})")
+        return errors
+    return ["CHANGELOG.md is missing a dated stable release"]
 
-    # 1. Version & date parity with CHANGELOG.md / build-theme.py
-    if CHANGELOG_MD.is_file():
-        cl_text = CHANGELOG_MD.read_text(encoding="utf-8")
-        first_h2 = re.search(r"^##\s+\[([^\]]+)\](?:\s*-\s*(\d{4}-\d{2}-\d{2}))?", cl_text, re.M)
-        if not first_h2:
-            errors.append("CHANGELOG.md is missing a top-level ## [...] heading")
-        else:
-            top_ver = first_h2.group(1)
-            top_date = first_h2.group(2)
-            if top_ver.lower() == "unreleased":
-                if BUILD_THEME_PY.is_file():
-                    bt_head = BUILD_THEME_PY.read_text(encoding="utf-8")[:500]
-                    if f"v{ver}" not in bt_head:
-                        errors.append(
-                            f"RELEASE.version ({ver}) not found in tools/build-theme.py header while CHANGELOG.md is [Unreleased]"
-                        )
-            else:
-                if top_ver != ver:
-                    errors.append(f"RELEASE.version ({ver}) != CHANGELOG.md top entry ({top_ver})")
-                if top_date and top_date != rel_date:
-                    errors.append(f"RELEASE.date ({rel_date}) != CHANGELOG.md top date ({top_date})")
+
+def assert_site_hygiene(data: dict, outputs: dict[Path, str]) -> list[str]:
+    errors = check_release(data["RELEASE"], CHANGELOG_MD.read_text(encoding="utf-8"))
 
     # 2. Head metadata lengths and clean ASCII spaces in <head>
     for lang, rel_path in (("en", SITE_DIR / "index.html"), ("ru", SITE_DIR / "ru" / "index.html")):

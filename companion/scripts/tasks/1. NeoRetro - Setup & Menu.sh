@@ -13,9 +13,9 @@ umask 022
 . /opt/muos/script/var/ui.sh 2>/dev/null || true
 
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
+[ ! -L "$COMP_DIR" ] && [ ! -L "${COMP_DIR%/*}" ] && [ ! -L "${COMP_DIR%/*/*}" ] || exit 1
 [ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ] && . "$COMP_DIR/nrv_task.sh"
 [ -f "$COMP_DIR/i18n.sh" ] && [ ! -L "$COMP_DIR/i18n.sh" ] && . "$COMP_DIR/i18n.sh"
-[ -f "$COMP_DIR/prompt_pager.sh" ] && [ ! -L "$COMP_DIR/prompt_pager.sh" ] && . "$COMP_DIR/prompt_pager.sh"
 
 # Fail closed if Companion was uninstalled or helper files are missing (H4).
 if [ ! -d "$COMP_DIR" ] || ! command -v nrv_tr >/dev/null 2>&1 || ! command -v nrv_cleanup_legacy_tasks >/dev/null 2>&1; then
@@ -24,6 +24,22 @@ if [ ! -d "$COMP_DIR" ] || ! command -v nrv_tr >/dev/null 2>&1 || ! command -v n
     TASK_COMPLETE "NeoRetro Companion is not installed."
     exit 1
 fi
+
+if ! nrv_active_theme >/dev/null; then
+    TASK_BEGIN "neoretro_inactive" "NeoRetro"
+    _msg=$(nrv_tr activate_first)
+    TASK_ERROR "non_neoretro_theme" "$_msg"
+    TASK_COMPLETE "$_msg"
+    exit 1
+fi
+if ! nrv_prepare_config; then
+    TASK_BEGIN "neoretro_config" "NeoRetro"
+    _msg=$(nrv_tr config_failed)
+    TASK_ERROR "config_unavailable" "$_msg"
+    TASK_COMPLETE "$_msg"
+    exit 1
+fi
+[ -f "$COMP_DIR/prompt_pager.sh" ] && [ ! -L "$COMP_DIR/prompt_pager.sh" ] && . "$COMP_DIR/prompt_pager.sh"
 
 # Remove legacy v1.2.x flat scripts on upgrade.
 _NRV_TASK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -51,6 +67,10 @@ COLL_ROOT="/run/muos/storage/info/collection"
 
 show_reconcile_notice() {
     _l_ok=$(nrv_tr opt_ok)
+    case "$NRV_REC_WARN_LINE" in
+        "Set Explore Layout Style to Theme Default"*) NRV_REC_WARN_LINE=$(nrv_tr layout_original) ;;
+        "Cannot read the muOS Explore layout"*) NRV_REC_WARN_LINE=$(nrv_tr layout_invalid) ;;
+    esac
     if [ "$NRV_REC_RC" -ne 0 ] || [ "$NRV_REC_OK" != "1" ]; then
         _err_txt="$NRV_REC_WARN_LINE"
         if [ "$NRV_REC_ERR" = "non_neoretro_theme" ]; then
@@ -153,7 +173,10 @@ run_preset() {
     if [ "$_preset" = "gentle" ]; then
         _p_msg=$(nrv_tr plan_gentle "$DEV_NAME")
     else
-        _p_msg=$(nrv_tr plan_screenshots "$DEV_NAME")
+        case "$(cat /opt/muos/config/system/version 2>/dev/null)" in
+            2612*) _p_msg=$(nrv_tr plan_screenshots_2612 "$DEV_NAME") ;;
+            *) _p_msg=$(nrv_tr plan_screenshots "$DEV_NAME") ;;
+        esac
     fi
     _l_cont=$(nrv_tr opt_continue)
     _l_back=$(nrv_tr opt_back)

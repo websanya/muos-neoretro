@@ -4,7 +4,7 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-NeoRetro (`v1.3.2`) is a Dark and Light theme pair for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, with an optional on-device Companion pack.
+NeoRetro (`v1.3.2`) is a Dark and Light theme pair for muOS 2601 Jacaranda and 2606 Andromeda, with an optional Companion pack. Support for 2612 Supernova is in testing.
 
 Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (on-device Theme Download) and ship dedicated layouts for all 5 native muOS resolutions (`640×480` to `1280×720`) with *IBM Plex Sans* and *JetBrains Mono* fonts. Together, both themes include 6 color alternates with matching stick RGB configs, 1,094 custom monochrome menu glyphs, compact volume and brightness bars, opaque `0..9` in-game HUDs over Pickles and RetroArch, built-in console folder cards (`catalogue/Folder/box/`) for standalone installs, and a soft borderless right-hand stage.
 
@@ -33,7 +33,7 @@ Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=Neo
 
 ![NeoRetro v1.2.0 RetroArch Theme Sync (Ozone, XMB, and RGUI in Dark & Light) on RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
 
-> I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, the Companion Task Toolkit hub (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1,094 custom menu glyphs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
+> I tested NeoRetro live on an Anbernic RG 40XX H (`640×480`), covering Dark and Light Pickles pause menus, the horizontal `Explore` carousel, opaque `0..9` volume HUD overlays over gameplay, all 6 RetroArch theme modes (`Ozone`, `XMB`, and `RGUI` in Dark and Light) with exact 33-key rollback, the Companion Task Toolkit hub (`1. NeoRetro - Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1,094 custom menu glyphs, and all 5 resolution layouts via muOS FAQ #48 folder switching. Real-device screenshots from `720×480`, `720×720`, `1024×768`, and `1280×720` owners are welcome in Issues or PRs.
 
 ---
 
@@ -51,32 +51,58 @@ Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=Neo
 
 ## Installation
 
-### 1. Core themes (standalone)
+### 1. Install a theme
 
-#### Option A: install from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases)
-1. Download `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`, or both.
-2. Copy the file(s) to `SD1/ARCHIVE/` or `SD2/ARCHIVE/`.
-3. On your handheld, open **Applications -> Archive Manager** and install the theme files.
-4. Select the theme under **Configuration -> Customisation -> Theme Picker** (accent variants are under **Alternative Theme**).
+For Supernova, use files from the same test build. [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) and Theme Download still carry earlier builds.
 
-#### Option B: on-device via Theme Download ([theme.muos.dev](https://theme.muos.dev/?search=NeoRetro))
-1. Open **Configuration -> Customisation -> Theme Picker -> Theme Download**.
-2. Download **NeoRetro Dark**, **NeoRetro Light**, or both.
+1. Choose `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`, or both.
+2. Copy the unopened archives directly into `SD1/ARCHIVE/` or `SD2/ARCHIVE/`. Archive Manager skips files inside nested folders.
+3. Open **Applications → Archive Manager**. For each theme, press **A** (Extract), wait for **Extraction complete**, then press **B** to close the dialog.
+4. On 2612, open **Configuration → Customisation** and press left or right to reach **Theme → Theme Picker**. On 2601 and 2606, open **Theme Picker** directly from **Customisation**. Highlight NeoRetro and press **A**.
+
+**X** deletes the archive in Archive Manager and removes the installed theme in Theme Picker. To browse the [muOS catalog](https://theme.muos.dev/?search=NeoRetro), open **Theme Download** in Theme Picker. For an installed theme, **A** in the catalog offers to remove it.
 
 ---
 
-### 2. Optional: `NeoRetro Companion` (`NeoRetro-Companion.muxzip`)
+### 2. Optional Companion
 
-Companion uses POSIX `#!/bin/sh` scripts, the Python 3.11 standard library built into muOS Andromeda, and on-device ImageMagick (`/usr/bin/magick`). Companion needs no pip packages, compiled binaries, or SSH. Every task runs inside muOS's `Task Toolkit` (`TASK_PROMPT`) and backs up any existing file before making changes.
+Companion runs in Task Toolkit with the Python 3 and ImageMagick tools included in muOS. It needs no SSH connection or extra packages.
 
-#### Installing Companion
-1. Download `NeoRetro-Companion.muxzip` from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) and copy it to `ARCHIVE/`.
-2. Install via **Applications -> Archive Manager**, then run **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `1. NeoRetro Setup & Menu`**.
+Choose one archive for your firmware and copy it to `ARCHIVE/`.
+
+| muOS | Companion archive |
+| --- | --- |
+| 2601 Jacaranda or 2606 Andromeda | [`NeoRetro-Companion.muxzip`](https://github.com/websanya/muos-neoretro/releases) |
+| 2612 Supernova (experimental build) | `dist/NeoRetro-Companion-Supernova.muxzip` |
+
+If you are upgrading to Supernova, open **Configuration → Storage** before installing Companion. Set **User Hook Scripts** to the card with your old `MUOS/init/` folder.
+
+Select NeoRetro Dark or Light in Theme Picker. Press **A** on the matching archive in **Applications → Archive Manager**. Then open **Applications → Task Toolkit → NeoRetro Tasks → 1. NeoRetro - Setup & Menu** and choose a preset.
+
+The public v1.3.2 release calls the first entry **1. NeoRetro Setup & Menu**. The development build adds the hyphen.
+
+On Supernova, Archive Manager keeps the check mark after you uninstall a package. Look for **Task Toolkit → NeoRetro Tasks**. After an upgrade you may see two Setup entries or older tasks without numbers. Open **1. NeoRetro - Setup & Menu** (the one with the hyphen). Exit Setup and reopen Task Toolkit to refresh the list.
+
+On first use, Companion copies `MUOS/init/neoretro-companion/config.env` from the selected card if the new profile is empty. Reinstalling keeps your edits.
+
+On 2612, Companion keeps backups in `MUOS/hook/neoretro-companion-backup/`. It carries over your original artwork and puts the previous firmware's settings in `.legacy-settings/`. Uninstall restores the settings that Supernova used before you applied the profile. On 2601 and 2606, backups stay in `MUOS/init/neoretro-companion-backup/`.
+
+Companion tracks the cards it creates. Uninstall removes those cards if they are unchanged. If you replace an image, your edit stays on the card. Companion keeps the previous original in `.preserved-originals/` inside the retired backup. Cards from older versions may remain when there is no record of who created them.
+
+Some older system tiles stayed dark in Light mode. If one of these tiles exactly matches a saved variant, Companion saves the active tile and both variants in `legacy-grid-copies/` inside the backup folder before switching. If the backup fails, the tile stays in place. After Uninstall, look for `neoretro-companion-backup.*/data/legacy-grid-copies/` next to the old backup folder.
+
+After an upgrade, Companion leaves the Content banner and icon in place if it cannot verify who last changed them. This includes older installations without a render hash. After Uninstall, the original images are in `neoretro-companion-backup.*/data/themes/`. To restore the stock artwork, save any personal images and reinstall both theme archives.
+
+If you installed the older archive on 2612, reinstall the Supernova archive.
+
+To let Companion control Explore, choose **Layout Style → Theme Default**. A folder can still have its own layout. For a motionless background, choose **Video Wallpaper → Static**.
+
+On Supernova, choose **Configuration → Power → Screensaver Type → Video Wallpaper** for the 21-second console gallery. **DVD Bounce** moves a single console icon around the screen. The screensaver setting is independent of the menu background.
 
 #### Three Task Toolkit entries (auto RU/EN)
 
 Companion v1.3.0 collapses the old 8 flat scripts into 3 ordered entries (legacy filenames are cleaned up automatically on first run) and switches automatically between Russian and English based on `/opt/muos/config/settings/general/language`:
-- `1. NeoRetro Setup & Menu`: looping hub with `As in Screenshots (Recommended)`, `Gentle (No Global Settings)`, and `Customize...`, plus `Check & Repair`, Explore style switching, optional game cover wrapping, Day/Night accents, RetroArch sync, and Collection layouts. Both presets require NeoRetro Dark or Light active; `Gentle` installs Folder cards and Explore `.nogrid` markers while leaving global `visual/*`, `user_init`, and RetroArch settings untouched.
+- `1. NeoRetro - Setup & Menu`: looping hub with `As in Screenshots (Recommended)`, `Gentle (No Global Settings)`, and `Customize...`, plus `Check & Repair`, Explore style switching, optional game cover wrapping, Day/Night accents, RetroArch sync, and Collection layouts. Both presets require NeoRetro Dark or Light active; `Gentle` installs Folder cards and Explore `.nogrid` markers while leaving global `visual/*`, `user_init`, and RetroArch settings untouched.
 - `2. NeoRetro - Toggle Dark & Light`: one-tap Dark and Light theme swap with catalogue and RetroArch sync.
 - `3. NeoRetro - Uninstall & Restore`: stops daemons and restores all backups (including 3-way visual settings, RetroArch keys, and built-in theme `ports.png` backups).
 
@@ -86,7 +112,7 @@ On `muOS 2606.0`, exiting Task Toolkit after changing wallpapers, schemes, or ca
 
 All Folder, Collection, `none_box.png`, and framed game cards use self-framed right-pane canvases (`card_w = (w * 47) // 100`, `300×372` at `640×480`) instead of fullscreen overlays. Companion sets `boxart = 0` (`Behind`), `boxartalign = 8` (`Middle Right`), `boxartscale = 47`, and `boxartpadding = 12` scaled automatically to your active `boxartpaddiv` (`boxart_geometry.py`), so `v3` cards render 1:1 and raw unframed covers of any size stay inside the right column without stretching fullscreen. On standalone installs without Companion, `v3` cards render 1:1 when **Box Art Scale** is `Default (0)` or `47%`. When Companion manages `MUOS/info/catalogue/Folder/box/`, it backs up and retires NeoRetro's built-in `<theme>/catalogue/Folder/box/<res>/*.png` aliases so user and personalized cards are never shadowed (and restores them on Uninstall). Legacy `v1`/`v2` fullscreen cards are detected and upgraded from clean raw backups via `bulk_game_framer.py --migrate-legacy`.
 
-#### Companion capabilities (inside `1. NeoRetro Setup & Menu`)
+#### Companion capabilities (inside `1. NeoRetro - Setup & Menu`)
 
 | Module / Feature | What it does |
 | :--- | :--- |
@@ -99,7 +125,7 @@ All Folder, Collection, `none_box.png`, and framed game cards use self-framed ri
 | RetroArch Theme Sync | Opt-in sync across `Ozone`, `XMB`, and `RGUI` in Dark and Light with exact 33-key rollback (`retroarch_orig.json`), preserving `menu_driver` by default without touching core overrides or remaps. |
 | Declarative Reconcile (`nrv_reconcile.py`) | Keeps desired state in `config.env` without dropping comments or unknown keys, refuses global writes over non-NeoRetro themes, detects legacy `v1.2.1` fullscreen stretched-cover settings, and repairs drift from `Check & Repair`. |
 
-> Re-running `1. NeoRetro Setup & Menu` to switch to `Gentle` or disable background tasks stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** stops all background tasks, deletes Companion files, the 3 hub task scripts, and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, built-in theme folder aliases, folder art, box art, RGB settings, visual settings, and any managed RetroArch theme keys (`retroarch_orig.json`). Standalone `.muxthm` themes never touch RetroArch, core overrides, or Pickles; Companion's RetroArch sync is opt-in, leaves `menu_driver` untouched by default (along with core overrides, remaps, and Pickles), and restores all 33 managed keys.
+> Re-running `1. NeoRetro - Setup & Menu` to switch to `Gentle` or disable background tasks stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** stops all background tasks, deletes Companion files, the 3 hub task scripts, and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, built-in theme folder aliases, folder art, box art, RGB settings, visual settings, and any managed RetroArch theme keys (`retroarch_orig.json`). Standalone `.muxthm` themes never touch RetroArch, core overrides, or Pickles; Companion's RetroArch sync is opt-in, leaves `menu_driver` untouched by default (along with core overrides, remaps, and Pickles), and restores all 33 managed keys.
 
 ---
 

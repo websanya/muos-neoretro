@@ -3,11 +3,53 @@
 # shellcheck disable=SC1091,SC2034
 
 NRV_COMP_DIR="/run/muos/storage/init/neoretro-companion"
-NRV_BK_DIR="/run/muos/storage/backup/neoretro-companion"
+NRV_BK_DIR="/run/muos/storage/init/neoretro-companion-backup"
 NRV_RUN_DIR="/run/neoretro-companion"
 NRV_CFG="$NRV_COMP_DIR/config.env"
+# A legacy archive can leave a stale init tree after a failed move on 2612.
+case "$NRV_COMP_DIR" in
+    */init/neoretro-companion)
+        case "$(cat /opt/muos/config/system/version 2>/dev/null)" in 2612*) return 1 ;; esac ;;
+esac
 NRV_RELOAD_NEEDED=0
+NRV_SAVED_DIR=""
 NRV_LEGACY_CLEANED=0
+
+nrv_active_theme() {
+    _nrv_theme_file="/opt/muos/config/theme/active"
+    [ -f "$_nrv_theme_file" ] && [ ! -L "$_nrv_theme_file" ] || return 1
+    _nrv_active=$(cat "$_nrv_theme_file") || return 1
+    case "$_nrv_active" in
+        "NeoRetro Dark"|"NeoRetro-Dark"|"NeoRetro Light"|"NeoRetro-Light") printf "%s" "$_nrv_active" ;;
+        *) return 1 ;;
+    esac
+}
+
+nrv_prepare_backups() {
+    [ -f "$NRV_COMP_DIR/nrv_state.py" ] && [ ! -L "$NRV_COMP_DIR/nrv_state.py" ] || return 1
+    python3 -I "$NRV_COMP_DIR/nrv_state.py" migrate-backups
+}
+
+nrv_prepare_config() {
+    nrv_prepare_backups || return 1
+    [ ! -L "$NRV_CFG" ] || return 1
+    [ ! -e "$NRV_CFG" ] || { [ -f "$NRV_CFG" ] && return 0; return 1; }
+    case "$NRV_COMP_DIR" in
+        */hook/startup/neoretro-companion)
+            [ -f "$NRV_COMP_DIR/nrv_state.py" ] && [ ! -L "$NRV_COMP_DIR/nrv_state.py" ] || return 1
+            python3 -I "$NRV_COMP_DIR/nrv_state.py" migrate-config ;;
+    esac
+}
+
+# Keep originals, including skipped restores, out of the next installation.
+nrv_retire_backups() {
+    [ ! -L "$NRV_BK_DIR" ] && [ ! -L "${NRV_BK_DIR%/*}" ] || return 1
+    [ -e "$NRV_BK_DIR" ] || return 0
+    [ -d "$NRV_BK_DIR" ] || return 1
+    _nrv_archive=$(mktemp -d "${NRV_BK_DIR}.XXXXXX") || return 1
+    mv -- "$NRV_BK_DIR" "$_nrv_archive/data" || return 1
+    NRV_SAVED_DIR="$_nrv_archive"
+}
 
 nrv_run_with_status() {
     _nrv_rc_tmp=$(mktemp /tmp/.nrv_rc.XXXXXX)
@@ -113,6 +155,17 @@ nrv_purge_legacy_dir() {
         nrv_unlink_legacy "$2/$_old"
     done
     [ "$1" = "sub" ] || return 0
+    _nrv_old_setup="$2/1. NeoRetro Setup & Menu.sh"
+    _nrv_new_setup="$2/1. NeoRetro - Setup & Menu.sh"
+    if [ -f "$_nrv_old_setup" ] && [ ! -L "$_nrv_old_setup" ] &&
+       [ -f "$_nrv_new_setup" ] && [ ! -L "$_nrv_new_setup" ] &&
+       [ "$(wc -c < "$_nrv_new_setup")" -le 262144 ] &&
+       IFS= read -r _nrv_shebang < "$_nrv_new_setup" && [ "$_nrv_shebang" = '#!/bin/sh' ] &&
+       grep -Fq '# HELP: NeoRetro Setup,' "$_nrv_new_setup" &&
+       grep -Fq '# PROTOCOL_VERSION: 1' "$_nrv_new_setup" &&
+       grep -Fq 'nrv_prepare_config' "$_nrv_new_setup" && sh -n "$_nrv_new_setup" 2>/dev/null; then
+        nrv_unlink_legacy "$_nrv_old_setup"
+    fi
     # Unnumbered pre-v1.3 entries; the numbered Hub scripts never match.
     for _old in "$2"/NeoRetro\ -\ *.sh; do
         nrv_unlink_legacy "$_old"
@@ -188,6 +241,7 @@ nrv_purge_hub_dir() {
     [ "$1" = "sub" ] || return 0
     for _cur in \
         "1. NeoRetro Setup & Menu.sh" \
+        "1. NeoRetro - Setup & Menu.sh" \
         "2. NeoRetro - Toggle Dark & Light.sh" \
         "3. NeoRetro - Uninstall & Restore.sh"; do
         _fp="$2/$_cur"

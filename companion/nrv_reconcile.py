@@ -27,8 +27,9 @@ import boxart_geometry  # noqa: E402
 import bulk_game_framer  # noqa: E402
 import nrv_state  # noqa: E402
 
-COMP_DIR = Path("/run/muos/storage/init/neoretro-companion")
-CFG_FILE = COMP_DIR / "config.env"
+COMP_DIR = SCRIPT_DIR
+CFG_FILE = nrv_state.CONFIG_FILE
+parse_env = nrv_state.parse_env
 CFG_DEFAULT_FILE = COMP_DIR / "config.env.default"
 BK_DIR = nrv_state.BK_DIR
 RUN_DIR = Path("/run/neoretro-companion")
@@ -43,7 +44,7 @@ MUOS_VERSION_FILE = Path("/opt/muos/config/system/version")
 SAFE_QUIT_FILE = Path("/run/muos/safe_quit")
 SCREEN_W_FILE = Path("/opt/muos/device/config/screen/width")
 SCREEN_H_FILE = Path("/opt/muos/device/config/screen/height")
-INIT_DIR = STORAGE / "init"
+INIT_DIR = COMP_DIR.parent
 APP_BASES = (
     STORAGE / "application",
     Path("/mnt/sdcard/MUOS/application"),
@@ -58,7 +59,7 @@ SIBLING_BOX_DIRS: tuple[str, ...] = ("box_dark", "box_light", "box_midnight", "b
 # for legacy-canvas covers already probed and confirmed NOT right-half.
 RIGHT_HALF_CACHE_FILE = BK_DIR / "game-box" / "right_half_checked.json"
 VALID_PRESETS = ("screenshots", "gentle", "custom")
-VALID_EXPLORE_MODES = ("list", "hybrid", "carousel")
+VALID_EXPLORE_MODES = nrv_state.VALID_EXPLORE_MODES
 VALID_ONLY_SCOPES = ("explore", "daynight", "ra")
 VALID_DAYNIGHT_MODES = ("auto", "manual", "off")
 STRING_KEYS = frozenset({
@@ -72,21 +73,11 @@ STRING_KEYS = frozenset({
     "DAYNIGHT_MODE",
 })
 
-_ENV_LINE_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+_ENV_LINE_RE = nrv_state.ENV_LINE_RE
 _ENV_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _ENV_STR_VAL_RE = re.compile(r"^[A-Za-z0-9_ ./:-]*$")
 _ENV_BARE_VAL_RE = re.compile(r"^[A-Za-z0-9_./:-]+$")
 _VER_RE = re.compile(r"(\d{4})")
-
-
-def _strip_quotes(val: str) -> str:
-    val = val.strip()
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
-        inner = val[1:-1]
-        if val[0] == '"':
-            inner = inner.replace('\\"', '"').replace("\\\\", "\\")
-        return inner
-    return val
 
 
 def _validate_env_pair(key: str, val: str | int) -> str:
@@ -106,23 +97,6 @@ def _format_env_val(key: str, val: str | int) -> str:
     if text.isdigit():
         return text
     return f"'{text}'"
-
-
-def parse_env(path: Path) -> dict[str, str]:
-    out: dict[str, str] = {}
-    if not path.is_file() or path.is_symlink():
-        return out
-    try:
-        for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
-            stripped = raw.strip()
-            if not stripped or stripped.startswith("#"):
-                continue
-            m = _ENV_LINE_RE.match(stripped)
-            if m:
-                out[m.group(1)] = _strip_quotes(m.group(2))
-    except OSError:
-        return out
-    return out
 
 
 def merge_write_env(
@@ -807,6 +781,35 @@ def _run_step(
         return 1
 
 
+def _apply_explore_folder_options() -> list[str]:
+    """Set Supernova's folder defaults once. Later edits belong to the user."""
+    if nrv_state.read_muos_version_code(MUOS_VERSION_FILE) != 2612 or VISUAL_DIR.is_symlink():
+        return []
+    warnings: list[str] = []
+    with nrv_state.companion_lock(BK_DIR / nrv_state.LOCK_NAME) as locked:
+        if not locked:
+            return ["Could not lock the Explore settings backup"]
+        for key, value in nrv_state.EXPLORE_FOLDER_OPTIONS.items():
+            entry = nrv_state.get_visual_override(BK_DIR, key)
+            if entry is not None and not entry.get("pending"):
+                continue
+            if any(os.path.lexists(BK_DIR / f"{key}.{suffix}") for suffix in ("orig", "absent")):
+                continue
+            status, current = boxart_geometry.read_value_state(VISUAL_DIR, key)
+            if status != "ok" or current not in (0, 1):
+                continue
+            try:
+                if current != value:
+                    # Save the original first. Only interrupted setup may retry a write.
+                    if entry is None:
+                        nrv_state.record_visual_override(BK_DIR, key, current, value, pending=True)
+                    nrv_state.write_folder_option(VISUAL_DIR, key, value)
+                nrv_state.record_visual_override(BK_DIR, key, current, value)
+            except OSError as exc:
+                warnings.append(f"Could not set {key}: {exc}")
+    return warnings
+
+
 def apply_plan(
     preset: str | None = None,
     overrides: dict[str, str | int] | None = None,
@@ -849,6 +852,17 @@ def apply_plan(
         for k, v in overrides.items():
             updates[k] = v
 
+    layout_warning = nrv_state.explore_layout_warning(STORAGE, MUOS_VERSION_FILE)
+    if layout_warning and (only == "explore" or (overrides and "EXPLORE_MODE" in overrides)):
+        return {
+            "ok": False, "error": "explore_layout_override", "preset": eff_preset,
+            "warnings": [layout_warning], "actions": [], "frontend_reload_needed": False,
+            "explore_mode": existing.get("EXPLORE_MODE", "list"), "ra_summary": "skipped",
+            "unframed_covers": plan["unframed_covers"],
+        }
+    if layout_warning:
+        updates.pop("EXPLORE_MODE", None)
+
     if "EXPLORE_MODE" in updates and str(updates["EXPLORE_MODE"]) not in VALID_EXPLORE_MODES:
         updates["EXPLORE_MODE"] = "hybrid"
     if "DAYNIGHT_MODE" in updates and str(updates["DAYNIGHT_MODE"]) not in VALID_DAYNIGHT_MODES:
@@ -866,6 +880,13 @@ def apply_plan(
     ra_summary = "off"
     py = sys.executable or "python3"
     res_str = detect_res()
+
+    def _apply_explore() -> None:
+        if layout_warning:
+            warnings.insert(0, layout_warning)
+        elif (COMP_DIR / "carousel_grid_builder.py").is_file():
+            _run_step([py, "-u", str(COMP_DIR / "carousel_grid_builder.py"), "--mode", explore_mode],
+                      "explore", runner, warnings, actions)
 
     def _run_ra() -> str:
         do_ra_local = cfg.get("ENABLE_RA_THEME", "0") == "1"
@@ -889,8 +910,7 @@ def apply_plan(
         return "off"
 
     if only == "explore":
-        if (COMP_DIR / "carousel_grid_builder.py").is_file():
-            _run_step([py, "-u", str(COMP_DIR / "carousel_grid_builder.py"), "--mode", explore_mode], "explore", runner, warnings, actions)
+        _apply_explore()
     elif only == "daynight":
         do_dn = cfg.get("ENABLE_DAYNIGHT", "0") == "1"
         do_coll = cfg.get("ENABLE_COLL_DAEMON", "0") == "1"
@@ -920,8 +940,7 @@ def apply_plan(
             folders_ok = _run_step([py, "-u", str(COMP_DIR / "smart_folder_matcher.py")], "folders", runner, warnings, actions) == 0
         if folders_ok or nrv_state.folder_box_has_art(CAT_ROOT):
             nrv_state.retire_theme_folder_aliases(THEME_ROOT, BK_DIR)
-        if (COMP_DIR / "carousel_grid_builder.py").is_file():
-            _run_step([py, "-u", str(COMP_DIR / "carousel_grid_builder.py"), "--mode", explore_mode], "explore", runner, warnings, actions)
+        _apply_explore()
         if (COMP_DIR / "device_personalizer.py").is_file():
             _run_step([py, "-u", str(COMP_DIR / "device_personalizer.py"), "--apply"], "personalize", runner, warnings, actions)
     else:
@@ -959,8 +978,7 @@ def apply_plan(
         ) and (COMP_DIR / "bulk_game_framer.py").is_file():
             _run_step([py, "-u", str(COMP_DIR / "bulk_game_framer.py"), "--migrate-legacy"], "migrate_legacy_cards", runner, warnings, actions)
 
-        if (COMP_DIR / "carousel_grid_builder.py").is_file():
-            _run_step([py, "-u", str(COMP_DIR / "carousel_grid_builder.py"), "--mode", explore_mode], "explore", runner, warnings, actions)
+        _apply_explore()
 
         if (do_pers or legacy_folders or migrating_fs) and (COMP_DIR / "device_personalizer.py").is_file():
             _run_step([py, "-u", str(COMP_DIR / "device_personalizer.py"), "--apply"], "personalize", runner, warnings, actions)
@@ -970,6 +988,8 @@ def apply_plan(
         if do_vis:
             warnings.extend(_apply_visual_polish())
             actions.append("visual_polish")
+            if preset == "screenshots" and eff_preset == "screenshots" and only is None:
+                warnings.extend(_apply_explore_folder_options())
 
         if do_scrappy:
             warnings.extend(_stage_scraper_templates(res_str))
@@ -1148,7 +1168,10 @@ def repair_health(
     if health["legacy_collection_cards"] > 0 and (COMP_DIR / "neoretro_coll_daemon.py").is_file():
         _run_step([py, "-u", str(COMP_DIR / "neoretro_coll_daemon.py"), "--force"], "collections_upgrade", runner, warnings, actions)
 
-    if (COMP_DIR / "carousel_grid_builder.py").is_file():
+    layout_warning = nrv_state.explore_layout_warning(STORAGE, MUOS_VERSION_FILE)
+    if layout_warning:
+        warnings.insert(0, layout_warning)
+    elif (COMP_DIR / "carousel_grid_builder.py").is_file():
         _run_step([py, "-u", str(COMP_DIR / "carousel_grid_builder.py"), "--repair"], "explore_repair", runner, warnings, actions)
 
     _invalidate_scan_cache(BK_DIR)

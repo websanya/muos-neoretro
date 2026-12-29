@@ -45,7 +45,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import nrv_state  # noqa: E402
 
 STORAGE = nrv_state.STORAGE
-COMP_DIR = STORAGE / "init/neoretro-companion"
+COMP_DIR = SCRIPT_DIR
 BK_DIR = nrv_state.BK_DIR
 RA_CONF_DEFAULT = Path("/opt/muos/share/info/config/retroarch.cfg")
 THEME_ACTIVE_DEFAULT = nrv_state.THEME_ACTIVE_DEFAULT

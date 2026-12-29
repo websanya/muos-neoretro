@@ -4,32 +4,31 @@
   "steps": [
     {
       "type": "assert_cmd",
-      "cmd": ["test", "-f", "/run/muos/storage/init/neoretro-companion/nrv_state.py"],
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 1",
+      "exit_code": 0
+    },
+    {
+      "type": "assert_cmd",
+      "cmd": "case \"$(cat /opt/muos/config/system/version)\" in 2612*) d=hook/startup ;; 2601*|2606*) d=init ;; *) exit 1 ;; esac; c=\"/run/muos/storage/$d/neoretro-companion\"; test -f \"$c/nrv_state.py\" && test -f \"$c/../neoretro-daynight.sh\" && test -f \"$c/../neoretro-coll-watch.sh\" && grep -Eq \"^EXPLORE_MODE=(hybrid|'hybrid'|\\\"hybrid\\\")$\" \"$c/config.env\"",
+      "exit_code": 0
+    },
+    {
+      "type": "assert_cmd",
+      "cmd": "cd \"/opt/muos/share/task/NeoRetro Tasks\" && set -- ./*.sh && test \"$#\" -eq 3 && test -f \"1. NeoRetro - Setup & Menu.sh\" && test -f \"2. NeoRetro - Toggle Dark & Light.sh\" && test -f \"3. NeoRetro - Uninstall & Restore.sh\"",
       "exit_code": 0
     },
     {
       "type": "screenshot",
-      "as": "01_main_menu"
+      "as": "01_explore_carousel"
     },
     {
       "type": "assert_nonblank",
-      "screenshot": "01_main_menu"
+      "screenshot": "01_explore_carousel"
     },
     {
-      "type": "press",
-      "button": "A"
-    },
-    {
-      "type": "sleep",
-      "seconds": 1.2
-    },
-    {
-      "type": "screenshot",
-      "as": "02_explore_carousel"
-    },
-    {
-      "type": "assert_nonblank",
-      "screenshot": "02_explore_carousel"
+      "type": "assert_cmd",
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 1",
+      "exit_code": 0
     },
     {
       "type": "press",
@@ -37,23 +36,20 @@
     },
     {
       "type": "sleep",
-      "seconds": 0.8
+      "seconds": 1.2
+    },
+    {
+      "type": "assert_cmd",
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 1",
+      "exit_code": 0
     },
     {
       "type": "screenshot",
-      "as": "03_explore_carousel_next"
+      "as": "02_explore_next_system"
     },
     {
       "type": "assert_nonblank",
-      "screenshot": "03_explore_carousel_next"
-    },
-    {
-      "type": "press",
-      "button": "B"
-    },
-    {
-      "type": "sleep",
-      "seconds": 0.8
+      "screenshot": "02_explore_next_system"
     }
   ]
 }

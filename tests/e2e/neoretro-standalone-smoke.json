@@ -3,28 +3,27 @@
   "output_dir": "artifacts/e2e/standalone-smoke",
   "steps": [
     {
-      "type": "screenshot",
-      "as": "01_main_menu"
+      "type": "assert_cmd",
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 0",
+      "exit_code": 0
     },
     {
-      "type": "assert_nonblank",
-      "screenshot": "01_main_menu"
-    },
-    {
-      "type": "press",
-      "button": "A"
-    },
-    {
-      "type": "sleep",
-      "seconds": 1.2
+      "type": "assert_cmd",
+      "cmd": "case \"$(cat /opt/muos/config/system/version)\" in 2612*) d=hook/startup ;; 2601*|2606*) d=init ;; *) exit 1 ;; esac; c=\"/run/muos/storage/$d/neoretro-companion\"; test ! -e \"$c\" && test ! -e \"/opt/muos/share/task/NeoRetro Tasks/1. NeoRetro - Setup & Menu.sh\" && test ! -e \"/opt/muos/share/task/NeoRetro Tasks/1. NeoRetro Setup & Menu.sh\"",
+      "exit_code": 0
     },
     {
       "type": "screenshot",
-      "as": "02_explore_standalone_list"
+      "as": "01_explore_list"
     },
     {
       "type": "assert_nonblank",
-      "screenshot": "02_explore_standalone_list"
+      "screenshot": "01_explore_list"
+    },
+    {
+      "type": "assert_cmd",
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 0",
+      "exit_code": 0
     },
     {
       "type": "press",
@@ -32,23 +31,20 @@
     },
     {
       "type": "sleep",
-      "seconds": 0.6
+      "seconds": 1.2
+    },
+    {
+      "type": "assert_cmd",
+      "cmd": "pidof muxplore >/dev/null && grep -Eq \"^NeoRetro[- ](Dark|Light)$\" /opt/muos/config/theme/active && test \"$(cat /opt/muos/config/visual/gridmodecontent)\" = 0",
+      "exit_code": 0
     },
     {
       "type": "screenshot",
-      "as": "03_explore_next_system"
+      "as": "02_explore_next_system"
     },
     {
       "type": "assert_nonblank",
-      "screenshot": "03_explore_next_system"
-    },
-    {
-      "type": "press",
-      "button": "B"
-    },
-    {
-      "type": "sleep",
-      "seconds": 0.8
+      "screenshot": "02_explore_next_system"
     }
   ]
 }

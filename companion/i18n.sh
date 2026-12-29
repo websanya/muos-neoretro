@@ -39,8 +39,13 @@ nrv_tr() {
             opt_yes)            printf "Да" ;;
             opt_no)             printf "Нет" ;;
             plan_title)         printf "План настройки" ;;
+            plan_screenshots_2612) printf "Включить карусель, карточки папок, заставки %s, обложки справа, мозаики и синхронизацию RetroArch? При первой настройке скроем пустые папки и покажем число элементов." "$2" ;;
             plan_screenshots)   printf "Будет: карусель консолей, карточки папок, заставки под %s, безопасное выравнивание обложек справа (без растяжения), автообложки коллекций и RetroArch. Продолжить?" "$2" ;;
             plan_gentle)        printf "Будет: карусель консолей, карточки папок и заставки под %s. Глобальные настройки muOS, автозапуск и RetroArch не меняются. Продолжить?" "$2" ;;
+            activate_first)     printf "Сначала включите NeoRetro Dark или Light в Theme Picker." ;;
+            config_failed)      printf "Не удалось открыть настройки Companion. Проверьте config.env." ;;
+            layout_original)    printf "Сначала выберите Theme Default в Explore → Layout Style в настройках muOS." ;;
+            layout_invalid)     printf "Не удалось прочитать настройки Explore. Проверьте info/layout/global.json." ;;
             plan_non_nr)        printf "Активна тема %s, а не NeoRetro. Сначала включите NeoRetro Dark или Light в Theme Picker." "$2" ;;
             look_title)         printf "Изменить вид" ;;
             look_msg)           printf "Выберите раздел оформления:" ;;
@@ -92,6 +97,9 @@ nrv_tr() {
             uninst_title)       printf "Удаление NeoRetro Companion" ;;
             uninst_msg)         printf "Вернуть исходные обложки и настройки, и удалить NeoRetro Companion?" ;;
             opt_uninst)         printf "Удалить и вернуть копии" ;;
+            uninst_restore_failed) printf "Ошибка восстановления. Копии сохранены. Проверьте карту и повторите удаление." ;;
+            uninst_saved)       printf "Старые копии сохранены в %s/data" "$2" ;;
+            uninst_save_failed) printf "Не удалось перенести резервные копии. Освободите место и повторите удаление." ;;
             uninst_done)        printf "Companion удален, резервные копии восстановлены." ;;
             missing_deps)       printf "На этой сборке muOS не найден python3 или magick." ;;
             applying)           printf "Применяю настройки…" ;;
@@ -147,8 +155,13 @@ nrv_tr() {
             opt_yes)            printf "Yes" ;;
             opt_no)             printf "No" ;;
             plan_title)         printf "Setup Plan" ;;
+            plan_screenshots_2612) printf "Enable the carousel, folder cards, %s splashes, right-pane art, mosaics and RetroArch sync? Initial setup hides empty folders and shows item counts." "$2" ;;
             plan_screenshots)   printf "Will set up console carousel, folder cards, %s splashes, safe right-pane box art (no stretching), collection mosaics, and RetroArch sync. Continue?" "$2" ;;
             plan_gentle)        printf "Will set up console carousel, folder cards, and %s splashes. Global muOS settings, autostart, and RetroArch stay untouched. Continue?" "$2" ;;
+            activate_first)     printf "Select NeoRetro Dark or Light in Theme Picker first." ;;
+            config_failed)      printf "Could not load Companion settings. Check config.env." ;;
+            layout_original)    printf "Set Explore Layout Style to Theme Default in muOS before changing it in NeoRetro." ;;
+            layout_invalid)     printf "Cannot read the muOS Explore layout. Check info/layout/global.json." ;;
             plan_non_nr)        printf "Active theme is %s, not NeoRetro. Switch to NeoRetro Dark or Light in Theme Picker first." "$2" ;;
             look_title)         printf "Change Look" ;;
             look_msg)           printf "Choose what to adjust:" ;;
@@ -200,6 +213,9 @@ nrv_tr() {
             uninst_title)       printf "Uninstall Companion" ;;
             uninst_msg)         printf "Restore your original artwork and settings, and remove NeoRetro Companion?" ;;
             opt_uninst)         printf "Uninstall & Restore" ;;
+            uninst_restore_failed) printf "Restore failed. Backups are intact. Check the card and retry uninstall." ;;
+            uninst_saved)       printf "Previous backups saved in %s/data" "$2" ;;
+            uninst_save_failed) printf "Could not move backups. Check card space and retry uninstall." ;;
             uninst_done)        printf "NeoRetro Companion uninstalled and backups restored." ;;
             missing_deps)       printf "python3 or ImageMagick (magick) not found on this muOS build." ;;
             applying)           printf "Applying settings…" ;;

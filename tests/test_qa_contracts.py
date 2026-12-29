@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 import ast
+import hashlib
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -62,6 +65,79 @@ class QAContractsTest(unittest.TestCase):
             (None, None),
         ):
             self.assertEqual(nrv_state.neoretro_theme_mode(name), expected, f"theme={name!r}")
+
+    def test_upgrade_refreshes_only_verified_generic_banner(self) -> None:
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(dp, "BACKUP_ROOT", Path(td) / "backup"):
+            theme = Path(td) / "NeoRetro-Light"
+            bucket = "themes/NeoRetro-Light/640x480/static_muxlaunch"
+            banner = theme / "640x480/image/static/muxlaunch/explore.png"
+            banner.parent.mkdir(parents=True)
+            banner.write_bytes(b"old")
+            dp.backup_once(banner, bucket)
+            backup = dp.BACKUP_ROOT / bucket / banner.name
+            banner.write_bytes(b"new")
+            dp.backup_banner(theme, "640x480", banner, bucket)
+            self.assertEqual(backup.read_bytes(), b"old")
+            meta = {"explore_sha256": {"640x480": hashlib.sha256(b"new").hexdigest()}}
+            (theme / ".neoretro.json").write_text(json.dumps(meta))
+            with mock.patch.object(nrv_state, "atomic_write_bytes", side_effect=OSError):
+                with self.assertRaises(OSError):
+                    dp.backup_banner(theme, "640x480", banner, bucket)
+            self.assertEqual(backup.read_bytes(), b"old")
+            dp.backup_banner(theme, "640x480", banner, bucket)
+            self.assertEqual(backup.read_bytes(), b"new")
+            self.assertIn(b"old", [p.read_bytes() for p in dp.BACKUP_ROOT.rglob("*.png")])
+            banner.unlink()
+            dp.backup_banner(theme, "640x480", banner, bucket)
+            self.assertEqual(backup.read_bytes(), b"new")
+            banner.write_bytes(b"personalized")
+            dp.backup_banner(theme, "640x480", banner, bucket)
+            self.assertEqual(backup.read_bytes(), b"new")
+            backup.unlink()
+            backup.symlink_to(banner)
+            with self.assertRaises(OSError):
+                dp.backup_banner(theme, "640x480", banner, bucket)
+
+    def test_setup_and_uninstall_preserve_a_replaced_banner(self) -> None:
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(dp, "BACKUP_ROOT", Path(td) / "backup"), \
+                mock.patch.object(dp, "TPL_ROOT", Path(td) / "templates"):
+            theme = Path(td) / "NeoRetro-Light"
+            banner = theme / "640x480/image/static/muxlaunch/explore.png"
+            banner.parent.mkdir(parents=True)
+            banner.write_bytes(b"generic")
+            metrics = dp.TPL_ROOT / "640x480/metrics.json"
+            metrics.parent.mkdir(parents=True)
+            metrics.write_text(json.dumps({"banner_bay": [1, 2, 150, 8]}))
+            digest = hashlib.sha256(b"generic").hexdigest()
+            (theme / ".neoretro.json").write_text(json.dumps({"explore_sha256": {"640x480": digest}}))
+            hw = dict(res="640x480", w=640, h=480, art="device.png", display="Test", muos_ver="2612")
+            task = (REPO_ROOT / "companion/scripts/tasks/3. NeoRetro - Uninstall & Restore.sh").read_text()
+            restore = task[task.index("restore_artwork()"):task.index("TASK_STATUS", task.index("restore_artwork()"))]
+            bucket = dp.BACKUP_ROOT / "themes/NeoRetro-Light/640x480/static_muxlaunch"
+
+            def render(cmd: list, dest: Path) -> bool:
+                dest.write_bytes(b"rendered")
+                return True
+
+            with mock.patch.object(dp, "atomic_magick", side_effect=render):
+                dp.personalize_theme(theme, "light", hw)
+                self.assertEqual(banner.read_bytes(), b"rendered")
+                banner.write_bytes(b"custom")
+                dp.personalize_theme(theme, "light", hw)
+                self.assertEqual(banner.read_bytes(), b"custom")
+            def uninstall() -> None:
+                subprocess.run(["sh", "-ec", restore + 'restore_artwork "$1" "$2"', "sh", str(bucket),
+                                str(banner.parent)], check=True)
+
+            for before, after in ((b"custom", b"custom"), (b"rendered", b"generic")):
+                banner.write_bytes(before)
+                uninstall()
+                self.assertEqual(banner.read_bytes(), after)
+            # Upgrade followed immediately by Uninstall, before the first new render.
+            (bucket / ".explore.sha256").unlink()
+            banner.write_bytes(b"edited on the previous release")
+            uninstall()
+            self.assertEqual(banner.read_bytes(), b"edited on the previous release")
 
     def test_device_personalizer_finds_only_neoretro_themes_and_escapes_text(self) -> None:
         """device_personalizer.find_neoretro_themes() uses .neoretro.json markers and ignores foreign/corrupt themes."""

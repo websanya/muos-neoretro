@@ -57,7 +57,7 @@ Only the Main Menu plays the 6-second loop (with a static fallback image). Explo
 Includes 3 ordered Task Toolkit scripts built on muOS's built-in Python and ImageMagick. The UI follows your muOS language (EN or RU) automatically. Choose Art Only (no background tasks), Full Setup, or Custom.
 
 ### Plain-English handheld setup (3 Task Toolkit scripts)
-Run 1. NeoRetro Setup & Menu for device artwork and Explore layouts, 2. NeoRetro - Toggle Dark & Light with live progress, or 3. NeoRetro - Uninstall & Restore right on the device.
+Run 1. NeoRetro - Setup & Menu for device artwork and Explore layouts, 2. NeoRetro - Toggle Dark & Light with live progress, or 3. NeoRetro - Uninstall & Restore right on the device.
 
 ### 100% official console & device art (82 platforms · 12 handhelds)
 Matches boot logos and splashes to your exact handheld and covers all 82 official muOS platforms (from Famicom and Neo Geo CD to Wii and PICO-8) with covers that sit cleanly on the recessed stage.
@@ -80,7 +80,7 @@ Both .muxthm themes work standalone in Classic List view. Add NeoRetro-Companion
 
 1. Copy archives to ARCHIVE/. Download NeoRetro-Dark.muxthm and/or NeoRetro-Light.muxthm (plus optional NeoRetro-Companion.muxzip) into SD1/ARCHIVE/ or SD2/ARCHIVE/.
 2. Install in Archive Manager. Open Applications -> Archive Manager on your handheld to install the archives, then pick NeoRetro under Configuration -> Customisation -> Theme Picker.
-3. Run Companion setup (optional). If you added Companion, open Applications -> Task Toolkit -> 1. NeoRetro Setup & Menu. Switch Explore layouts or RetroArch styles anytime from Task Toolkit.
+3. Run Companion setup (optional). If you added Companion, open Applications -> Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu. Switch Explore layouts or RetroArch styles anytime from Task Toolkit.
 
 Standalone .muxthm themes never touch RetroArch configs, box art settings, or Pickles. Companion's RetroArch sync is opt-in and keeps your driver and core overrides intact, the safe right pane geometry keeps raw covers inside the pane instead of stretching them fullscreen, legacy 640x480 cards are cropped losslessly inside box/ and box_* dirs with atomic backups, and Uninstall & Restore reverts your originals and all 33 managed RetroArch keys.
 
@@ -97,7 +97,7 @@ No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes co
 Yes. Starting in v1.2.1, NeoRetro Companion ships custom artwork and hardware spec cards for all 82 official muOS platforms (100% of folder.json), including Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8, and ScummVM.
 
 ### Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?
-Yes, via the opt-in RetroArch sync in NeoRetro-Companion.muxzip (Task Toolkit -> 1. NeoRetro Setup & Menu). It keeps your current menu_driver by default, leaves core overrides and remaps untouched, follows Day/Night switches, and restores the original values of all 33 managed keys on Uninstall & Restore.
+Yes, via the opt-in RetroArch sync in NeoRetro-Companion.muxzip (Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu). It keeps your current menu_driver by default, leaves core overrides and remaps untouched, follows Day/Night switches, and restores the original values of all 33 managed keys on Uninstall & Restore.
 
 ### Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?
 Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing ran on an Anbernic RG 40XX H (640×480); all 5 resolution layouts were checked on-device via muOS FAQ #48 resolution switching.
@@ -106,7 +106,7 @@ Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font s
 Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers, and NeoRetro's opaque 0..9 HUD overlays render cleanly over both Pickles and RetroArch.
 
 ### Can I switch between the horizontal Explore carousel and classic game lists?
-Yes. Standalone themes default to Classic List view. With NeoRetro Companion installed, open 1. NeoRetro Setup & Menu in Task Toolkit to pick List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Setup & Menu.
+Yes. Standalone themes default to Classic List view. With NeoRetro Companion installed, open 1. NeoRetro - Setup & Menu in Task Toolkit to pick List, Hybrid (3-slot console carousel on root plus fast game lists inside folders), or Full Carousel. Upgrading from v1.2.0 Hybrid or Full Carousel requires updating both themes and Companion, then re-running Setup & Menu.
 
 ### Does NeoRetro work with non-English muOS interface languages?
 Yes. The upper Main Menu showcase leaves the title area open for muOS's native Weblate translations instead of baking English headings into the background artwork.

@@ -4,9 +4,9 @@
 
 ![NeoRetro Dark & Light для muOS Andromeda](assets/previews/social-preview-1280x640-ru.png)
 
-В NeoRetro (`v1.3.2`) входят темная и светлая темы для muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda. Обе темы уже доступны в официальном каталоге [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (встроенный `Theme Download` на консоли). Дополнительно можно поставить пакет Companion, чтобы включить карусель консолей, подобрать заставки под модель консоли и оформить RetroArch.
+В NeoRetro `v1.3.2` входят темная и светлая темы для muOS 2601 Jacaranda и 2606 Andromeda. Для 2612 Supernova готовится отдельная сборка. Обе темы уже доступны в официальном каталоге [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (встроенный `Theme Download` на консоли). Дополнительно можно поставить пакет Companion, чтобы включить карусель консолей, подобрать заставки под модель консоли и оформить RetroArch.
 
-Для каждого из 5 родных разрешений muOS собрана своя верстка без растягивания из `4:3`. В архивах лежат шрифты *IBM Plex Sans* и *JetBrains Mono*, 6 палитр с синхронной RGB-подсветкой стиков, 1 094 свои монохромные иконки меню, компактная шкала громкости и яркости и непрозрачные 10-шаговые HUD-оверлеи поверх Pickles и RetroArch. Без Companion `Explore` открывается классическим списком, а горизонтальная карусель на 3 карточки включается через `1. NeoRetro Setup & Menu`.
+Для каждого из 5 родных разрешений muOS собрана своя верстка без растягивания из `4:3`. В архивах лежат шрифты *IBM Plex Sans* и *JetBrains Mono*, 6 палитр с синхронной RGB-подсветкой стиков, 1 094 свои монохромные иконки меню, компактная шкала громкости и яркости и непрозрачные 10-шаговые HUD-оверлеи поверх Pickles и RetroArch. Без Companion `Explore` открывается классическим списком, а горизонтальная карусель на 3 карточки включается через `1. NeoRetro - Setup & Menu`.
 
 ---
 
@@ -33,7 +33,7 @@
 
 ![Синхронизация тем RetroArch v1.2.0 (Ozone, XMB и RGUI в Dark и Light) на RG 40XX H](assets/previews/v1.2-retroarch-themes-live.png)
 
-> Я проверил тему вживую на Anbernic RG 40XX H (`640×480`): меню паузы Pickles в Dark и Light, непрозрачные HUD-оверлеи `0..9` поверх игр, все 6 режимов RetroArch (`Ozone`, `XMB` и `RGUI` в темной и светлой палитре) с точным поключевым откатом всех 33 ключей, единый хаб Companion (`1. NeoRetro Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1 094 иконки меню, горизонтальную карусель `Explore` и все 5 разрешений методом из muOS FAQ #48. Если у вас консоль на `720×480`, `720×720`, `1024×768` или `1280×720`, присылайте скриншоты в Issues или PR.
+> Я проверил тему вживую на Anbernic RG 40XX H (`640×480`): меню паузы Pickles в Dark и Light, непрозрачные HUD-оверлеи `0..9` поверх игр, все 6 режимов RetroArch (`Ozone`, `XMB` и `RGUI` в темной и светлой палитре) с точным поключевым откатом всех 33 ключей, единый хаб Companion (`1. NeoRetro - Setup & Menu`, `2. NeoRetro - Toggle Dark & Light`, `3. NeoRetro - Uninstall & Restore`), 1 094 иконки меню, горизонтальную карусель `Explore` и все 5 разрешений методом из muOS FAQ #48. Если у вас консоль на `720×480`, `720×720`, `1024×768` или `1280×720`, присылайте скриншоты в Issues или PR.
 
 ---
 
@@ -51,32 +51,58 @@
 
 ## Установка
 
-### 1. Основные темы (самостоятельные, с них лучше начать)
+### 1. Установка темы
 
-#### Вариант A: с [GitHub Releases](https://github.com/websanya/muos-neoretro/releases)
-1. Скачайте `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm` или оба архива.
-2. Скопируйте файлы в `SD1/ARCHIVE/` или `SD2/ARCHIVE/`.
-3. Откройте на консоли **Applications -> Archive Manager** и установите архивы.
-4. Выберите тему в **Configuration -> Customisation -> Theme Picker** (дополнительные акценты лежат в **Alternative Theme**).
+Для Supernova возьмите файлы из одной тестовой сборки. В [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) и Theme Download пока лежат более ранние версии.
 
-#### Вариант B: прямо на консоли через Theme Download ([theme.muos.dev](https://theme.muos.dev/?search=NeoRetro))
-1. Откройте **Configuration -> Customisation -> Theme Picker -> Theme Download**.
-2. Скачайте **NeoRetro Dark**, **NeoRetro Light** или обе темы.
+1. Выберите `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm` или оба файла.
+2. Скопируйте архивы без распаковки прямо в `SD1/ARCHIVE/` или `SD2/ARCHIVE/`. Если скопировать папку комплекта целиком, Archive Manager не увидит файлы внутри нее.
+3. Откройте **Applications → Archive Manager**. На каждом архиве нажмите **A** (Extract), дождитесь **Extraction complete** и закройте окно кнопкой **B**.
+4. На 2612 откройте **Configuration → Customisation**. Кнопками влево и вправо выберите раздел **Theme**, затем откройте **Theme Picker**. На 2601 и 2606 переходите к **Theme Picker** прямо из **Customisation**. Выберите NeoRetro и нажмите **A**.
+
+В Archive Manager кнопка **X** удаляет архив, а в Theme Picker удаляет установленную тему. Для загрузки из [каталога muOS](https://theme.muos.dev/?search=NeoRetro) откройте **Theme Download** в Theme Picker. Если тема уже установлена, кнопка **A** в каталоге предлагает удалить ее.
 
 ---
 
-### 2. Дополнительно: `NeoRetro Companion` (`NeoRetro-Companion.muxzip`)
+### 2. Установка Companion по желанию
 
-Скрипты написаны на POSIX `#!/bin/sh` и встроенном в muOS Python 3.11 со стандартной библиотекой, без pip, сторонних бинарников и SSH. Все задачи запускаются через штатный `Task Toolkit` (`TASK_PROMPT`) и используют встроенный ImageMagick (`/usr/bin/magick`). Перед правкой любого файла Companion сохраняет резервную копию.
+Companion работает через Task Toolkit и использует встроенные в muOS Python 3 и ImageMagick. SSH и дополнительные пакеты не нужны.
 
-#### Установка Companion
-1. Скачайте `NeoRetro-Companion.muxzip` с [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) и скопируйте в `ARCHIVE/`.
-2. Установите через **Applications -> Archive Manager**, затем запустите **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `1. NeoRetro Setup & Menu`**.
+Выберите один архив для своей прошивки и скопируйте его в `ARCHIVE/`.
+
+| muOS | Архив Companion |
+| --- | --- |
+| 2601 Jacaranda или 2606 Andromeda | [`NeoRetro-Companion.muxzip`](https://github.com/websanya/muos-neoretro/releases) |
+| 2612 Supernova (тестовая сборка) | `dist/NeoRetro-Companion-Supernova.muxzip` |
+
+Если переносите настройки с прежней прошивки на Supernova, до установки Companion откройте **Configuration → Storage**. Для **User Hook Scripts** выберите карту со старой папкой `MUOS/init/`.
+
+Включите NeoRetro Dark или Light в Theme Picker. Установите выбранный архив кнопкой **A** в **Applications → Archive Manager**. Затем откройте **Applications → Task Toolkit → NeoRetro Tasks → 1. NeoRetro - Setup & Menu** и выберите режим.
+
+В релизе v1.3.2 первый пункт называется **1. NeoRetro Setup & Menu**. В тестовой сборке после NeoRetro стоит дефис.
+
+На Supernova галочка в Archive Manager остается даже после удаления. Откройте **Task Toolkit → NeoRetro Tasks**. Если после обновления видны два пункта Setup или старые задачи без номеров, запустите **1. NeoRetro - Setup & Menu** с дефисом. Выйдите из Setup и заново откройте Task Toolkit.
+
+При первом запуске на 2612 Companion скопирует `MUOS/init/neoretro-companion/config.env` с выбранной карты, если нового профиля еще нет. Повторная установка сохранит ваши правки.
+
+На 2612 Companion хранит резервные копии в `MUOS/hook/neoretro-companion-backup/`. Он переносит исходные обложки, а настройки прежней прошивки складывает отдельно в `.legacy-settings/`. При удалении Companion вернет настройки, которые действовали в Supernova до применения профиля. На 2601 и 2606 копии остаются в `MUOS/init/neoretro-companion-backup/`.
+
+Companion запоминает, какие карточки создал сам. При удалении он убирает их, если вы не меняли картинки. Если вы заменили картинку, ваша версия остается на карте. Копия исходника сохраняется в `.preserved-originals/` внутри папки резервных копий. Старые карточки без записи в журнале могут остаться после удаления.
+
+При смене палитры часть старых карточек систем могла оставаться темной в Light. Если такая карточка точно совпадает с сохраненным вариантом, Companion перед заменой копирует ее и обе палитры в `legacy-grid-copies/` внутри папки резервных копий. Если копию записать не удалось, карточка останется на месте. После удаления Companion ищите эти файлы в `neoretro-companion-backup.*/data/legacy-grid-copies/` рядом с прежней папкой резервных копий.
+
+После обновления Companion сохраняет баннер и значок Content, если не может подтвердить, что сам создал их. Это касается и старых установок без контрольной суммы. После удаления Companion исходные картинки лежат в `neoretro-companion-backup.*/data/themes/`. Чтобы вернуть стандартные картинки, сохраните свои копии и переустановите оба архива тем.
+
+Если на 2612 попал старый архив, установите архив Supernova повторно.
+
+Чтобы управлять видом Explore через Companion, выберите **Layout Style → Theme Default**. У отдельных папок могут остаться свои настройки. Для неподвижного фона выберите **Video Wallpaper → Static**.
+
+Чтобы включить 21-секундную галерею консолей в Supernova, выберите **Configuration → Power → Screensaver Type → Video Wallpaper**. В режиме **DVD Bounce** по экрану движется одна иконка консоли. Фон меню настраивается отдельно.
 
 #### Три пункта в Task Toolkit (автовыбор RU/EN)
 
 В `v1.3.0` вместо 8 разрозненных скриптов остались 3 понятных пункта (старые файлы задач удаляются автоматически при первом запуске). Язык меню переключается автоматически по `/opt/muos/config/settings/general/language`:
-- `1. NeoRetro Setup & Menu` запускает единый хаб с режимами «Как на скриншотах (рекомендуется)», «Бережно (без системных настроек)» и ручной настройкой, плюс «Проверить и починить», переключение режима Explore, оформление обложек игр, День/Ночь, RetroArch и коллекции. Оба пресета требуют активной темы NeoRetro Dark или Light; режим «Бережно» ставит карточки папок и метки `.nogrid`, не трогая глобальные `visual/*`, `user_init` и RetroArch.
+- `1. NeoRetro - Setup & Menu` запускает единый хаб с режимами «Как на скриншотах (рекомендуется)», «Бережно (без системных настроек)» и ручной настройкой, плюс «Проверить и починить», переключение режима Explore, оформление обложек игр, День/Ночь, RetroArch и коллекции. Оба пресета требуют активной темы NeoRetro Dark или Light; режим «Бережно» ставит карточки папок и метки `.nogrid`, не трогая глобальные `visual/*`, `user_init` и RetroArch.
 - `2. NeoRetro - Toggle Dark & Light` переключает темную и светлую темы в один клик вместе с каталогом и RetroArch.
 - `3. NeoRetro - Uninstall & Restore` останавливает фоновые задачи и возвращает все резервные копии (включая настройки обложек, RetroArch и встроенный `ports.png` темы).
 
@@ -86,7 +112,7 @@
 
 Все карточки папок, коллекций, `none_box.png` и обрамленные обложки игр теперь рендерятся ровно в размер правой колонки (`card_w = (w * 47) // 100`, `300×372` на `640×480`) вместо полноэкранных прозрачных слоев. В базовых `.muxthm` сразу вшиты 22 коротких алиаса систем (`gb`, `gbc`, `gba`, `nes`, `fc`, `snes`, `sfc`, `n64`, `nds`, `md`, `genesis`, `psx`, `psp`, `dc`, `arcade`, `fbneo`, `neogeo`, `pce`, `ports`, `pico8` и др.) под `catalogue/Folder/box/<res>/`, а `default.png` намеренно убран, чтобы не перекрывать пользовательские `.jpg` паки в muOS 2606.0. Когда Companion управляет `MUOS/info/catalogue/Folder/box/`, он сохраняет в копию и временно убирает встроенные алиасы темы, чтобы они не перекрывали ваши карточки (и возвращает их при удалении). Companion выставляет безопасную геометрию `boxart = 0`, `boxartalign = 8`, `boxartscale = 47` и `boxartpadding = 12` с пересчетом под текущий `boxartpaddiv` (`boxart_geometry.py`), поэтому карточки `v3` рисуются 1:1, а обычные обложки любого размера остаются справа и не растягиваются на весь экран. На standalone-установке без Companion держите **Box Art Scale** в `Default (0)` или `47%`.
 
-#### Возможности Companion (внутри `1. NeoRetro Setup & Menu`)
+#### Возможности Companion (внутри `1. NeoRetro - Setup & Menu`)
 
 | Модуль / Функция | Что делает |
 | :--- | :--- |
@@ -99,7 +125,7 @@
 | RetroArch Theme Sync | Необязательное оформление `Ozone`, `XMB` и `RGUI` в Dark и Light с точным откатом 33 управляемых ключей (`retroarch_orig.json`). |
 | Декларативная синхронизация (`nrv_reconcile.py`) | Хранит профиль в `config.env` без потери комментариев и чужих ключей, блокирует глобальные правки поверх сторонних тем, находит старые полноэкранные настройки `v1.2.1` и чинит расхождения через «Проверить и починить». |
 
-> Повторный запуск `1. NeoRetro Setup & Menu` с переключением в режим «Бережно» или отключением фоновых служб останавливает наблюдатель и возвращает исходный `user_init`. Задача **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** останавливает все фоновые задачи, удаляет файлы Companion, 3 скрипта хаба и созданные NeoRetro метки `.nogrid`, после чего возвращает из копий заставки, встроенные алиасы папок темы, обложки, настройки RGB, `gridmodecontent`, визуальные параметры и все измененные ключи RetroArch (`retroarch_orig.json`). Основные архивы `.muxthm` вообще не трогают RetroArch, ядра и Pickles; синхронизация RetroArch в Companion включается только по желанию, по умолчанию не меняет `menu_driver`, не трогает переопределения ядер, ремапы и Pickles и точно откатывает все 33 управляемых ключа.
+> Повторный запуск `1. NeoRetro - Setup & Menu` с переключением в режим «Бережно» или отключением фоновых служб останавливает наблюдатель и возвращает исходный `user_init`. Задача **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** останавливает все фоновые задачи, удаляет файлы Companion, 3 скрипта хаба и созданные NeoRetro метки `.nogrid`, после чего возвращает из копий заставки, встроенные алиасы папок темы, обложки, настройки RGB, `gridmodecontent`, визуальные параметры и все измененные ключи RetroArch (`retroarch_orig.json`). Основные архивы `.muxthm` вообще не трогают RetroArch, ядра и Pickles; синхронизация RetroArch в Companion включается только по желанию, по умолчанию не меняет `menu_driver`, не трогает переопределения ядер, ремапы и Pickles и точно откатывает все 33 управляемых ключа.
 
 ---
 

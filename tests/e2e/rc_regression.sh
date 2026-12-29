@@ -1,64 +1,154 @@
 #!/usr/bin/env bash
-# Scripted RC hardware regression check for NeoRetro Companion Boxart Framer.
-# Runs on a muOS handheld over SSH and verifies the hard cases from issue #10:
-#   1) Frame a system once -> NRV_Card v2 tag present, raw backup saved.
-#   2) Frame the same system a second time -> byte-identical output, --list reports 0.
-#   3) Remove one raw backup and run a third time -> byte-identical output, no framed backup created.
-#   4) Restore original backups cleanly and verify hashes match pre-test state.
-#
-# Usage:
-#   DEVICE_HOST=192.168.1.50 SYSTEM_NAME="Doom" bash tests/e2e/rc_regression.sh
+# Isolated renderer regression. This does not test the Companion UI or Uninstall.
+# DEVICE_HOST=your-ssh-alias bash tests/e2e/rc_regression.sh
+# bash tests/e2e/rc_regression.sh --archive dist/NeoRetro-Companion-Supernova.muxzip
 set -euo pipefail
 
-DEVICE_HOST="${DEVICE_HOST:?Set DEVICE_HOST (handheld SSH IP/host)}"
-DEVICE_USER="${DEVICE_USER:-root}"
-SYSTEM_NAME="${SYSTEM_NAME:-Doom}"
-
-ssh -o BatchMode=yes -o ConnectTimeout=8 "${DEVICE_USER}@${DEVICE_HOST}" \
-  "SYSTEM_NAME='${SYSTEM_NAME}' sh -s" <<'REMOTE'
-set -eu
-COMP="/run/muos/storage/init/neoretro-companion"
-BOX="/run/muos/storage/info/catalogue/${SYSTEM_NAME}/box"
-BK="/run/muos/storage/backup/neoretro-companion/game-box/${SYSTEM_NAME}"
-
-[ -f "${COMP}/bulk_game_framer.py" ] || { echo "FAIL: Companion not installed"; exit 1; }
-[ -d "${BOX}" ] || { echo "FAIL: System box dir missing: ${BOX}"; exit 1; }
-
-FIRST_PNG=$(find "${BOX}" -maxdepth 1 -type f -name '*.png' ! -name '.*' | sort | head -n 1)
-[ -n "${FIRST_PNG}" ] || { echo "FAIL: No PNG covers in ${BOX}"; exit 1; }
-BASE_NAME=$(basename "${FIRST_PNG}")
-
-echo "[1/4] Run 1: framing ${SYSTEM_NAME}..."
-python3 -u "${COMP}/bulk_game_framer.py" --system="${SYSTEM_NAME}"
-HASH1=$(sha256sum "${FIRST_PNG}" | awk '{print $1}')
-
-echo "[2/4] Run 2 (idempotency check)..."
-if python3 "${COMP}/bulk_game_framer.py" --list | grep -Fq "${SYSTEM_NAME}|"; then
-    echo "FAIL: ${SYSTEM_NAME} still listed after framing!" >&2
-    exit 1
-fi
-python3 -u "${COMP}/bulk_game_framer.py" --system="${SYSTEM_NAME}"
-HASH2=$(sha256sum "${FIRST_PNG}" | awk '{print $1}')
-[ "${HASH1}" = "${HASH2}" ] || { echo "FAIL: Run 2 modified ${BASE_NAME} (${HASH1} != ${HASH2})" >&2; exit 1; }
-
-echo "[3/4] Run 3 (missing-backup double-frame guard)..."
-TMP_BK="/tmp/.nrv_rc_test_${BASE_NAME}"
-if [ -f "${BK}/${BASE_NAME}" ]; then
-    mv -- "${BK}/${BASE_NAME}" "${TMP_BK}"
-fi
-trap '[ -f "${TMP_BK}" ] && mv -- "${TMP_BK}" "${BK}/${BASE_NAME}"' EXIT
-python3 -u "${COMP}/bulk_game_framer.py" --system="${SYSTEM_NAME}"
-HASH3=$(sha256sum "${FIRST_PNG}" | awk '{print $1}')
-[ "${HASH1}" = "${HASH3}" ] || { echo "FAIL: Run 3 double-framed ${BASE_NAME}!" >&2; exit 1; }
-if [ -f "${BK}/${BASE_NAME}" ]; then
-    echo "FAIL: Run 3 copied framed card into backup!" >&2
-    exit 1
+if [[ "${1:-}" == "--archive" && "$#" == 2 ]]; then
+    runner=(python3 -IB - "$2")
+elif [[ "$#" == 0 ]]; then
+    DEVICE_HOST="${DEVICE_HOST:?Set DEVICE_HOST (handheld SSH IP/host)}"
+    DEVICE_USER="${DEVICE_USER:-root}"
+    runner=(ssh -o BatchMode=yes -o ConnectTimeout=8 "${DEVICE_USER}@${DEVICE_HOST}" 'python3 -IB -')
+else
+    echo "Usage: $0 [--archive companion.muxzip]" >&2
+    exit 2
 fi
 
-echo "[4/4] Restoring saved backup..."
-if [ -f "${TMP_BK}" ]; then
-    mv -- "${TMP_BK}" "${BK}/${BASE_NAME}"
-fi
-trap - EXIT
-echo "PASS: Hardware RC regression passed for ${SYSTEM_NAME} (${BASE_NAME})."
-REMOTE
+"${runner[@]}" <<'PY'
+import contextlib
+import hashlib
+import importlib
+import io
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def extract_companion(archive, target):
+    prefixes = ("hook/startup/neoretro-companion/", "init/neoretro-companion/")
+    with zipfile.ZipFile(archive) as zf:
+        names = zf.namelist()
+        found = [prefix for prefix in prefixes if prefix + "bulk_game_framer.py" in names]
+        require(len(found) == 1, "Archive must contain exactly one Companion installation")
+        prefix = found[0]
+        seen = set()
+        for entry in zf.infolist():
+            if not entry.filename.startswith(prefix) or entry.is_dir():
+                continue
+            relative = PurePosixPath(entry.filename[len(prefix):])
+            require(not relative.is_absolute() and "\\" not in str(relative) and relative.parts
+                    and all(part not in ("", ".", "..") for part in relative.parts),
+                    "Unsafe archive path")
+            require(not stat.S_ISLNK(entry.external_attr >> 16), "Archive contains a link")
+            require(str(relative).casefold() not in seen, "Duplicate archive path")
+            seen.add(str(relative).casefold())
+            dest = target.joinpath(*relative.parts)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(entry) as src, dest.open("xb") as out:
+                shutil.copyfileobj(src, out)
+    return target
+
+
+def run():
+    magick = shutil.which("magick") or shutil.which("convert")
+    require(magick is not None, "ImageMagick is required")
+    with tempfile.TemporaryDirectory(prefix="nrv-renderer-test-") as temp:
+        root = Path(temp)
+        if len(sys.argv) == 2:
+            comp = extract_companion(sys.argv[1], root / "companion")
+        else:
+            version = Path("/opt/muos/config/system/version").read_text().strip()
+            if version.startswith("2612"):
+                location = "hook/startup"
+            elif version.startswith(("2601", "2606")):
+                location = "init"
+            else:
+                raise RuntimeError("Unsupported firmware")
+            comp = Path("/run/muos/storage") / location / "neoretro-companion"
+        require((comp / "bulk_game_framer.py").is_file(), "Companion renderer is missing")
+        sys.path.insert(0, str(comp))
+        framer = importlib.import_module("bulk_game_framer")
+        state = framer.nrv_state
+        framer.CAT_ROOT = root / "catalogue"
+        state.BK_DIR = root / "backup"
+        framer.BACKUP_ROOT = state.BK_DIR / "game-box"
+        framer.SCREEN_W, framer.SCREEN_H = root / "width", root / "height"
+        framer.SCREEN_W.write_text("640")
+        framer.SCREEN_H.write_text("480")
+        framer.MAGICK = magick
+        state.POWER_SETTINGS_DIR = root / "power"
+        state.POWER_SETTINGS_DIR.mkdir()
+        for key, value in zip(state.SLEEP_KEYS, ("120", "300", "600")):
+            (state.POWER_SETTINGS_DIR / key).write_text(value)
+        theme = root / "active-theme"
+        theme.write_text("NeoRetro Dark")
+        active_is_light = state.active_is_light
+        state.active_is_light = lambda: active_is_light(theme)
+        state.cleanup_legacy_tasks = lambda: 0
+
+        cover = framer.CAT_ROOT / "Fixture/box/cover.png"
+        cover.parent.mkdir(parents=True)
+        subprocess.run([magick, "-size", "300x300", "xc:#4387c9", "-fill", "#e8c542",
+                        "-draw", "rectangle 20,20 279,279", str(cover)], check=True)
+        backup = framer.BACKUP_ROOT / "Fixture/cover.png"
+        original = cover.read_bytes()
+        original_hash = hashlib.sha256(original).digest()
+        require(not framer.has_nrv_tag(cover), "Fixture is already framed")
+
+        def cli(*args):
+            # Each real CLI invocation starts with a fresh process cache.
+            framer._FRAMED_CACHE.clear()
+            stdout = io.StringIO()
+            old_argv = sys.argv
+            try:
+                sys.argv = [str(comp / "bulk_game_framer.py"), *args]
+                with contextlib.redirect_stdout(stdout):
+                    try:
+                        framer.main()
+                    except SystemExit as exc:
+                        require(exc.code in (None, 0), "Renderer exited with an error")
+            finally:
+                sys.argv = old_argv
+            return stdout.getvalue()
+
+        require("Fixture|1" in cli("--list").splitlines(), "Raw fixture missing from list")
+        cli("--system=Fixture")
+        framed = cover.read_bytes()
+        require(hashlib.sha256(framed).digest() != original_hash, "First run did not frame fixture")
+        require(framer.has_nrv_tag(cover), "Framed fixture has no NRV_Card marker")
+        require(backup.is_file() and backup.read_bytes() == original, "Original backup is missing or changed")
+        require(not any(line.startswith("Fixture|") for line in cli("--list").splitlines()),
+                "Framed fixture remains in list")
+        cli("--system=Fixture")
+        require(cover.read_bytes() == framed, "Second run changed the framed fixture")
+        backup.unlink()
+        cli("--system=Fixture")
+        require(cover.read_bytes() == framed, "Missing backup caused double framing")
+        require(not backup.exists(), "Framed fixture was saved as an original")
+        backup.write_bytes(original)
+        variants = [cover.parent.parent / variant / cover.name for variant in ("box_dark", "box_light")]
+        require(all(p.is_file() for p in variants), "Missing rendered cover variant")
+        state.cleanup_generated_art(framer.CAT_ROOT, state.BK_DIR)
+        require(not any(p.exists() for p in variants), "Generated cover variant remained after cleanup")
+        require(backup.read_bytes() == original, "Cleanup damaged the original backup")
+        for key, value in zip(state.SLEEP_KEYS, ("120", "300", "600")):
+            require((state.POWER_SETTINGS_DIR / key).read_text().strip() == value, "Fixture timers changed")
+    print("PASS: isolated renderer regression")
+
+
+try:
+    run()
+except (OSError, RuntimeError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
+    print(f"FAIL: {exc}", file=sys.stderr)
+    sys.exit(1)
+PY

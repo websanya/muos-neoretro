@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Added a Companion archive for muOS 2612 Supernova. It runs from `hook/startup/` and imports the schedule and cover backups from older installations. Jacaranda and Andromeda still use the original `init/` archive.
+- Added Restart, Trophy and Extension glyphs to both themes.
+
+### Fixed
+- Kept the Home icons inside their cards and aligned the names of all three Task Toolkit entries.
+- Updated the version on the personalized Content banner after theme upgrades. Setup and Uninstall now leave manually replaced Content artwork in place.
+- Applied the scheduled palette earlier during startup. Preserved manually edited artwork, folder layouts and disabled sleep timers during setup and removal.
+
 ## [1.3.2] - 2026-12-26
 
 ### Fixed
