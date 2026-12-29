@@ -37,5 +37,6 @@ muos-device-lab doctor --profile "$LAB_PROFILE"
    - On 2612, apply As in Screenshots with one empty folder and one containing five games. Expect only the latter with `(5)`. The focused frame on 640×480 should measure 196×274 in both palettes.
    - Run **Frame System Boxart** on a system with 300x300 mix-images: confirm covers are horizontally & vertically centered in both Collections and Content Explorer (#10).
    - Select Hybrid and open the top level of Explore. Run `muos-device-lab run tests/e2e/neoretro-companion-regression.json --profile "$LAB_PROFILE" --json`.
+   - Run [the support QR scenario](../tests/e2e/support-qr-manual.md) on muOS 2601, 2606 and 2612 in English and Russian. Record the scan result for [PR #20](https://github.com/websanya/muos-neoretro/pull/20).
 3. **Uninstall & Restore:**
    - Run **NeoRetro - Uninstall & Restore** and verify visual settings, boxart backups, and RetroArch config return to pre-install state.

@@ -31,6 +31,11 @@ nrv_tr() {
             opt_customize)      printf "Выбрать вручную…" ;;
             opt_change_look)    printf "Изменить вид…" ;;
             opt_check_repair)   printf "Проверить и починить" ;;
+            opt_support)        printf "Об авторе и поддержка" ;;
+            support_msg)        printf "Я @websanya. Помогите мне тестировать темы на консолях. https://boosty.to/websanya" ;;
+            support_save)       printf "Сохранить QR-код" ;;
+            support_saved)      printf "Файл %s сохранен. Откройте «Информация» > «Снимки», выберите его и нажмите A." "$2" ;;
+            support_failed)     printf "Не удалось сохранить QR-код. https://boosty.to/websanya" ;;
             opt_extras)         printf "Пресеты и доп. опции…" ;;
             opt_exit)           printf "Выход" ;;
             opt_back)           printf "Назад" ;;
@@ -148,6 +153,11 @@ nrv_tr() {
             opt_customize)      printf "Customize…" ;;
             opt_change_look)    printf "Change Look…" ;;
             opt_check_repair)   printf "Check & Repair" ;;
+            opt_support)        printf "About & Support" ;;
+            support_msg)        printf "Help @websanya test themes on handhelds. https://boosty.to/websanya" ;;
+            support_save)       printf "Save QR to Screenshots" ;;
+            support_saved)      printf "Saved %s. Open Information > Screenshots, select the file and press A for fullscreen." "$2" ;;
+            support_failed)     printf "Could not save the QR code. https://boosty.to/websanya" ;;
             opt_extras)         printf "Presets & Extras…" ;;
             opt_exit)           printf "Exit" ;;
             opt_back)           printf "Back" ;;

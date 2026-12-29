@@ -221,6 +221,8 @@ class ReleaseArtifactsTest(unittest.TestCase):
                 credits = zf.read("credits.txt").decode("utf-8").splitlines()
                 self.assertEqual(credits[0], "by: Websanya")
                 self.assertTrue(any("Optional Companion:" in line for line in credits))
+                self.assertEqual(credits.count("Support: boosty.to/websanya"), 1)
+                self.assertEqual(sum("github.com/websanya/muos-neoretro" in line for line in credits), 1)
 
     def test_home_grid_uses_native_pngs_on_new_and_legacy_firmware(self) -> None:
         icons = ("apps", "collection", "config", "explore", "history", "info", "reboot", "shutdown")
@@ -352,8 +354,39 @@ class ReleaseArtifactsTest(unittest.TestCase):
                     if name.startswith("task/") or name.count("/") == 2:
                         self.assertIn(b"/run/muos/storage/hook/startup/neoretro-companion", body, name)
 
+    def test_packaged_support_saves_qr_for_each_startup_layout(self) -> None:
+        for path, prefix in ((self.comp_zip, "init"), (self.supernova_zip, "hook/startup")):
+            with self.subTest(archive=path.name), tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(path) as archive:
+                root = Path(tmp)
+                comp = root / prefix / "neoretro-companion"
+                comp.mkdir(parents=True)
+                for name in ("support-qr.png", "i18n.sh"):
+                    (comp / name).write_bytes(archive.read(f"{prefix}/neoretro-companion/{name}"))
+                task = archive.read("task/NeoRetro Tasks/1. NeoRetro - Setup & Menu.sh").decode()
+                function = task[task.index("menu_support() {"):task.index("menu_extras() {")]
+                shots = root / "screenshots"
+                function = function.replace("/run/muos/storage/screenshot", str(shots))
+                script = f'''
+COMP_DIR="$1"
+. "$COMP_DIR/i18n.sh"
+{function}
+TASK_PROMPT() {{ [ "$1" != nrv_support ] || nrv_tr support_save; }}
+menu_support
+'''
+                subprocess.run(["sh", "-c", script, "test", str(comp)], check=True)
+                files = list(shots.glob("*.png"))
+                self.assertEqual(len(files), 1)
+                self.assertEqual(files[0].read_bytes(), (comp / "support-qr.png").read_bytes())
+
     def test_companion_archive_contains_three_hub_tasks_and_helpers(self) -> None:
         names = self._assert_clean_zip(self.comp_zip)
+        for path, prefix in ((self.comp_zip, "init"), (self.supernova_zip, "hook/startup")):
+            with zipfile.ZipFile(path) as zf:
+                qr = zf.read(f"{prefix}/neoretro-companion/support-qr.png")
+                task = zf.read("task/NeoRetro Tasks/1. NeoRetro - Setup & Menu.sh")
+            self.assertEqual(hashlib.sha256(qr).hexdigest(), "69a2191f5cb0e57c38e1ebf97f377d2ae7e2db8a9c846b96143034de67e80264")
+            self.assertIn(f'COMP_DIR="/run/muos/storage/{prefix}/neoretro-companion"'.encode(), task)
+            self.assertIn(b'cat "$COMP_DIR/support-qr.png"', task)
         found_tasks = {Path(n).name for n in names if n.startswith("task/") and n.endswith(".sh")}
         self.assertEqual(found_tasks, EXPECTED_TASKS)
         for helper in (
@@ -365,6 +398,7 @@ class ReleaseArtifactsTest(unittest.TestCase):
             "init/neoretro-companion/smart_folder_matcher.py",
             "init/neoretro-companion/retroarch_theme_sync.py",
             "init/neoretro-companion/i18n.sh",
+            "init/neoretro-companion/support-qr.png",
             "init/neoretro-companion/nrv_task.sh",
             "init/neoretro-daynight.sh",
         ):

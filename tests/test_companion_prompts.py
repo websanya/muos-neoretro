@@ -87,6 +87,80 @@ class CompanionPromptStaticTest(unittest.TestCase):
                 res = subprocess.run(["sh", "-n", str(path)], capture_output=True, text=True)
                 self.assertEqual(res.returncode, 0, f"sh -n failed for {name}: {res.stderr}")
 
+    def test_support_saves_only_on_request_and_never_overwrites(self) -> None:
+        task = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro - Setup & Menu.sh").read_text(encoding="utf-8")
+        support = task[task.index("menu_support() {"):task.index("menu_extras() {")]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shots = root / "shots"
+            source = root / "support-qr.png"
+            source.write_bytes(b"first QR")
+            support = support.replace('/run/muos/storage/screenshot', str(shots))
+            script = f'''
+COMP_DIR={shlex.quote(tmp)}
+. {shlex.quote(str(I18N_SH))}
+{support}
+date() {{ case "$1" in +%Y%m%d_%H%M) printf 20261228_1200 ;; +%S) printf 12 ;; esac; }}
+TASK_PROMPT() {{ [ "$1" != nrv_support ] || printf '%s' "$(nrv_tr support_save)"; }}
+menu_support
+printf changed > "$COMP_DIR/support-qr.png"
+menu_support
+'''
+            result = subprocess.run(["sh", "-c", script], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            files = list(shots.iterdir())
+            self.assertEqual(len(files), 1)
+            self.assertRegex(files[0].name, r"^muOS_[0-9]{8}_[0-9]{4}_[0-9]+\.png$")
+            self.assertEqual(files[0].read_bytes(), b"first QR")
+            cancelled = script.replace("|| printf '%s' \"$(nrv_tr support_save)\"", "|| printf '%s' \"$(nrv_tr opt_back)\"")
+            files[0].unlink()
+            result = subprocess.run(["sh", "-c", cancelled], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(shots.iterdir()), [])
+            failing = script.replace('menu_support\nprintf changed', 'cat() { printf partial; return 1; }\nmenu_support\nprintf changed')
+            result = subprocess.run(["sh", "-c", failing], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(shots.iterdir()), [])
+
+    def test_extras_pagination_cancel_and_pager_failure(self) -> None:
+        task = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro - Setup & Menu.sh").read_text(encoding="utf-8")
+        extras = task[task.index("menu_extras() {"):task.index('if [ ! -f "$NRV_CFG" ]; then')]
+        with tempfile.TemporaryDirectory() as tmp:
+            script = f'''
+. {shlex.quote(str(I18N_SH))}
+. {shlex.quote(str(PROMPT_PAGER))}
+{extras}
+TASK_PROMPT() {{
+    n=$(cat "$COUNT_FILE" 2>/dev/null || printf 0)
+    n=$((n + 1)); printf %s "$n" > "$COUNT_FILE"
+    printf '%s\n' "$1" >> "$TRACE_FILE"
+    case "$n" in
+        1) nrv_tr pager_next ;;
+        2) nrv_tr opt_support ;;
+        *) nrv_tr opt_back ;;
+    esac
+}}
+menu_support() {{ printf 'support\n' >> "$TRACE_FILE"; }}
+menu_extras
+menu_extras
+NRV_PROMPT_PICK=$(nrv_tr opt_support)
+NRV_PROMPT_STATUS=ok
+neoretro_prompt_page() {{ return 1; }}
+menu_extras
+'''
+            env = dict(os.environ, COUNT_FILE=str(Path(tmp) / "count"), TRACE_FILE=str(Path(tmp) / "trace"))
+            result = subprocess.run(["sh", "-c", script], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((Path(tmp) / "trace").read_text().splitlines(),
+                             ["nrv_ext_p1", "nrv_ext_p2", "support", "nrv_ext_p1", "nrv_ext_p1"])
+            Path(env["COUNT_FILE"]).unlink()
+            Path(env["TRACE_FILE"]).unlink()
+            cancelled = script.replace("2) nrv_tr opt_support", "2) nrv_tr opt_back")
+            result = subprocess.run(["sh", "-c", cancelled], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((Path(tmp) / "trace").read_text().splitlines(),
+                             ["nrv_ext_p1", "nrv_ext_p2", "nrv_ext_p1"])
+
     def test_three_hub_task_scripts_exist(self) -> None:
         tasks = sorted(p.name for p in (SCRIPTS_ROOT / "tasks").glob("*.sh"))
         self.assertEqual(

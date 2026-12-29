@@ -344,6 +344,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         dst.chmod(0o755)
 
     # 3. Companion Python & helper scripts
+    shutil.copy2(COMP_SRC / "support-qr.png", comp_dir / "support-qr.png")
     shutil.copy2(TOOLS_DIR / "neoretro_coll_daemon.py", comp_dir / "neoretro_coll_daemon.py")
     for fname in COMPANION_PY_FILES:
         shutil.copy2(COMP_SRC / fname, comp_dir / fname)

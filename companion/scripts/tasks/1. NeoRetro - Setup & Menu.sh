@@ -503,13 +503,31 @@ menu_change_look() {
     done
 }
 
+menu_support() {
+    _l_back=$(nrv_tr opt_back)
+    _l_save=$(nrv_tr support_save)
+    _pick=$(TASK_PROMPT "nrv_support" "choice" "$(nrv_tr opt_support)" "$(nrv_tr support_msg)" "${_l_save}|${_l_back}" "$_l_back") || return 0
+    [ "$_pick" = "$_l_save" ] || return 0
+    _shot_name="muOS_$(date +%Y%m%d_%H%M)_$(date +%S)$$.png"
+    _shot_dir="/run/muos/storage/screenshot"
+    if [ -f "$COMP_DIR/support-qr.png" ] && mkdir -p "$_shot_dir" && (set -C; { cat "$COMP_DIR/support-qr.png" || { rm -f -- "$_shot_dir/$_shot_name"; exit 1; }; } > "$_shot_dir/$_shot_name") 2>/dev/null; then
+        _msg=$(nrv_tr support_saved "$_shot_name")
+    else
+        _msg=$(nrv_tr support_failed)
+    fi
+    TASK_PROMPT "nrv_support_result" "choice" "$(nrv_tr opt_support)" "$_msg" "$_l_back" "$_l_back" >/dev/null 2>&1 || true
+}
+
 menu_extras() {
     while :; do
         _l_pre=$(nrv_tr opt_switch_preset)
         _l_ra=$(nrv_tr opt_retroarch)
         _l_col=$(nrv_tr opt_collections)
+        _l_sup=$(nrv_tr opt_support)
         _l_back=$(nrv_tr opt_back)
-        _pick=$(TASK_PROMPT "nrv_ext" "choice" "$(nrv_tr opt_extras)" "$(nrv_tr look_msg)" "${_l_pre}|${_l_ra}|${_l_col}|${_l_back}" "$_l_back") || return 0
+        neoretro_prompt_page "nrv_ext" "$(nrv_tr opt_extras)" "$(nrv_tr look_msg)" "${_l_pre}|${_l_ra}|${_l_col}|${_l_sup}" "$_l_back" || return 0
+        [ "$NRV_PROMPT_STATUS" = "ok" ] || return 0
+        _pick=$NRV_PROMPT_PICK
         case "$_pick" in
             "$_l_pre")
                 _l_sc=$(nrv_tr opt_screenshots)
@@ -522,6 +540,7 @@ menu_extras() {
                 ;;
             "$_l_ra")  menu_retroarch ;;
             "$_l_col") menu_collections ;;
+            "$_l_sup") menu_support ;;
             *)         return 0 ;;
         esac
     done

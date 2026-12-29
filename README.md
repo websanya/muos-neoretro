@@ -14,6 +14,8 @@ Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=Neo
 
 ---
 
+In Companion, open **Presets & Extras** and go to the next page for **About & Support**. To scan the Boosty link with your phone, choose **Save QR to Screenshots**. In **Information > Screenshots**, select the saved image and press A. You can delete the image afterwards.
+
 ## Core themes (standalone)
 
 `NeoRetro-Dark.muxthm` and `NeoRetro-Light.muxthm` contain standard muOS theme files and `rgb/` (`rgbconf.sh`) stick lighting configs only. Neither archive bundles Companion scripts or background daemons.

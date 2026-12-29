@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Isolated renderer regression. This does not test the Companion UI or Uninstall.
-# DEVICE_HOST=your-ssh-alias bash tests/e2e/rc_regression.sh
+# DEVICE_HOST=<handheld-host> bash tests/e2e/rc_regression.sh
 # bash tests/e2e/rc_regression.sh --archive dist/NeoRetro-Companion-Supernova.muxzip
 set -euo pipefail
 

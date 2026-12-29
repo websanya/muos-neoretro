@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Added optional author and support information to Companion, with an offline QR saved to Screenshots on request. Both themes include the support address in their credits.
 - Theme Lab now opens the boot, reboot and shutdown screens with the colors of the selected NeoRetro palette.
 - Added a Companion archive for muOS 2612 Supernova. It runs from `hook/startup/` and imports the schedule and cover backups from older installations. Jacaranda and Andromeda still use the original `init/` archive.
 - Added Restart, Trophy and Extension glyphs to both themes.

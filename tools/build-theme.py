@@ -55,7 +55,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2601.0_JACARANDA"
-RELEASE_SEMVER = "1.4.0-rc.3"
+RELEASE_SEMVER = "1.4.0-rc.4"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -3461,7 +3461,8 @@ def build_theme_dir(
     (target_dir / "credits.txt").write_text(
         f"by: {AUTHOR_HANDLE}\n"
         f"{theme_name} v{RELEASE_SEMVER} ({REPO_URL})\n"
-        f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching. {REPO_URL}\n"
+        f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching.\n"
+        f"Support: boosty.to/websanya\n"
         f"Multi-resolution showcase theme for muOS 2601.x Jacaranda, 2606 Andromeda and 2612 Supernova (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
         f"Fonts: IBM Plex Sans (IBM Corp.) & JetBrains Mono (JetBrains s.r.o.) under SIL OFL 1.1 (see OFL.txt).\n",
         encoding="utf-8",
