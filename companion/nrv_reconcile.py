@@ -662,6 +662,9 @@ def _sync_user_init(enable: bool) -> str | None:
         if bk_ui.is_file() and not bk_ui.is_symlink() and not USER_INIT_FILE.is_symlink():
             try:
                 orig = bk_ui.read_text(encoding="utf-8", errors="ignore").strip()
+                observer = INIT_DIR / "muos-observer-push.sh"
+                if orig == "0" and not observer.is_symlink() and observer.is_file() and observer.stat().st_size:
+                    return None
                 if orig in ("0", "1"):
                     _write_muos_var("settings/advanced/user_init", orig, USER_INIT_FILE)
             except OSError as exc:

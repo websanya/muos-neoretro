@@ -277,6 +277,28 @@ class SupernovaCompanionTest(unittest.TestCase):
         self.assertEqual(self.cfg.read_bytes(), self.old.read_bytes())
 
     def test_failed_cover_restore_keeps_task_and_backup_for_retry(self) -> None:
+        self._retry_uninstall(expected_user_init="0")
+
+    def test_uninstall_preserves_observer_startup(self) -> None:
+        observer = self.cfg.parent.parent / "muos-observer-push.sh"
+        observer.write_text("#!/bin/sh\nexit 1\n")
+        self._retry_uninstall(expected_user_init="1")
+        self.assertEqual(observer.read_text(), "#!/bin/sh\nexit 1\n")
+
+    def test_uninstall_restores_enabled_user_init_with_observer(self) -> None:
+        observer = self.cfg.parent.parent / "muos-observer-push.sh"
+        observer.write_text("#!/bin/sh\nexit 1\n")
+        self._retry_uninstall(expected_user_init="1", orig_user_init="1")
+
+    def test_uninstall_ignores_empty_observer(self) -> None:
+        (self.cfg.parent.parent / "muos-observer-push.sh").touch()
+        self._retry_uninstall(expected_user_init="0")
+
+    def test_uninstall_ignores_linked_observer(self) -> None:
+        (self.cfg.parent.parent / "muos-observer-push.sh").symlink_to(self.old)
+        self._retry_uninstall(expected_user_init="0")
+
+    def _retry_uninstall(self, expected_user_init: str, orig_user_init: str = "0") -> None:
         comp = self.cfg.parent
         source = ROOT / "companion"
         task = next((source / "scripts/tasks").glob("3.*"))
@@ -324,7 +346,12 @@ sync() { :; }
         self.assertEqual(cover.read_bytes(), b"framed")
         self.assertTrue(launcher.exists())
         self.assertTrue(backup.exists())
+        user_init = self.root / "config/settings/advanced/user_init"
+        user_init.parent.mkdir(parents=True, exist_ok=True)
+        user_init.write_text("1")
+        (backup.parents[2] / "user_init.orig").write_text(orig_user_init)
         subprocess.run(["sh", "-c", driver + script], check=True, timeout=5)
+        self.assertEqual(user_init.read_text(), expected_user_init)
         self.assertEqual(cover.read_bytes(), b"original")
         self.assertFalse(backup.exists())
         self.assertFalse(launcher.exists())

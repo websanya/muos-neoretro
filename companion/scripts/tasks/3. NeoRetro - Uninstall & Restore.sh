@@ -241,11 +241,15 @@ else
     done
 fi
 
+# Observer shares user_init with Companion. Keep the current switch if it still needs it.
+OBSERVER="${COMP_DIR%/*}/muos-observer-push.sh"
 if [ -f "$BK_DIR/user_init.orig" ] && [ ! -L "$BK_DIR/user_init.orig" ]; then
     VAL=$(cat "$BK_DIR/user_init.orig")
     case "$VAL" in
         0|1)
-            SET_VAR "config" "settings/advanced/user_init" "$VAL" 2>/dev/null || { [ ! -L /opt/muos/config/settings/advanced/user_init ] && cp -- "$BK_DIR/user_init.orig" "/opt/muos/config/settings/advanced/user_init" 2>/dev/null || restore_failed; }
+            if [ "$VAL" = 1 ] || [ -L "$OBSERVER" ] || [ ! -f "$OBSERVER" ] || [ ! -s "$OBSERVER" ]; then
+                SET_VAR "config" "settings/advanced/user_init" "$VAL" 2>/dev/null || { [ ! -L /opt/muos/config/settings/advanced/user_init ] && cp -- "$BK_DIR/user_init.orig" "/opt/muos/config/settings/advanced/user_init" 2>/dev/null || restore_failed; }
+            fi
             ;;
     esac
 fi

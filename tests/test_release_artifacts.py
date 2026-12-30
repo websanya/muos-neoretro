@@ -181,12 +181,38 @@ class ReleaseArtifactsTest(unittest.TestCase):
                 names = set(zf.namelist())
                 self.assertEqual({name for name in names if name.endswith("/preview.gif")}, {"640x480/preview.gif"})
                 prefix = "640x480/"
+                # The version in the picker must match the installed launcher banner.
+                banner = Image.open(io.BytesIO(zf.read(prefix + "image/static/muxlaunch/explore.png")))
+                version_box = (114, 33, 161, 41)
+                expected = banner.convert("RGB").resize((288, 216), Image.Resampling.LANCZOS).crop(version_box)
+
+                def check_version(frame: Image.Image) -> None:
+                    # A single stale digit can disappear into a whole-label average.
+                    delta = ImageChops.difference(frame.crop(version_box), expected).convert("L")
+                    self.assertFalse(any(delta.histogram()[32:]), archive.name)
+
+                home = Image.open(io.BytesIO(zf.read(prefix + "preview.png"))).convert("RGB")
+                check_version(home)
+                stale = home.copy()
+                stale.paste((0, 0, 0), version_box)
+                with self.assertRaises(AssertionError):
+                    check_version(stale)
+                # The volume capsule obscures the version. Everything below it should match Home.
+                body = (16, 54, 275, 201)
+                bar = Image.open(io.BytesIO(zf.read(prefix + "preview.2.png"))).convert("RGB")
+                self.assertLess(mean_abs_diff(home.crop(body), bar.crop(body)), 1)
+                for name in ("preview.png", "preview.0.png", "preview.2.png"):
+                    self.assertEqual(zf.read(name), zf.read(prefix + name))
                 with Image.open(io.BytesIO(zf.read(prefix + "preview.gif"))) as gif:
                     self.assertEqual(gif.size, (288, 216))
                     self.assertEqual(gif.n_frames, 4)
                     self.assertEqual(gif.info.get("loop"), 0)
                     for index in range(gif.n_frames):
                         gif.seek(index)
+                        if index == 0:
+                            check_version(gif.convert("RGB"))
+                        elif index == 2:
+                            self.assertLess(mean_abs_diff(gif.convert("RGB"), bar), 5)
                         self.assertEqual(gif.info.get("duration"), 1300)
                         size, _ = _png_size_and_text(zf.read(f"{prefix}preview.{index}.png"))
                         self.assertEqual(size, gif.size)
@@ -383,6 +409,7 @@ menu_support
         for path, prefix in ((self.comp_zip, "init"), (self.supernova_zip, "hook/startup")):
             with zipfile.ZipFile(path) as zf:
                 qr = zf.read(f"{prefix}/neoretro-companion/support-qr.png")
+                self.assertIn(f"{prefix}/neoretro-companion/devices/neoretro_emblem.png", zf.namelist())
                 task = zf.read("task/NeoRetro Tasks/1. NeoRetro - Setup & Menu.sh")
             self.assertEqual(hashlib.sha256(qr).hexdigest(), "69a2191f5cb0e57c38e1ebf97f377d2ae7e2db8a9c846b96143034de67e80264")
             self.assertIn(f'COMP_DIR="/run/muos/storage/{prefix}/neoretro-companion"'.encode(), task)

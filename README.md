@@ -91,7 +91,7 @@ The public v1.3.2 release calls the first entry **1. NeoRetro Setup & Menu**. Th
 
 On Supernova, Archive Manager keeps the check mark after you uninstall a package. Look for **Task Toolkit → NeoRetro Tasks**. After an upgrade you may see two Setup entries or older tasks without numbers. Open **1. NeoRetro - Setup & Menu** (the one with the hyphen). Exit Setup and reopen Task Toolkit to refresh the list.
 
-On first use, Companion copies `MUOS/init/neoretro-companion/config.env` from the selected card if the new profile is empty. Reinstalling keeps your edits.
+On first use, Companion copies `MUOS/init/neoretro-companion/config.env` from the selected card if the new profile does not exist. To enable Hybrid and background tasks on a fresh Supernova install, select **As in Screenshots** after import. Reinstalling keeps your edits.
 
 On 2612, Companion keeps backups in `MUOS/hook/neoretro-companion-backup/`. It carries over your original artwork and puts the previous firmware's settings in `.legacy-settings/`. Uninstall restores the settings that Supernova used before you applied the profile. On 2601 and 2606, backups stay in `MUOS/init/neoretro-companion-backup/`.
 
@@ -124,7 +124,7 @@ All Folder, Collection, `none_box.png`, and framed game cards use self-framed ri
 
 | Module / Feature | What it does |
 | :--- | :--- |
-| Device Personalizer | Reads `/opt/muos/device/config/` and tailors `bootlogo`, charging screen, transition splashes, `screensaver.png`, the Main Menu `Explore Content` icon, and `PortMaster` cards in `MUOS/info/catalogue/Folder/box*` (and any unretired `<theme>/catalogue/Folder/box/<res>/ports.png`) for 12 Anbernic and TrimUI handhelds, with a generic fallback for other boards. |
+| Device Personalizer | Reads `/opt/muos/device/config/` and tailors `bootlogo`, charging screen, transition splashes, `screensaver.png`, the Main Menu `Explore Content` icon, and `PortMaster` cards in `MUOS/info/catalogue/Folder/box*` (and any unretired `<theme>/catalogue/Folder/box/<res>/ports.png`) for 32 board IDs across Anbernic, TrimUI, MagicX, Powkiddy, GKD, BatleXP, GCS, and L35, with a generic fallback for other boards. 12 Anbernic and TrimUI models have dedicated renders, Brick Pro, Smart Pro S, RG35XX 2024 and RG35XX OG use shared-shell renders, and the rest get the NeoRetro emblem. Boards outside the 5 native theme resolutions (`480×320` on Powkiddy V10, `1920×1080` on RG Vita Pro) fall back to `640×480` theme assets. |
 | Smart Folder Art (82 platforms) | Reads `core.cfg` mappings and ROM directories on SD1/SD2 to match right-pane `v3` console cards (`CPU`, `Video`, `Audio`, `Year`) across all 82 official muOS platforms plus a generic fallback card, backing up existing `Folder/box*` PNGs first. |
 | Explore View Mode | Switches between List (two columns), Hybrid (3-slot horizontal console carousel on root plus fast game lists via tracked `.nogrid` markers; enabled by default in `As in Screenshots`), and Full Carousel. |
 | Live Collection Daemon (`inotify`) | Idles at `0%` CPU via blocking Linux `inotify` + `select()`, pauses while Pickles, RetroArch, or standalone emulators run, and rebuilds `1-4` tile right-pane `v3` collage cards when collections change. |
@@ -133,7 +133,9 @@ All Folder, Collection, `none_box.png`, and framed game cards use self-framed ri
 | RetroArch Theme Sync | Opt-in sync across `Ozone`, `XMB`, and `RGUI` in Dark and Light with exact 33-key rollback (`retroarch_orig.json`), preserving `menu_driver` by default without touching core overrides or remaps. |
 | Declarative Reconcile (`nrv_reconcile.py`) | Keeps desired state in `config.env` without dropping comments or unknown keys, refuses global writes over non-NeoRetro themes, detects legacy `v1.2.1` fullscreen stretched-cover settings, and repairs drift from `Check & Repair`. |
 
-> Re-running `1. NeoRetro - Setup & Menu` to switch to `Gentle` or disable background tasks stops the watcher and restores your original `user_init`. Running **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** stops all background tasks, deletes Companion files, the 3 hub task scripts, and NeoRetro-created `.nogrid` markers, and restores all backed-up splashes, built-in theme folder aliases, folder art, box art, RGB settings, visual settings, and any managed RetroArch theme keys (`retroarch_orig.json`). Standalone `.muxthm` themes never touch RetroArch, core overrides, or Pickles; Companion's RetroArch sync is opt-in, leaves `menu_driver` untouched by default (along with core overrides, remaps, and Pickles), and restores all 33 managed keys.
+> Switching to `Gentle`, disabling all Companion background tasks or uninstalling Companion normally restores the previous `user_init` setting. If it was originally off and `muos-observer-push.sh` is still in the startup folder, Companion leaves the switch as it is. Keep it on for Observer to start after a reboot. If you later remove Observer, you can turn it off once the startup folder is empty.
+>
+> **Applications -> Task Toolkit -> `NeoRetro Tasks` -> `3. NeoRetro - Uninstall & Restore`** stops Companion, removes its files, tasks and generated `.nogrid` markers, and restores the original splashes, folder aliases, artwork, RGB and visual settings. If you enabled RetroArch sync, it restores the 33 managed keys from `retroarch_orig.json`. Sync keeps `menu_driver` by default and leaves core overrides, remaps and Pickles alone. The standalone themes leave RetroArch and Pickles unchanged.
 
 ---
 

@@ -18,8 +18,7 @@ Key v1.0 design upgrades:
     trimmed footer button SVGs with clear 1:5 Gestalt spacing.
   - Built-in right vitrine frame on wall/muxplore.png so standard Scrappy/Skraper raw
     covers look framed out of the box while full NeoRetro cards overlap 1-to-1.
-  - Device-agnostic splashes and native previews; the 4:3 gallery uses
-    captures from an RG 40XX H.
+  - Native previews with RG 40XX H captures for the 640x480 list and settings.
 """
 
 from __future__ import annotations
@@ -55,7 +54,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2601.0_JACARANDA"
-RELEASE_SEMVER = "1.4.0-rc.4"
+RELEASE_SEMVER = "1.4.0-rc.6"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -3403,28 +3402,29 @@ def build_resolution_tree(
     prev1 = render_full_preview(
         default_pal, "explore", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache, showcase_style=showcase_style
     )
+    prev2 = render_full_preview(
+        default_pal, "bar", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
+        showcase_style=showcase_style, full_wall=full_wall,
+    )
     size = (spec.preview_w, spec.preview_h)
     if spec.name == "640x480":
-        mode = default_pal.lower()
+        # Only the list and settings captures are independent of the launcher version.
         screens = REPO_ROOT / "site/assets/screens"
-        frames = []
-        for view in ("main", "list", "bar", "config"):
-            with Image.open(screens / f"{mode}_{view}.webp") as capture:
-                frames.append(capture.convert("RGB").resize(size, Image.Resampling.LANCZOS))
-        frames[0].save(
-            res_dir / "preview.gif", save_all=True, append_images=frames[1:],
-            duration=1300, loop=0, optimize=True,
-        )
+        with Image.open(screens / f"{default_pal.lower()}_list.webp") as capture:
+            prev1 = capture.convert("RGB")
+        with Image.open(screens / f"{default_pal.lower()}_config.webp") as capture:
+            prev3 = capture.convert("RGB")
     else:
-        prev2 = render_full_preview(
-            default_pal, "bar", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
-            showcase_style=showcase_style, full_wall=full_wall,
-        )
         prev3 = render_full_preview(
             default_pal, "config", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
             showcase_style=showcase_style, full_wall=full_wall,
         )
-        frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1, prev2, prev3)]
+    frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1, prev2, prev3)]
+    if spec.name == "640x480":
+        frames[0].save(
+            res_dir / "preview.gif", save_all=True, append_images=frames[1:],
+            duration=1300, loop=0, optimize=True,
+        )
     save_png_opt(frames[0], res_dir / "preview.png")
     for idx, frame in enumerate(frames):
         save_png_opt(frame, res_dir / f"preview.{idx}.png")

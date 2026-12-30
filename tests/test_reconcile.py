@@ -84,6 +84,37 @@ class ReconcileEngineTest(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def test_observer_keeps_shared_autostart_on_preset_change(self) -> None:
+        rec.INIT_DIR.mkdir()
+        observer = rec.INIT_DIR / "muos-observer-push.sh"
+        self.assertIsNone(rec._sync_user_init(True))
+        observer.write_text("#!/bin/sh\nexit 1\n")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "1")
+        self.user_init.write_text("0")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+        self.user_init.write_text("1")
+        observer.unlink()
+        observer.symlink_to(self.user_init)
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+        observer.unlink()
+        observer.touch()
+        self.user_init.write_text("1")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+        observer.write_text("#!/bin/sh\nexit 1\n")
+        (self.bk / "user_init.orig").write_text("1")
+        self.user_init.write_text("0")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "1")
+        (self.bk / "user_init.orig").write_text("0")
+        observer.unlink()
+        self.user_init.write_text("1")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+
     def test_merge_write_env_preserves_comments_and_unknown_keys(self) -> None:
         cfg = self.comp / "config.env"
         cfg.write_text('# user comment\nCUSTOM_FLAG="keep-me"\nEXPLORE_MODE="list"\n\nSTEALTH_BRI=22\n', encoding="utf-8")

@@ -140,6 +140,166 @@ DEVICE_DB: dict[str, dict] = {
         "art": "tui-spoon.png",
         "features": "16:9 Wide • Dual RGB • Wi-Fi/BT",
     },
+    "tui-smpro-s": {
+        "display": "TRIMUI SMART PRO S",
+        "soc": "ALLWINNER A523",
+        "cpu": "Octa A55 2.0GHz • Mali-G57",
+        "screen": '4.96" 1280x720 16:9 IPS',
+        "art": "tui-spoon.png",
+        "features": "16:9 Wide • Dual RGB • Wi-Fi/BT",
+    },
+    "tui-brick-pro": {
+        "display": "TRIMUI BRICK PRO",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.95" 1024x768 4:3 HiDPI',
+        "art": "tui-brick.png",
+        "features": "HiDPI 4:3 • RGB LED • Wi-Fi/BT",
+    },
+    "rg35xx-2024": {
+        "display": "ANBERNIC RG35XX 2024",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-plus.png",
+        "features": "Classic Vertical • HDMI",
+    },
+    "rg35xx-pro": {
+        "display": "ANBERNIC RG35XX PRO",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • HDMI • Wi-Fi/BT",
+    },
+    "rg35xx-og": {
+        "display": "ANBERNIC RG35XX",
+        "soc": "ACTIONS ATM7039S",
+        "cpu": "Quad A9 1.6GHz • SGX544MP",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-plus.png",
+        "features": "Classic Vertical • HDMI",
+    },
+    "rg-arc-d": {
+        "display": "ANBERNIC RG ARC-D",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '4.0" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "6-Button • HDMI • Wi-Fi/BT",
+    },
+    "rg-vita-pro": {
+        "display": "ANBERNIC RG VITA PRO",
+        "soc": "ROCKCHIP RK3576",
+        "cpu": "Octa A72/A53 • Mali-G52",
+        "screen": '5.5" 1920x1080 16:9 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "1080p Touch • Wi-Fi/BT",
+    },
+    "rg300x": {
+        "display": "ANBERNIC RG300X",
+        "soc": "INGENIC JZ4770",
+        "cpu": "Dual XBurst 1.0GHz • GC860",
+        "screen": '3.0" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Classic Pocket • HDMI",
+    },
+    "mgx-zero28": {
+        "display": "MAGICX ZERO 28",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '2.8" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Compact • Dual Sticks • Wi-Fi",
+    },
+    "rk-xu-mini-m": {
+        "display": "MAGICX XU MINI M",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '2.8" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Compact • Dual Sticks",
+    },
+    "pwk-rgb30": {
+        "display": "POWKIDDY RGB30",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '4.0" 720x720 1:1 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "1:1 Square • HDMI • Wi-Fi/BT",
+    },
+    "pwk-rgb20pro": {
+        "display": "POWKIDDY RGB20 PRO",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '3.2" 1024x768 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "HiDPI 4:3 • HDMI • Wi-Fi/BT",
+    },
+    "pwk-v10": {
+        "display": "POWKIDDY V10",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '3.5" 480x320 3:2 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "3:2 GBA • Compact Vertical",
+    },
+    "pwk-v20": {
+        "display": "POWKIDDY V20",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • Vertical 4:3",
+    },
+    "pwk-v90s": {
+        "display": "POWKIDDY V90S",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Clamshell • 4:3 IPS",
+    },
+    "rk-g350-v": {
+        "display": "BATLEXP G350",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • Vertical 4:3",
+    },
+    "rk-l35": {
+        "display": "GENERIC L35",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • Vertical 4:3",
+    },
+    "rk-pixel-2": {
+        "display": "GKD PIXEL 2",
+        "soc": "ROCKCHIP RK3326S",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '2.4" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Metal Pocket • 4:3 IPS",
+    },
+    "rk-bubble": {
+        "display": "GKD BUBBLE",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Horizontal • HDMI • Wi-Fi",
+    },
+    "gcs-h36s": {
+        "display": "GCS H36S",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Horizontal • Dual Sticks",
+    },
 }
 
 
@@ -197,6 +357,12 @@ def detect_hardware() -> dict:
                 key = "rg-sp"
             elif "34xxsp" in norm:
                 key = "rg34xx-sp"
+            elif "35xx2024" in norm:
+                key = "rg35xx-2024"
+            elif "35xxpro" in norm:
+                key = "rg35xx-pro"
+            elif "35xxog" in norm:
+                key = "rg35xx-og"
             elif "35xxsp" in norm:
                 key = "rg35xx-sp"
             elif "cubexx" in norm:
@@ -213,10 +379,44 @@ def detect_hardware() -> dict:
                 key = "rg35xx-plus"
             elif "28xx" in norm:
                 key = "rg28xx"
+            elif "brickpro" in norm:
+                key = "tui-brick-pro"
             elif "brick" in norm:
                 key = "tui-brick"
+            elif "smpros" in norm or "smartpros" in norm:
+                key = "tui-smpro-s"
             elif "spoon" in norm or "smartpro" in norm:
                 key = "tui-spoon"
+            elif "rgb20pro" in norm:
+                key = "pwk-rgb20pro"
+            elif "rgb30" in norm:
+                key = "pwk-rgb30"
+            elif "zero28" in norm:
+                key = "mgx-zero28"
+            elif "xuminim" in norm:
+                key = "rk-xu-mini-m"
+            elif "arcd" in norm:
+                key = "rg-arc-d"
+            elif "vitapro" in norm:
+                key = "rg-vita-pro"
+            elif "rg300x" in norm:
+                key = "rg300x"
+            elif "g350" in norm and "rg350" not in norm:
+                key = "rk-g350-v"
+            elif norm in ("rkl35", "l35", "genericl35", "gameconsolel35"):
+                key = "rk-l35"
+            elif "pixel2" in norm:
+                key = "rk-pixel-2"
+            elif "bubble" in norm:
+                key = "rk-bubble"
+            elif "h36s" in norm:
+                key = "gcs-h36s"
+            elif norm in ("v90s", "pwkv90s", "powkiddyv90s"):
+                key = "pwk-v90s"
+            elif norm in ("v20", "pwkv20", "powkiddyv20"):
+                key = "pwk-v20"
+            elif norm in ("v10", "pwkv10", "powkiddyv10"):
+                key = "pwk-v10"
 
     entry = DEVICE_DB.get(key)
     info: dict[str, object]
