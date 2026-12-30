@@ -13,9 +13,9 @@ umask 022
 . /opt/muos/script/var/ui.sh 2>/dev/null || true
 
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
+[ ! -L "$COMP_DIR" ] && [ ! -L "${COMP_DIR%/*}" ] && [ ! -L "${COMP_DIR%/*/*}" ] || exit 1
 [ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ] && . "$COMP_DIR/nrv_task.sh"
 [ -f "$COMP_DIR/i18n.sh" ] && [ ! -L "$COMP_DIR/i18n.sh" ] && . "$COMP_DIR/i18n.sh"
-[ -f "$COMP_DIR/prompt_pager.sh" ] && [ ! -L "$COMP_DIR/prompt_pager.sh" ] && . "$COMP_DIR/prompt_pager.sh"
 
 # Fail closed if Companion was uninstalled or helper files are missing (H4).
 if [ ! -d "$COMP_DIR" ] || ! command -v nrv_tr >/dev/null 2>&1 || ! command -v nrv_cleanup_legacy_tasks >/dev/null 2>&1; then
@@ -24,6 +24,22 @@ if [ ! -d "$COMP_DIR" ] || ! command -v nrv_tr >/dev/null 2>&1 || ! command -v n
     TASK_COMPLETE "NeoRetro Companion is not installed."
     exit 1
 fi
+
+if ! nrv_active_theme >/dev/null; then
+    TASK_BEGIN "neoretro_inactive" "NeoRetro"
+    _msg=$(nrv_tr activate_first)
+    TASK_ERROR "non_neoretro_theme" "$_msg"
+    TASK_COMPLETE "$_msg"
+    exit 1
+fi
+if ! nrv_prepare_config; then
+    TASK_BEGIN "neoretro_config" "NeoRetro"
+    _msg=$(nrv_tr config_failed)
+    TASK_ERROR "config_unavailable" "$_msg"
+    TASK_COMPLETE "$_msg"
+    exit 1
+fi
+[ -f "$COMP_DIR/prompt_pager.sh" ] && [ ! -L "$COMP_DIR/prompt_pager.sh" ] && . "$COMP_DIR/prompt_pager.sh"
 
 # Remove legacy v1.2.x flat scripts on upgrade.
 _NRV_TASK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -44,6 +60,15 @@ if ! command -v python3 >/dev/null 2>&1 || ! command -v magick >/dev/null 2>&1; 
     exit 1
 fi
 
+if ! _upgrade=$(python3 "$COMP_DIR/device_personalizer.py" --refresh-upgrade); then
+    _msg=$(nrv_tr upgrade_failed)
+    TASK_ERROR "upgrade_failed" "$_msg"
+    TASK_COMPLETE "$_msg"
+    exit 1
+fi
+if [ "$_upgrade" = "refreshed" ]; then
+    NRV_RELOAD_NEEDED=1
+fi
 HW_JSON=$(python3 "$COMP_DIR/device_personalizer.py" --probe 2>/dev/null || echo "{}")
 DEV_NAME=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('display','muOS Handheld'))" 2>/dev/null || echo "muOS Handheld")
 RES_STR=$(printf "%s" "$HW_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin).get('res','640x480'))" 2>/dev/null || echo "640x480")
@@ -51,6 +76,10 @@ COLL_ROOT="/run/muos/storage/info/collection"
 
 show_reconcile_notice() {
     _l_ok=$(nrv_tr opt_ok)
+    case "$NRV_REC_WARN_LINE" in
+        "Set Explore Layout Style to Theme Default"*) NRV_REC_WARN_LINE=$(nrv_tr layout_original) ;;
+        "Cannot read the muOS Explore layout"*) NRV_REC_WARN_LINE=$(nrv_tr layout_invalid) ;;
+    esac
     if [ "$NRV_REC_RC" -ne 0 ] || [ "$NRV_REC_OK" != "1" ]; then
         _err_txt="$NRV_REC_WARN_LINE"
         if [ "$NRV_REC_ERR" = "non_neoretro_theme" ]; then
@@ -153,7 +182,10 @@ run_preset() {
     if [ "$_preset" = "gentle" ]; then
         _p_msg=$(nrv_tr plan_gentle "$DEV_NAME")
     else
-        _p_msg=$(nrv_tr plan_screenshots "$DEV_NAME")
+        case "$(cat /opt/muos/config/system/version 2>/dev/null)" in
+            2612*) _p_msg=$(nrv_tr plan_screenshots_2612 "$DEV_NAME") ;;
+            *) _p_msg=$(nrv_tr plan_screenshots "$DEV_NAME") ;;
+        esac
     fi
     _l_cont=$(nrv_tr opt_continue)
     _l_back=$(nrv_tr opt_back)
@@ -471,13 +503,31 @@ menu_change_look() {
     done
 }
 
+menu_support() {
+    _l_back=$(nrv_tr opt_back)
+    _l_save=$(nrv_tr support_save)
+    _pick=$(TASK_PROMPT "nrv_support" "choice" "$(nrv_tr opt_support)" "$(nrv_tr support_msg)" "${_l_save}|${_l_back}" "$_l_back") || return 0
+    [ "$_pick" = "$_l_save" ] || return 0
+    _shot_name="muOS_$(date +%Y%m%d_%H%M)_$(date +%S)$$.png"
+    _shot_dir="/run/muos/storage/screenshot"
+    if [ -f "$COMP_DIR/support-qr.png" ] && mkdir -p "$_shot_dir" && (set -C; { cat "$COMP_DIR/support-qr.png" || { rm -f -- "$_shot_dir/$_shot_name"; exit 1; }; } > "$_shot_dir/$_shot_name") 2>/dev/null; then
+        _msg=$(nrv_tr support_saved "$_shot_name")
+    else
+        _msg=$(nrv_tr support_failed)
+    fi
+    TASK_PROMPT "nrv_support_result" "choice" "$(nrv_tr opt_support)" "$_msg" "$_l_back" "$_l_back" >/dev/null 2>&1 || true
+}
+
 menu_extras() {
     while :; do
         _l_pre=$(nrv_tr opt_switch_preset)
         _l_ra=$(nrv_tr opt_retroarch)
         _l_col=$(nrv_tr opt_collections)
+        _l_sup=$(nrv_tr opt_support)
         _l_back=$(nrv_tr opt_back)
-        _pick=$(TASK_PROMPT "nrv_ext" "choice" "$(nrv_tr opt_extras)" "$(nrv_tr look_msg)" "${_l_pre}|${_l_ra}|${_l_col}|${_l_back}" "$_l_back") || return 0
+        neoretro_prompt_page "nrv_ext" "$(nrv_tr opt_extras)" "$(nrv_tr look_msg)" "${_l_pre}|${_l_ra}|${_l_col}|${_l_sup}" "$_l_back" || return 0
+        [ "$NRV_PROMPT_STATUS" = "ok" ] || return 0
+        _pick=$NRV_PROMPT_PICK
         case "$_pick" in
             "$_l_pre")
                 _l_sc=$(nrv_tr opt_screenshots)
@@ -490,6 +540,7 @@ menu_extras() {
                 ;;
             "$_l_ra")  menu_retroarch ;;
             "$_l_col") menu_collections ;;
+            "$_l_sup") menu_support ;;
             *)         return 0 ;;
         esac
     done

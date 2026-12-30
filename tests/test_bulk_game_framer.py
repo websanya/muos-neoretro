@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -67,6 +68,115 @@ def _make_png_with_tag_after_idat(
 
 
 class BulkGameFramerTest(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith(("linux", "darwin")), "requires POSIX file limits")
+    def test_interrupted_legacy_theme_switch_keeps_active_art(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cover = root / "GB/box/game.png"
+            light = root / "GB/box_light/game.png"
+            for path in (cover, light):
+                path.parent.mkdir(parents=True)
+            (root / "GB/box_dark").mkdir()
+            cover.write_bytes(_make_png_with_tag("v3;dark"))
+            light.write_bytes(_make_png_with_tag("v3;light"))
+            script = """
+import errno, resource, signal, sys
+from pathlib import Path
+import nrv_state
+root = Path(sys.argv[1])
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (24, 24))
+try:
+    nrv_state.sync_generated_art(root, root / "backup", "light")
+except OSError as exc:
+    if exc.errno != errno.EFBIG:
+        raise
+else:
+    raise AssertionError("Cover write unexpectedly succeeded")
+"""
+            subprocess.run([sys.executable, "-B", "-c", script, str(root)], cwd=REPO_ROOT / "companion",
+                           capture_output=True, check=True, timeout=15)
+            self.assertEqual(cover.read_bytes(), _make_png_with_tag("v3;dark"))
+
+    def test_missing_portmaster_case_alias_does_not_break_install(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cat = root / "catalogue"
+            src = root / "source.png"
+            src.write_bytes(_make_png_with_tag())
+            first = cat / "Folder/box/PORTS.png"
+            alias = first.with_name("Ports.png")
+            install = bgf.nrv_state.install_generated_art
+            self.assertTrue(install(src, first, cat, root / "backup"))
+            self.assertEqual(install(src, alias, cat, root / "backup"), alias.exists())
+            self.assertEqual(first.read_bytes(), src.read_bytes())
+
+    def test_failed_install_keeps_original_retryable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cat = root / "catalogue"
+            src = root / "source.png"
+            src.write_bytes(_make_png_with_tag("framed"))
+            dst = cat / "Folder/box/GB.png"
+            dst.parent.mkdir(parents=True)
+            dst.write_bytes(_make_png_with_tag())
+            state = bgf.nrv_state
+            replace = state.os.replace
+
+            def fail_destination(temp: str, dest: Path) -> None:
+                if dest == dst:
+                    raise OSError("Interrupted replacement")
+                replace(temp, dest)
+
+            with mock.patch.object(state.os, "replace", side_effect=fail_destination), self.assertRaises(OSError):
+                state.install_generated_art(src, dst, cat, root / "backup")
+            self.assertEqual(dst.read_bytes(), _make_png_with_tag())
+            self.assertTrue(state.install_generated_art(src, dst, cat, root / "backup"))
+            self.assertEqual(dst.read_bytes(), src.read_bytes())
+
+    @unittest.skipUnless(sys.platform.startswith(("linux", "darwin")), "requires POSIX file limits")
+    def test_interrupted_game_backup_never_publishes_a_partial_original(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cover = root / "catalogue/GB/box/game.png"
+            cover.parent.mkdir(parents=True)
+            cover.write_bytes(_make_png_with_tag())
+            # A subprocess keeps the file-size limit away from the test runner.
+            script = """
+import errno, resource, signal, sys
+from pathlib import Path
+import bulk_game_framer as framer
+root = Path(sys.argv[1])
+framer.CAT_ROOT = root / "catalogue"
+framer.BACKUP_ROOT = root / "backup/game-box"
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (24, 24))
+try:
+    framer.frame_system("GB", "640x480", False)
+except OSError as exc:
+    if exc.errno != errno.EFBIG:
+        raise
+else:
+    raise AssertionError("Backup write unexpectedly succeeded")
+"""
+            subprocess.run([sys.executable, "-B", "-c", script, str(root)], cwd=REPO_ROOT / "companion",
+                           capture_output=True, check=True, timeout=15)
+            self.assertFalse((root / "backup/game-box/GB/game.png").exists())
+            self.assertEqual(cover.read_bytes(), _make_png_with_tag())
+
+    def test_interrupted_journal_write_does_not_block_recovery(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "backup" / bgf.nrv_state.GENERATED_ART_NAME
+            folder.mkdir(parents=True)
+            scratch = folder / ("." + "a" * 64 + ".json.5hj_7tp9")
+            scratch.write_bytes(b"{")
+            bgf.nrv_state.cleanup_generated_art(root / "catalogue", root / "backup")
+            self.assertTrue(scratch.exists())
+            (folder / ("a" * 64 + ".json")).write_bytes(b"{")
+            with self.assertRaises(OSError):
+                bgf.nrv_state.cleanup_generated_art(root / "catalogue", root / "backup")
+
     def setUp(self) -> None:
         bgf._FRAMED_CACHE.clear()
     def test_needs_framing_upgrades_v1_with_backup_and_skips_v2(self) -> None:
@@ -580,7 +690,7 @@ class BulkGameFramerTest(unittest.TestCase):
     def test_frame_boxart_task_numbers_options_and_prepends_frame_all(self) -> None:
         import subprocess as sp
 
-        task_sh = REPO_ROOT / "companion/scripts/tasks/1. NeoRetro Setup & Menu.sh"
+        task_sh = REPO_ROOT / "companion/scripts/tasks/1. NeoRetro - Setup & Menu.sh"
         pager_sh = REPO_ROOT / "companion/prompt_pager.sh"
         src = task_sh.read_text(encoding="utf-8")
         self.assertIn("neoretro_format_frame_list", src)

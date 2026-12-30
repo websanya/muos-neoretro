@@ -10,14 +10,17 @@ Supports all 3 Explore View Modes cleanly and reversibly:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
+import struct
 import sys
 import tempfile
 import time
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -662,18 +665,35 @@ def discover_console_folders() -> dict[str, str | None]:
     return matched
 
 
+class _GridManaged(dict[str, str]):
+    def __init__(self, values: dict[str, str] | None = None) -> None:
+        super().__init__(values or {})
+        self.folded: dict[str, str | None] = {}
+        for key in self:
+            folded = key.casefold()
+            self.folded[folded] = key if folded not in self.folded else None
+
+    def __setitem__(self, key: str, value: str) -> None:
+        super().__setitem__(key, value)
+        folded = key.casefold()
+        if folded not in self.folded:
+            self.folded[folded] = key
+        elif self.folded[folded] != key:
+            self.folded[folded] = None
+
+
 def _load_grid_managed() -> dict[str, str]:
     manifest = BK_DIR / "grid_managed.json"
     if manifest.is_symlink() or not manifest.is_file():
-        return {}
+        return _GridManaged()
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
         files = data.get("files") if isinstance(data, dict) else None
         if isinstance(files, dict):
-            return {str(k): str(v) for k, v in files.items()}
+            return _GridManaged({str(k): str(v) for k, v in files.items()})
     except (OSError, ValueError, json.JSONDecodeError):
         pass
-    return {}
+    return _GridManaged()
 
 
 def _save_grid_managed(files: dict[str, str]) -> None:
@@ -682,47 +702,257 @@ def _save_grid_managed(files: dict[str, str]) -> None:
     nrv_state.atomic_write_text(manifest, json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
 
+def _canonical_grid_png(path: Path) -> bytes:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 64 * 1024 * 1024:
+        raise ValueError("Unsafe PNG")
+    data = path.read_bytes()
+    if not data.startswith(nrv_state.PNG_SIG):
+        raise ValueError("Invalid PNG signature")
+    parts = [nrv_state.PNG_SIG]
+    offset = len(nrv_state.PNG_SIG)
+    seen_header = seen_idat = False
+    while offset + 12 <= len(data):
+        length, kind = struct.unpack(">I4s", data[offset:offset + 8])
+        end = offset + length + 12
+        if end > len(data):
+            raise ValueError("Truncated PNG chunk")
+        payload = data[offset + 8:end - 4]
+        crc, = struct.unpack(">I", data[end - 4:end])
+        if zlib.crc32(kind + payload) & 0xFFFFFFFF != crc:
+            raise ValueError("Invalid PNG CRC")
+        if not seen_header:
+            if kind != b"IHDR" or length != 13:
+                raise ValueError("Invalid PNG header")
+            seen_header = True
+        elif kind == b"IHDR":
+            raise ValueError("Duplicate PNG header")
+        if kind == b"IDAT":
+            seen_idat = True
+        volatile = kind == b"tIME" and length == 7
+        if kind == b"tIME" and not volatile:
+            raise ValueError("Invalid PNG time")
+        if kind == b"tEXt":
+            key, separator, value = payload.partition(b"\0")
+            if not separator:
+                raise ValueError("Invalid PNG text")
+            if key in (b"date:create", b"date:modify", b"date:timestamp"):
+                if not value:
+                    raise ValueError("Invalid PNG date")
+                volatile = True
+        if not volatile:
+            parts.append(data[offset:end])
+        if kind == b"IEND":
+            if length != 0 or not seen_idat or end != len(data):
+                raise ValueError("Invalid PNG end")
+            return b"".join(parts)
+        offset = end
+    raise ValueError("Incomplete PNG")
+
+
+def _equivalent_generated_png(first: Path, second: Path) -> bool:
+    """Compare complete PNG chunks, excluding only volatile ImageMagick dates."""
+    try:
+        return _canonical_grid_png(first) == _canonical_grid_png(second)
+    except (OSError, ValueError, struct.error):
+        return False
+
+
+def _grid_record_path(rel_key: str) -> Path:
+    return BK_DIR / ".grid-owned" / (hashlib.sha256(rel_key.casefold().encode("utf-8")).hexdigest() + ".json")
+
+
+def _grid_record(rel_key: str) -> dict[str, str] | None:
+    path = _grid_record_path(rel_key)
+    if BK_DIR.is_symlink() or BK_DIR.parent.is_symlink() or path.parent.is_symlink() or path.is_symlink():
+        raise OSError("Unsafe grid ownership record")
+    if not path.exists():
+        return None
+    try:
+        item = json.loads(path.read_text(encoding="utf-8"))
+        if (not isinstance(item, dict) or not isinstance(item.get("path"), str)
+                or item["path"].casefold() != rel_key.casefold()
+                or item.get("kind") not in ("created", "backed_up", "copied")
+                or not isinstance(item.get("sha256"), str)
+                or re.fullmatch(r"[0-9a-f]{64}", item["sha256"]) is None
+                or ("previous_sha256" in item and (not isinstance(item["previous_sha256"], str)
+                    or re.fullmatch(r"[0-9a-f]{64}", item["previous_sha256"]) is None))
+                or ("pending_original_sha256" in item and (item["kind"] != "backed_up"
+                    or not isinstance(item["pending_original_sha256"], str)
+                    or re.fullmatch(r"[0-9a-f]{64}", item["pending_original_sha256"]) is None))):
+            raise ValueError("Invalid grid ownership")
+        return item
+    except (ValueError, UnicodeError) as exc:
+        raise OSError("Invalid grid ownership record") from exc
+
+
+def _grid_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fp:
+        for chunk in iter(lambda: fp.read(131072), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _grid_owned(path: Path, rel_key: str, *, paired: bool = False) -> bool:
+    if path.is_symlink() or not path.is_file():
+        return False
+    item = _grid_record(rel_key)
+    if item is None:
+        return False
+    recorded = CAT_ROOT.joinpath(*item["path"].split("/"))
+    if path != recorded and (not recorded.exists() or not os.path.samefile(path, recorded)):
+        return False
+    actual = _grid_hash(path)
+    hashes = [item["sha256"]]
+    if "previous_sha256" in item:
+        hashes.append(item["previous_sha256"])
+    parts = rel_key.split("/")
+    if paired and len(parts) == 3 and parts[1] == "grid":
+        for variant in ("grid_dark", "grid_light"):
+            sibling_key = f"{parts[0]}/{variant}/{parts[2]}"
+            sibling_path = CAT_ROOT / parts[0] / variant / parts[2]
+            nrv_state._safe_art_path(CAT_ROOT, sibling_path)
+            if _grid_owned(sibling_path, sibling_key):
+                hashes.append(_grid_hash(sibling_path))
+    return actual in hashes
+
+
 def _install_grid_tile(
     src_file: Path,
     dst: Path,
     cat_name: str,
     managed: dict[str, str],
 ) -> bool:
-    """Install a generated grid tile into `dst`, backing up pre-existing user art unconditionally."""
-    if not nrv_state.is_safe_target(dst) or not src_file.is_file() or src_file.is_symlink():
+    """Install a tile only when its destination is new or still owned."""
+    if not src_file.is_file() or src_file.is_symlink():
         return False
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if not dst.resolve().is_relative_to(dst.parent.resolve()):
+    try:
+        nrv_state._safe_art_path(CAT_ROOT, dst, create_parent=True)
+    except OSError as exc:
+        if exc.errno is not None:
+            raise
         return False
-
     rel_key = f"{cat_name}/{dst.parent.name}/{dst.name}"
-    if dst.parent.name == "grid":
+    parts = rel_key.split("/")
+    if (len(parts) != 3 or not all(is_safe_name(part) for part in parts)
+            or parts[1] not in ("grid", "grid_dark", "grid_light")
+            or dst != CAT_ROOT / parts[0] / parts[1] / parts[2]):
+        return False
+    entry = _grid_record(rel_key)
+    if entry and entry["path"] != rel_key:
+        recorded = CAT_ROOT.joinpath(*entry["path"].split("/"))
         if dst.exists():
-            if not nrv_state.has_png_text(dst, NRV_GRID_KEY):
-                # Pre-existing user grid art -> ALWAYS back up once regardless of --force!
-                bk = BK_DIR / "grid-orig" / cat_name / dst.name
-                if bk.is_symlink() or bk.parent.is_symlink():
-                    print(f"Refusing symlinked grid backup path: {bk}", file=sys.stderr)
-                    return False
-                if not bk.exists():
-                    nrv_state.atomic_write_bytes(bk, dst.read_bytes())
-                managed[rel_key] = "backed_up"
+            if not recorded.exists() or not os.path.samefile(dst, recorded):
+                return False
+        elif recorded.exists():
+            return False
+    if entry and entry["kind"] == "copied":
+        return False
+    pending = entry.get("pending_original_sha256") if entry else None
+    backup: Path | None = None
+    pending_retry = False
+    original_bytes: bytes | None = None
+    if pending:
+        backup = BK_DIR / "grid-orig" / cat_name / dst.name
+        nrv_state._safe_art_path(BK_DIR, backup, create_parent=True)
+        if not dst.is_file():
+            return False
+        current = _grid_hash(dst)
+        if current == pending:
+            if backup.exists():
+                if _grid_hash(backup) != pending:
+                    raise OSError("Conflicting pending grid backup")
             else:
-                managed.setdefault(rel_key, "created")
+                original_bytes = dst.read_bytes()
+                if hashlib.sha256(original_bytes).hexdigest() != pending:
+                    return False
+            pending_retry = True
+        elif _grid_owned(dst, rel_key, paired=True):
+            if not backup.is_file() or _grid_hash(backup) != pending:
+                raise OSError("Missing pending grid backup")
         else:
-            managed.setdefault(rel_key, "created")
+            return False
+    if dst.exists() and entry and not pending_retry and not _grid_owned(dst, rel_key, paired=True):
+        return False
+    if dst.exists() and entry is None:
+        # Adopt legacy tiles only after an independent byte-for-byte regeneration.
+        if isinstance(managed, _GridManaged):
+            old_key = managed.folded.get(rel_key.casefold())
+            had_legacy = rel_key.casefold() in managed.folded
+        else:
+            matches = [key for key in managed if key.casefold() == rel_key.casefold()]
+            old_key = matches[0] if len(matches) == 1 else None
+            had_legacy = bool(matches)
+        if had_legacy:
+            if old_key is None or managed[old_key] not in ("created", "backed_up"):
+                return False
+            old_parts = old_key.split("/")
+            if len(old_parts) != 3 or not all(is_safe_name(part) for part in old_parts):
+                return False
+            old_path = CAT_ROOT.joinpath(*old_parts)
+            if old_path != dst and (not old_path.exists() or not os.path.samefile(old_path, dst)):
+                return False
+            kind = managed[old_key]
+            if kind == "backed_up":
+                old_backup = BK_DIR / "grid-orig" / cat_name / dst.name
+                nrv_state._safe_art_path(BK_DIR, old_backup)
+                if not old_backup.is_file():
+                    return False
+            if not _equivalent_generated_png(dst, src_file):
+                return False
+            record = {"path": rel_key, "kind": kind, "sha256": _grid_hash(dst)}
+            path = _grid_record_path(rel_key)
+            nrv_state._safe_art_path(BK_DIR, path, create_parent=True)
+            nrv_state.atomic_write_bytes(path, (json.dumps(record, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+            return True
+        if dst.parent.name != "grid":
+            return False
+        backup = BK_DIR / "grid-orig" / cat_name / dst.name
+        nrv_state._safe_art_path(BK_DIR, backup, create_parent=True)
+        if backup.exists():
+            return False
+        original_bytes = dst.read_bytes()
+        pending = hashlib.sha256(original_bytes).hexdigest()
+        pending_retry = True
+        kind = "backed_up"
     else:
-        managed.setdefault(rel_key, "created")
-
+        kind = entry["kind"] if entry else "created"
     src_bytes = src_file.read_bytes()
-    if dst.is_file() and not dst.is_symlink():
-        try:
-            if dst.read_bytes() == src_bytes:
-                return True
-        except OSError:
-            pass
-    nrv_state.atomic_write_bytes(dst, src_bytes)
+    digest = hashlib.sha256(src_bytes).hexdigest()
+    path = _grid_record_path(rel_key)
+    nrv_state._safe_art_path(BK_DIR, path, create_parent=True)
+    if entry and not pending_retry and dst.is_file() and entry["sha256"] == digest and _grid_hash(dst) == digest:
+        if pending or "previous_sha256" in entry:
+            settled = {key: value for key, value in entry.items()
+                       if key not in ("pending_original_sha256", "previous_sha256")}
+            nrv_state.atomic_write_bytes(path, (json.dumps(settled, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+        managed[rel_key] = kind
+        return True
+    record = {"path": rel_key, "kind": kind, "sha256": digest}
+    if entry and dst.is_file() and not pending_retry:
+        current_hash = _grid_hash(dst)
+        if current_hash != digest:
+            record["previous_sha256"] = current_hash
+    if pending_retry and pending:
+        record["pending_original_sha256"] = pending
+    nrv_state.atomic_write_bytes(path, (json.dumps(record, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+    if original_bytes is not None and backup is not None:
+        nrv_state.atomic_write_bytes(backup, original_bytes, verify=True)
+    nrv_state.atomic_write_bytes(dst, src_bytes, verify=True)
+    if "pending_original_sha256" in record or "previous_sha256" in record:
+        record.pop("pending_original_sha256", None)
+        record.pop("previous_sha256", None)
+        nrv_state.atomic_write_bytes(path, (json.dumps(record, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+    managed[rel_key] = kind
     return True
+
+
+
+def _render_grid_into(render: Any, args: tuple[Any, ...], dst: Path, cat_name: str,
+                      managed: dict[str, str], **kwargs: Any) -> bool:
+    with tempfile.TemporaryDirectory(prefix="nrv-grid-render-") as temp:
+        staged = Path(temp) / "tile.png"
+        return bool(render(*args, staged, **kwargs) and _install_grid_tile(staged, dst, cat_name, managed))
 
 
 def build_console_grids(res: str, force: bool = False) -> int:
@@ -982,31 +1212,19 @@ def build_game_grids(
                 and p_foc.is_file()
                 and not p_foc.is_symlink()
                 and cache.get(cache_key) == default_sig
+                and _grid_owned(p_norm, f"{sname}/{sub}/{p_norm.name}")
+                and _grid_owned(p_foc, f"{sname}/{sub}/{p_foc.name}")
             )
             if cached_hit:
                 ok_norm, ok_foc = True, True
             elif console_src is not None:
-                ok_norm = False if p_norm.is_symlink() else render_tile(console_src, short_tag, mode, res, False, False, p_norm)
-                ok_foc = False if p_foc.is_symlink() else render_tile(console_src, short_tag, mode, res, True, False, p_foc)
+                ok_norm = _render_grid_into(render_tile, (console_src, short_tag, mode, res, False, False), p_norm, sname, managed)
+                ok_foc = _render_grid_into(render_tile, (console_src, short_tag, mode, res, True, False), p_foc, sname, managed)
             else:
-                ok_norm = (
-                    False
-                    if p_norm.is_symlink()
-                    else render_unknown_console_tile(
-                        sname, mode, res, False, p_norm, label_override=unk_label, monogram_override=unk_mono
-                    )
-                )
-                ok_foc = (
-                    False
-                    if p_foc.is_symlink()
-                    else render_unknown_console_tile(
-                        sname, mode, res, True, p_foc, label_override=unk_label, monogram_override=unk_mono
-                    )
-                )
-            if ok_norm:
-                managed.setdefault(f"{sname}/{sub}/default.png", "created")
-            if ok_foc:
-                managed.setdefault(f"{sname}/{sub}/default_focused.png", "created")
+                ok_norm = _render_grid_into(render_unknown_console_tile, (sname, mode, res, False), p_norm, sname, managed,
+                                            label_override=unk_label, monogram_override=unk_mono)
+                ok_foc = _render_grid_into(render_unknown_console_tile, (sname, mode, res, True), p_foc, sname, managed,
+                                           label_override=unk_label, monogram_override=unk_mono)
             if ok_norm and ok_foc:
                 cache[cache_key] = default_sig
 
@@ -1044,17 +1262,17 @@ def build_game_grids(
                     and p_foc.is_file()
                     and not p_foc.is_symlink()
                     and cache.get(cache_key) == src_sig
+                    and _grid_owned(p_norm, f"{sname}/{sub}/{p_norm.name}")
+                    and _grid_owned(p_foc, f"{sname}/{sub}/{p_foc.name}")
                 )
 
                 if cached_hit:
                     ok_norm, ok_foc = True, True
                 else:
-                    ok_norm = render_tile(src, short_tag, mode, res, False, True, p_norm) if not p_norm.is_symlink() else False
-                    ok_foc = render_tile(src, short_tag, mode, res, True, True, p_foc) if not p_foc.is_symlink() else False
+                    ok_norm = _render_grid_into(render_tile, (src, short_tag, mode, res, False, True), p_norm, sname, managed)
+                    ok_foc = _render_grid_into(render_tile, (src, short_tag, mode, res, True, True), p_foc, sname, managed)
                     if ok_norm and ok_foc:
                         cache[cache_key] = src_sig
-                        managed.setdefault(f"{sname}/{sub}/{p_norm.name}", "created")
-                        managed.setdefault(f"{sname}/{sub}/{p_foc.name}", "created")
 
                 if mode == active_mode:
                     if ok_norm and ok_foc:
@@ -1081,75 +1299,402 @@ def build_game_grids(
     return total_built
 
 
+def _legacy_grid_render(system: Path, name: str, mode: str, res: str,
+                        folders: dict[str, str | None]) -> bytes | None:
+    """Regenerate only a standard legacy tile from the current source artwork."""
+    if not name.endswith(".png") or not _magick_available():
+        return None
+    stem = name[:-4]
+    focused = stem.endswith("_focused")
+    base = stem[:-8] if focused else stem
+    if not is_safe_name(base):
+        return None
+    render: Any = render_tile
+    args: tuple[Any, ...]
+    kwargs: dict[str, Any] = {}
+    if system.name == "Folder":
+        if base in folders:
+            aid = folders[base]
+            if aid is not None:
+                image = CONSOLES_ROOT / f"{aid}.png"
+                if not is_valid_png(image):
+                    return None
+                args = (image, CONSOLE_TAGS.get(aid) or aid.upper(), mode, res, focused, False)
+            else:
+                render = render_unknown_console_tile
+                args = (base, mode, res, focused)
+        elif base == "default" and "default" not in {name.casefold() for name in folders}:
+            render = render_unknown_console_tile
+            args = ("Folder", mode, res, focused)
+            kwargs = {"label_override": "FOLDER", "monogram_override": "DIR"}
+        else:
+            return None
+    else:
+        aid = resolve_aid(system.name)
+        tag = (aid.upper() if aid else system.name.upper())[:20]
+        if base == "default":
+            image = CONSOLES_ROOT / f"{aid}.png" if aid else None
+            if image is not None and is_valid_png(image):
+                args = (image, tag, mode, res, focused, False)
+            else:
+                render = render_unknown_console_tile
+                args = (system.name, mode, res, focused)
+                kwargs = {"label_override": system.name.strip()[:18].upper(),
+                          "monogram_override": _default_media_monogram(system.name)}
+        else:
+            box = system / "box"
+            if box.is_symlink() or not box.is_dir():
+                return None
+            cover = box / f"{base}.png"
+            # A game can itself have a name ending in _focused.
+            if focused and not cover.is_file():
+                cover = box / f"{stem}.png"
+                focused = False
+            if cover.is_symlink() or not is_valid_png(cover):
+                return None
+            image = _select_game_cover_source(cover, BK_DIR / "game-box" / system.name)
+            args = (image, tag, mode, res, focused, True)
+    try:
+        with tempfile.TemporaryDirectory(prefix="nrv-grid-legacy-") as temp:
+            output = Path(temp) / "tile.png"
+            if not render(*args, output, **kwargs):
+                raise OSError("Legacy grid render failed")
+            return output.read_bytes()
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def _adopt_legacy_grid(path: Path, managed: dict[str, str], modes: tuple[str, ...], res: str,
+                       folders: dict[str, str | None], cache: dict[tuple[str, str, str], bytes | None]) -> bool:
+    if path.is_symlink() or not path.is_file() or not path.name.endswith(".png"):
+        return False
+    system = path.parent.parent
+    rel_key = f"{system.name}/{path.parent.name}/{path.name}"
+    folded = managed.folded if isinstance(managed, _GridManaged) else {key.casefold() for key in managed}
+    if rel_key.casefold() not in folded or _grid_record(rel_key) is not None:
+        return False
+    for mode in modes:
+        key = (system.name, path.name, mode)
+        if key not in cache:
+            cache[key] = _legacy_grid_render(system, path.name, mode, res, folders)
+        fresh = cache[key]
+        if fresh is None:
+            continue
+        with tempfile.TemporaryDirectory(prefix="nrv-grid-compare-") as temp:
+            output = Path(temp) / "tile.png"
+            output.write_bytes(fresh)
+            if _equivalent_generated_png(path, output) and _install_grid_tile(output, path, system.name, managed):
+                return True
+    return False
+
+
+def _legacy_folder_copy(src: Path, dst: Path, managed: dict[str, str]) -> bool:
+    """An old renderer can produce different pixels. Only reuse a retained copy."""
+    if dst.parent != CAT_ROOT / "Folder/grid" or not dst.name.endswith(".png"):
+        return False
+    if not isinstance(managed, _GridManaged) or src.parent.name not in ("grid_dark", "grid_light"):
+        return False
+    other = dst.parent.parent / ("grid_light" if src.parent.name == "grid_dark" else "grid_dark") / dst.name
+    paths = (dst, src, other)
+    for path in paths:
+        key = path.relative_to(CAT_ROOT).as_posix()
+        if managed.get(key) != "created" or managed.folded.get(key.casefold()) != key:
+            return False
+        if path.is_symlink() or not path.is_file():
+            return False
+        nrv_state._safe_art_path(CAT_ROOT, path)
+        record = _grid_record(key)
+        if record is not None and (
+            record["kind"] != "created" or record["path"] != key
+            or "previous_sha256" in record or "pending_original_sha256" in record
+            or record["sha256"] != _grid_hash(path)
+        ):
+            return False
+        if path.stat().st_nlink != 1 or nrv_state.read_png_text(path, NRV_GRID_KEY) != NRV_GRID_VAL:
+            return False
+        try:
+            _canonical_grid_png(path)
+        except (ValueError, struct.error):
+            return False
+    return _grid_hash(dst) == _grid_hash(other) != _grid_hash(src)
+
+
+def _snapshot_legacy_folder(dst: Path, record: dict[str, str] | None) -> None:
+    """Keep the original files outside the generated-tile and restore manifests."""
+    paths = [dst.parent.parent / group / dst.name for group in ("grid", "grid_dark", "grid_light")]
+    key = dst.relative_to(CAT_ROOT).as_posix()
+    if record is not None:
+        paths.append(_grid_record_path(key))
+    for path in paths:
+        nrv_state._safe_art_path(BK_DIR if path.is_relative_to(BK_DIR) else CAT_ROOT, path)
+        if path.stat().st_nlink != 1:
+            raise OSError("Unsafe legacy tile source")
+        backup = BK_DIR / "legacy-grid-copies" / path.parent.name / path.name
+        nrv_state._safe_art_path(BK_DIR, backup, create_parent=True)
+        if not backup.exists():
+            nrv_state.atomic_write_bytes(backup, path.read_bytes(), verify=True)
+        if backup.stat().st_nlink != 1 or _grid_hash(backup) != _grid_hash(path):
+            raise OSError("Conflicting legacy tile backup")
+    if _grid_record(key) != record:
+        raise OSError("Legacy tile record changed during backup")
+
+
+def _copy_personal_grid(src: Path, dst: Path, cat_name: str, record: dict[str, str] | None,
+                        *, legacy: bool = False) -> bool:
+    """Track an untouched active copy without claiming the user's source image."""
+    rel_key = f"{cat_name}/grid/{dst.name}"
+    data = src.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    item = {"path": rel_key, "kind": "copied", "sha256": digest}
+    path = _grid_record_path(rel_key)
+    if legacy and not dst.is_file():
+        return False
+    if dst.is_file():
+        if not legacy and (record is None or record["kind"] != "copied"):
+            return False
+        current_hash = _grid_hash(dst)
+        if current_hash == digest:
+            if record and ("previous_sha256" in record or record["sha256"] != digest):
+                settled = {key: value for key, value in record.items() if key != "previous_sha256"}
+                settled["sha256"] = digest
+                nrv_state._safe_art_path(BK_DIR, path, create_parent=True)
+                nrv_state.atomic_write_bytes(path, (json.dumps(settled, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+            return True
+        source_preserved = False
+        for variant in ("grid_dark", "grid_light"):
+            sibling = CAT_ROOT / cat_name / variant / dst.name
+            if sibling.is_symlink() or not sibling.is_file():
+                continue
+            nrv_state._safe_art_path(CAT_ROOT, sibling)
+            if _grid_hash(sibling) == current_hash:
+                source_preserved = True
+                break
+        if not source_preserved:
+            return False
+        if legacy:
+            _snapshot_legacy_folder(dst, record)
+            if _grid_hash(dst) != current_hash or _grid_hash(src) != digest:
+                raise OSError("Legacy tile changed during backup")
+        item["previous_sha256"] = current_hash
+    nrv_state._safe_art_path(BK_DIR, path, create_parent=True)
+    nrv_state.atomic_write_bytes(path, (json.dumps(item, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+    nrv_state._safe_art_path(CAT_ROOT, dst, create_parent=True)
+    if (_grid_hash(dst) if dst.exists() else None) != item.get("previous_sha256"):
+        raise OSError("Active tile changed during palette switch")
+    nrv_state.atomic_write_bytes(dst, data, verify=True)
+    if "previous_sha256" in item:
+        del item["previous_sha256"]
+        nrv_state.atomic_write_bytes(path, (json.dumps(item, sort_keys=True) + "\n").encode("utf-8"), verify=True)
+    return True
+
+
+def sync_grid_palette(mode: str) -> None:
+    """Overlay verified tiles and untouched copies, preserving user artwork."""
+    if mode not in ("dark", "light"):
+        raise ValueError("Invalid grid palette")
+    if not nrv_state.is_neoretro_theme(active_theme_name()):
+        raise RuntimeError("Refusing grid sync without an active NeoRetro theme")
+    if CAT_ROOT.is_symlink() or CAT_ROOT.parent.is_symlink():
+        raise OSError("Unsafe catalogue")
+    if not CAT_ROOT.is_dir():
+        return
+    with nrv_state.companion_lock(BK_DIR / nrv_state.LOCK_NAME) as locked:
+        if not locked:
+            raise OSError("Cannot lock grid palette")
+        managed = _load_grid_managed()
+        folders: dict[str, str | None] | None = None
+        res: str | None = None
+        skipped = 0
+        io_errors: list[str] = []
+
+        def on_walk_error(exc: OSError) -> None:
+            io_errors.append(str(exc))
+            print(f"Grid palette traversal failed: {exc}", file=sys.stderr)
+
+        for system in CAT_ROOT.iterdir():
+            if system.is_symlink() or not system.is_dir() or not is_safe_name(system.name):
+                continue
+            source = system / ("grid_" + mode)
+            if source.is_symlink() or not source.is_dir():
+                continue
+            for directory, subdirs, files in os.walk(source, followlinks=False, onerror=on_walk_error):
+                current = Path(directory)
+                subdirs[:] = [name for name in subdirs if not (current / name).is_symlink()]
+                for name in files:
+                    src = current / name
+                    dst = system / "grid" / src.relative_to(source)
+                    if src.is_symlink() or not src.is_file() or dst.is_symlink():
+                        continue
+                    try:
+                        nrv_state._safe_art_path(CAT_ROOT, src)
+                        nrv_state._safe_art_path(CAT_ROOT, dst)
+                        if current == source and is_safe_name(name):
+                            src_key = f"{system.name}/{source.name}/{name}"
+                            dst_key = f"{system.name}/grid/{name}"
+                            needs_adoption = any(
+                                _grid_record(key) is None and key.casefold() in (
+                                    managed.folded if isinstance(managed, _GridManaged)
+                                    else {item.casefold() for item in managed}
+                                )
+                                for key in (src_key, dst_key)
+                            )
+                            if needs_adoption:
+                                if folders is None:
+                                    folders = discover_console_folders()
+                                    res = detect_res()
+                                assert res is not None
+                                cache: dict[tuple[str, str, str], bytes | None] = {}
+                                _adopt_legacy_grid(src, managed, (mode,), res, folders, cache)
+                                _adopt_legacy_grid(dst, managed, (mode, "dark" if mode == "light" else "light"),
+                                                   res, folders, cache)
+                            source_owned = _grid_owned(src, src_key)
+                            target_record = _grid_record(dst_key)
+                            if (needs_adoption and (not source_owned or target_record is None)
+                                    and _legacy_folder_copy(src, dst, managed)):
+                                if not _copy_personal_grid(src, dst, system.name, target_record, legacy=True):
+                                    skipped += 1
+                            elif source_owned:
+                                if target_record and target_record["kind"] == "copied":
+                                    if not dst.exists() or _grid_owned(dst, dst_key):
+                                        if not _copy_personal_grid(src, dst, system.name, target_record):
+                                            skipped += 1
+                                    else:
+                                        skipped += 1
+                                elif dst.exists() and target_record is None:
+                                    skipped += 1
+                                elif not _install_grid_tile(src, dst, system.name, managed):
+                                    skipped += 1
+                            elif target_record and target_record["kind"] == "copied":
+                                if not dst.exists() or _grid_owned(dst, dst_key):
+                                    if not _copy_personal_grid(src, dst, system.name, target_record):
+                                        skipped += 1
+                                else:
+                                    skipped += 1
+                            elif not dst.exists() and target_record is None:
+                                _copy_personal_grid(src, dst, system.name, None)
+                            else:
+                                skipped += 1
+                        elif not dst.exists():
+                            nrv_state._safe_art_path(CAT_ROOT, dst, create_parent=True)
+                            nrv_state.atomic_write_bytes(dst, src.read_bytes(), verify=True)
+                    except (OSError, ValueError) as exc:
+                        io_errors.append(f"{system.name}/{name}: {exc}")
+                        print(f"Grid palette failed {system.name}/{name}: {exc}", file=sys.stderr)
+        if managed:
+            _save_grid_managed(managed)
+        if skipped:
+            print(f"Grid palette kept {skipped} unverified or user-modified file(s).", file=sys.stderr)
+        if io_errors:
+            raise OSError(f"Grid palette sync failed for {len(io_errors)} file(s)")
+
+
 def restore_grids() -> dict[str, Any]:
-    """Restore backed-up user grid art and remove ONLY Companion-created/tagged grid files."""
+    """Restore originals and remove generated tiles only with content proof."""
     restored = 0
     removed = 0
     errors: list[str] = []
-
+    unresolved = False
     with nrv_state.companion_lock(BK_DIR / nrv_state.LOCK_NAME):
-        managed = _load_grid_managed()
-
-        # 1. Remove Companion-created files (never delete user-replaced files lacking NRV_Grid in grid/)
-        for rel_key, status in sorted(managed.items()):
-            if status != "created":
-                continue
-            parts = rel_key.split("/")
-            if len(parts) != 3 or not all(is_safe_name(p) for p in parts):
-                continue
-            cat_name, sub_name, fname = parts
-            if sub_name not in ("grid", "grid_dark", "grid_light"):
-                continue
-            target = CAT_ROOT / cat_name / sub_name / fname
-            if target.is_symlink() or not target.exists():
-                continue
-            if sub_name == "grid" and not nrv_state.has_png_text(target, NRV_GRID_KEY):
-                continue
+        records = BK_DIR / ".grid-owned"
+        owned: dict[str, dict[str, str]] = {}
+        if records.is_symlink() or (records.exists() and not records.is_dir()):
+            return {"ok": False, "restored": 0, "removed": 0, "errors": ["unsafe grid ownership directory"]}
+        if records.is_dir():
             try:
-                target.unlink()
-                removed += 1
+                for path in records.iterdir():
+                    if (not path.is_symlink() and path.is_file()
+                            and re.fullmatch(r"\.[0-9a-f]{64}\.json\.[a-z0-9_]{8}", path.name)):
+                        continue
+                    if path.is_symlink() or not path.is_file() or re.fullmatch(r"[0-9a-f]{64}\.json", path.name) is None:
+                        raise OSError("Invalid grid ownership entry")
+                    raw = json.loads(path.read_text(encoding="utf-8"))
+                    if not isinstance(raw, dict) or not isinstance(raw.get("path"), str):
+                        raise ValueError("Invalid grid ownership entry")
+                    key = raw["path"]
+                    parts = key.split("/")
+                    if (len(parts) != 3 or not all(is_safe_name(part) for part in parts)
+                            or parts[1] not in ("grid", "grid_dark", "grid_light")
+                            or _grid_record_path(key) != path or key.casefold() in owned):
+                        raise ValueError("Invalid grid ownership path")
+                    entry = _grid_record(key)
+                    if entry is None:
+                        raise ValueError("Missing grid ownership entry")
+                    owned[key.casefold()] = entry
+            except (OSError, ValueError, UnicodeError) as exc:
+                return {"ok": False, "restored": 0, "removed": 0, "errors": [str(exc)]}
+        # Verify the complete set before removing a sibling that proves active ownership.
+        verified: dict[str, str] = {}
+        for entry in owned.values():
+            if entry["kind"] not in ("created", "backed_up"):
+                continue
+            key = entry["path"]
+            target = CAT_ROOT.joinpath(*key.split("/"))
+            try:
+                nrv_state._safe_art_path(CAT_ROOT, target)
+                if target.is_file() and _grid_owned(target, key, paired=True):
+                    verified[key.casefold()] = _grid_hash(target)
             except OSError as exc:
-                errors.append(f"remove {rel_key}: {exc}")
+                errors.append(f"verify {key}: {exc}")
 
-        # 2. Restore backed-up user originals from BK_DIR/grid-orig/<cat>/<file>
+        for entry in owned.values():
+            if entry["kind"] != "created":
+                continue
+            key = entry["path"]
+            expected = verified.get(key.casefold())
+            if expected is None:
+                continue
+            target = CAT_ROOT.joinpath(*key.split("/"))
+            try:
+                nrv_state._safe_art_path(CAT_ROOT, target)
+                if target.is_file() and _grid_hash(target) == expected:
+                    target.unlink()
+                    removed += 1
+            except OSError as exc:
+                errors.append(f"remove {key}: {exc}")
+
+        def restore_one(bk_file: Path, cat_name: str) -> None:
+            nonlocal restored, unresolved
+            dst = CAT_ROOT / cat_name / "grid" / bk_file.name
+            key = f"{cat_name}/grid/{bk_file.name}"
+            try:
+                nrv_state._safe_art_path(CAT_ROOT, dst, create_parent=True)
+                if dst.exists():
+                    expected = verified.get(key.casefold())
+                    if expected is None or _grid_hash(dst) != expected:
+                        unresolved = True
+                        return
+                nrv_state.atomic_write_bytes(dst, bk_file.read_bytes(), verify=True)
+                restored += 1
+            except OSError as exc:
+                errors.append(f"restore {key}: {exc}")
+
         grid_orig_root = BK_DIR / "grid-orig"
         if grid_orig_root.is_dir() and not grid_orig_root.is_symlink():
             for cat_dir in sorted(grid_orig_root.iterdir()):
                 if cat_dir.is_symlink() or not cat_dir.is_dir() or not is_safe_name(cat_dir.name):
                     continue
                 for bk_file in sorted(cat_dir.iterdir()):
-                    if bk_file.is_symlink() or not bk_file.is_file() or not is_safe_name(bk_file.name):
-                        continue
-                    dst = CAT_ROOT / cat_dir.name / "grid" / bk_file.name
-                    if not nrv_state.is_safe_target(dst):
-                        errors.append(f"unsafe restore target: {dst}")
-                        continue
-                    try:
-                        nrv_state.atomic_write_bytes(dst, bk_file.read_bytes())
-                        restored += 1
-                    except OSError as exc:
-                        errors.append(f"restore {cat_dir.name}/{bk_file.name}: {exc}")
-
-        # 3. Restore legacy BK_DIR/Folder/grid originals if present
-        legacy_folder_grid = BK_DIR / "Folder/grid"
-        if legacy_folder_grid.is_dir() and not legacy_folder_grid.is_symlink():
-            for bk_file in sorted(legacy_folder_grid.iterdir()):
-                if bk_file.is_symlink() or not bk_file.is_file() or not is_safe_name(bk_file.name):
-                    continue
-                dst = CAT_ROOT / "Folder/grid" / bk_file.name
-                if not nrv_state.is_safe_target(dst):
-                    continue
-                try:
-                    nrv_state.atomic_write_bytes(dst, bk_file.read_bytes())
-                    restored += 1
-                except OSError as exc:
-                    errors.append(f"restore legacy Folder/{bk_file.name}: {exc}")
-
-        if not errors:
+                    if not bk_file.is_symlink() and bk_file.is_file() and is_safe_name(bk_file.name):
+                        restore_one(bk_file, cat_dir.name)
+        legacy = BK_DIR / "Folder/grid"
+        if legacy.is_dir() and not legacy.is_symlink():
+            for bk_file in sorted(legacy.iterdir()):
+                if not bk_file.is_symlink() and bk_file.is_file() and is_safe_name(bk_file.name):
+                    restore_one(bk_file, "Folder")
+        for key in _load_grid_managed():
+            parts = key.split("/")
+            if (len(parts) != 3 or not all(is_safe_name(part) for part in parts)
+                    or parts[1] not in ("grid", "grid_dark", "grid_light")):
+                unresolved = True
+                continue
+            if key.casefold() not in owned:
+                target = CAT_ROOT.joinpath(*parts)
+                if target.exists() or target.is_symlink():
+                    unresolved = True
+        if not errors and not unresolved:
             for stale in (BK_DIR / "grid_managed.json", BK_DIR / "game_grid_cache.json"):
                 if stale.is_file() and not stale.is_symlink():
                     stale.unlink(missing_ok=True)
-
     return {"ok": len(errors) == 0, "restored": restored, "removed": removed, "errors": errors}
 
 
@@ -1194,6 +1739,40 @@ def _atomic_copy_with_mtime_bump(src: Path, dst: Path) -> bool:
     except BaseException:
         Path(tmp_path).unlink(missing_ok=True)
         raise
+
+
+def refresh_explore_layout(themes: list[tuple[Path, str]], res: str) -> int:
+    """Restore a saved carousel after Archive Manager installs standalone List assets."""
+    if not nrv_state.is_neoretro_theme(active_theme_name()) or nrv_state.explore_layout_warning(STORAGE):
+        return 0
+    mode = nrv_state.parse_env(nrv_state.CONFIG_FILE).get("EXPLORE_MODE")
+    if mode not in ("hybrid", "carousel") or nrv_state.load_state(BK_DIR).get("explore_mode") != mode:
+        return 0
+    if GRID_CFG.is_symlink() or not GRID_CFG.is_file() or GRID_CFG.read_bytes().strip() != b"1":
+        return 0
+
+    changed = 0
+    for theme, variant in themes:
+        if theme.parent != THEME_ROOT or theme.is_symlink() or nrv_state.neoretro_theme_mode(theme.name) != variant:
+            continue
+        # A custom or incomplete pair is left intact. A partial copy can resume on the next run.
+        pair = []
+        for sub, active, plain, carousel in EXPLORE_LAYOUT_FILES:
+            folder = theme / res / sub
+            live, stock, target = (folder / name for name in (active, plain, carousel))
+            if any(not p.is_file() or p.resolve() != theme.resolve() / p.relative_to(theme)
+                   for p in (live, stock, target)):
+                break
+            current = live.read_bytes()
+            if current == target.read_bytes():
+                continue
+            if current != stock.read_bytes():
+                break
+            pair.append((target, live))
+        else:
+            for src, dst in pair:
+                changed += int(_atomic_copy_with_mtime_bump(src, dst))
+    return changed
 
 
 def swap_explore_layout(carousel: bool) -> int:
@@ -1289,10 +1868,19 @@ def _iter_rom_subdirs(rom_root: Path) -> list[Path]:
 
 
 def _is_neoretro_nogrid(path: Path) -> bool:
-    if path.is_symlink() or not path.is_file():
+    root = _is_under_any_root(path, ROM_ROOTS)
+    if root is None or ".." in path.parts or path.is_symlink():
+        return False
+    for parent in path.parents:
+        if parent.is_symlink():
+            return False
+        if parent == root:
+            break
+    if not path.is_file():
         return False
     try:
-        return path.read_text(encoding="utf-8", errors="ignore").strip() == NOGRID_MARKER.strip()
+        with path.open("rb") as f:
+            return f.read(len(NOGRID_MARKER) + 1) == NOGRID_MARKER.encode("ascii")
     except OSError:
         return False
 
@@ -1327,9 +1915,7 @@ def manage_nogrid(enable_hybrid: bool) -> dict[str, Any]:
                 remaining.append(raw)
                 preserved_unmounted.append(raw)
                 continue
-            if p.is_symlink() or p.parent.is_symlink():
-                continue
-            if not p.exists():
+            if not _is_neoretro_nogrid(p):
                 continue
             try:
                 p.unlink()
@@ -1372,10 +1958,12 @@ def manage_nogrid(enable_hybrid: bool) -> dict[str, Any]:
             tracked_set.add(raw)
             preserved_unmounted.append(raw)
             continue
-        if raw in desired_paths and p.is_file() and not p.is_symlink():
+        if not _is_neoretro_nogrid(p):
+            continue
+        if raw in desired_paths:
             tracked.append(raw)
             tracked_set.add(raw)
-        elif p.is_file() and not p.is_symlink():
+        else:
             try:
                 p.unlink()
                 removed_count += 1
@@ -1492,6 +2080,34 @@ def _restore_visual_setting(cfg_path: Path, key: str) -> None:
         absent_file.unlink(missing_ok=True)
 
 
+def _require_theme_layout() -> None:
+    warning = nrv_state.explore_layout_warning(STORAGE)
+    if warning:
+        raise ValueError(warning)
+
+
+def _existing_console_art_available(matched: dict[str, str | None]) -> bool:
+    """Allow an all-personal set of visible console art without claiming ownership."""
+    names, _ = detect_grid_name_collisions(sorted(matched))
+    root = CAT_ROOT / "Folder/grid"
+    if not names or root.is_symlink() or not root.is_dir():
+        return False
+    for name in names:
+        found = False
+        for suffix in (".png", ".jpg", ".jpeg", ".svg", ".apng"):
+            path = root / (name + suffix)
+            try:
+                nrv_state._safe_art_path(CAT_ROOT, path)
+                if path.is_file():
+                    found = True
+                    break
+            except OSError:
+                continue
+        if not found:
+            return False
+    return True
+
+
 def apply_mode(
     mode: str,
     skip_games: bool = False,
@@ -1500,6 +2116,7 @@ def apply_mode(
 ) -> None:
     """Switch Explore View Mode with safe ordering: validate and render art BEFORE mutating config/scheme."""
     _ensure_neoretro_active()
+    _require_theme_layout()
     BK_DIR.mkdir(parents=True, exist_ok=True)
     res = detect_res()
 
@@ -1521,7 +2138,7 @@ def apply_mode(
 
         matched = discover_console_folders()
         built_consoles = build_console_grids(res, force=force)
-        if matched and built_consoles == 0:
+        if matched and built_consoles == 0 and not _existing_console_art_available(matched):
             raise RuntimeError("Console carousel art build produced 0 tiles; Explore settings left unchanged.")
 
         # Art is verified on disk -> now safely activate visual flags, layout scheme/wall, and .nogrid
@@ -1572,7 +2189,7 @@ def status_report() -> dict[str, Any]:
                 ng = d / ".nogrid"
                 if ng.is_file() and not ng.is_symlink():
                     s_ng = str(ng)
-                    if s_ng in manifest_entries or _is_neoretro_nogrid(ng):
+                    if _is_neoretro_nogrid(ng):
                         managed_present.append(s_ng)
                     else:
                         unknown_present.append(s_ng)
@@ -1583,7 +2200,10 @@ def status_report() -> dict[str, Any]:
             unmounted_manifest.append(raw)
 
     drift: list[str] = []
-    if explore_mode in ("hybrid", "carousel"):
+    warning = nrv_state.explore_layout_warning(STORAGE)
+    if warning:
+        drift.append(warning)
+    elif explore_mode in ("hybrid", "carousel"):
         if grid_val != 1:
             drift.append(f"gridmodecontent={grid_val} (expected 1)")
         if boxarthide_val != 1:
@@ -1611,6 +2231,7 @@ def status_report() -> dict[str, Any]:
 
 def repair_explore(clean_unknown_nogrid: bool = False) -> dict[str, Any]:
     """Repair Explore mode drift and optionally remove unknown `.nogrid` markers when explicitly requested."""
+    _require_theme_layout()
     rep = status_report()
     removed_unknown = 0
     repaired_drift = False
@@ -1673,6 +2294,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--clean-nogrid", action="store_true", help="remove all NeoRetro-managed .nogrid markers")
     ap.add_argument("--restore-grids", action="store_true", help="restore user grid art and remove Companion grid tiles")
     ap.add_argument("--status", action="store_true", help="show Explore mode, .nogrid, and drift status")
+    ap.add_argument("--sync-grid", choices=["dark", "light"], help="safely sync a grid palette")
     ap.add_argument("--repair", action="store_true", help="repair Explore mode drift and .nogrid markers")
     ap.add_argument("--clean-unknown-nogrid", action="store_true", help="with --repair, also remove unknown .nogrid files")
     ap.add_argument("--active-only", action="store_true", help="render only the active palette for game grids")
@@ -1681,6 +2303,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     try:
+        if args.sync_grid:
+            sync_grid_palette(args.sync_grid)
+            return 0
         if args.status:
             nrv_state.restore_idle_sleep()
             rep = status_report()
@@ -1697,6 +2322,9 @@ def main(argv: list[str] | None = None) -> int:
                     flush=True,
                 )
             return 0
+
+        if args.repair or args.mode or args.wall_only or args.sync_nogrid:
+            _require_theme_layout()
 
         if args.repair:
             nrv_state.restore_idle_sleep()

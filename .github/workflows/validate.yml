@@ -85,6 +85,11 @@ jobs:
           ruff check companion tools tests
           pyright
 
+      - name: Install build dependencies for Pillow
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential zlib1g-dev libjpeg-dev libfreetype6-dev libwebp-dev
+
       - name: Check Python syntax, layout specification, unit tests & static site parity
         run: |
           python3 -m py_compile tools/*.py tools/control-muos-theme companion/*.py tests/*.py
@@ -125,7 +130,7 @@ jobs:
       - name: Install system & pinned Python dependencies
         run: |
           sudo apt-get update
-          PKGS=(librsvg2-bin shellcheck imagemagick)
+          PKGS=(librsvg2-bin shellcheck imagemagick build-essential zlib1g-dev libjpeg-dev libfreetype6-dev libwebp-dev)
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             PKGS+=(ffmpeg)
           fi
@@ -147,15 +152,21 @@ jobs:
         run: |
           python3 -m unittest tests/test_release_artifacts.py tests/test_pixel_geometry.py tests/test_profile_simulation.py tests/test_splash_screens.py -v
 
+      - name: Verify isolated renderer against both Companion archives
+        run: |
+          for archive in dist/NeoRetro-Companion.muxzip dist/NeoRetro-Companion-Supernova.muxzip; do
+            bash tests/e2e/rc_regression.sh --archive "$archive"
+          done
+
       - name: Lint NeoRetro Dark with muos-theme-lint
-        uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1
+        uses: websanya/muos-theme-lint@70a4c403d1b2abe7379d1823c76a7a015cfa10ff # v0.2.0
         with:
           theme-dir: build/themes/NeoRetro Dark
           resolution: 640x480
           strict: "true"
 
       - name: Lint NeoRetro Light with muos-theme-lint
-        uses: websanya/muos-theme-lint@6e2f1c8ead48fcb871b8fb0ad144b4918ab4f171 # v0.1.1
+        uses: websanya/muos-theme-lint@70a4c403d1b2abe7379d1823c76a7a015cfa10ff # v0.2.0
         with:
           theme-dir: build/themes/NeoRetro Light
           resolution: 640x480
@@ -169,6 +180,7 @@ jobs:
 
           archives = [
               "dist/NeoRetro-Companion.muxzip",
+              "dist/NeoRetro-Companion-Supernova.muxzip",
               "dist/NeoRetro-Dark.muxthm",
               "dist/NeoRetro-Light.muxthm",
           ]
@@ -196,6 +208,7 @@ jobs:
             dist/NeoRetro-Dark.muxthm
             dist/NeoRetro-Light.muxthm
             dist/NeoRetro-Companion.muxzip
+            dist/NeoRetro-Companion-Supernova.muxzip
 
   release:
     name: Publish GitHub Release
@@ -229,7 +242,7 @@ jobs:
       - name: Generate SHA256SUMS.txt
         run: |
           cd dist
-          sha256sum NeoRetro-*.muxthm NeoRetro-Companion.muxzip muos-neoretro-*.sbom.cdx.json > SHA256SUMS.txt
+          sha256sum NeoRetro-*.muxthm NeoRetro-Companion.muxzip NeoRetro-Companion-Supernova.muxzip muos-neoretro-*.sbom.cdx.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Attest release archive provenance
@@ -239,6 +252,7 @@ jobs:
           subject-path: |
             dist/NeoRetro-*.muxthm
             dist/NeoRetro-Companion.muxzip
+            dist/NeoRetro-Companion-Supernova.muxzip
 
       - name: Create GitHub Release
         env:
@@ -261,14 +275,14 @@ jobs:
           ' CHANGELOG.md > /tmp/release-notes.md
           if [ -s /tmp/release-notes.md ]; then
             gh release create "${TAG}" \
-              dist/NeoRetro-*.muxthm dist/NeoRetro-Companion.muxzip \
+              dist/NeoRetro-*.muxthm dist/NeoRetro-Companion.muxzip dist/NeoRetro-Companion-Supernova.muxzip \
               dist/muos-neoretro-*.sbom.cdx.json dist/SHA256SUMS.txt \
               "${EXTRA_FLAGS[@]}" \
               --title "NeoRetro ${TAG}" \
               --notes-file /tmp/release-notes.md
           else
             gh release create "${TAG}" \
-              dist/NeoRetro-*.muxthm dist/NeoRetro-Companion.muxzip \
+              dist/NeoRetro-*.muxthm dist/NeoRetro-Companion.muxzip dist/NeoRetro-Companion-Supernova.muxzip \
               dist/muos-neoretro-*.sbom.cdx.json dist/SHA256SUMS.txt \
               "${EXTRA_FLAGS[@]}" \
               --title "NeoRetro ${TAG}" \

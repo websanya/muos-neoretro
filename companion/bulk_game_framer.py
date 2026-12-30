@@ -23,7 +23,6 @@ from pathlib import Path
 
 STORAGE = Path("/run/muos/storage")
 CAT_ROOT = STORAGE / "info/catalogue"
-BACKUP_ROOT = STORAGE / "backup/neoretro-companion/game-box"
 SCREEN_W = Path("/opt/muos/device/config/screen/width")
 SCREEN_H = Path("/opt/muos/device/config/screen/height")
 
@@ -32,6 +31,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 import nrv_state  # noqa: E402
 
+BACKUP_ROOT = nrv_state.BK_DIR / "game-box"
 TPL_ROOT = SCRIPT_DIR / "templates"
 FONTS_DIR = SCRIPT_DIR / "fonts"
 MAGICK = shutil.which("magick") or "/usr/bin/magick"
@@ -297,7 +297,7 @@ def is_already_framed(p: Path) -> bool:
 def is_legacy_card(p: Path, bk: Path | None = None) -> bool:
     """True when `p` is an older v1/v2 fullscreen NeoRetro card that can be migrated to v3."""
     if bk is not None:
-        return nrv_state.classify_png_card(p, backup_path=bk) == "legacy_migratable"
+        return read_nrv_tag(p) is not None and nrv_state.classify_png_card(p, backup_path=bk) == "legacy_migratable"
     tag = read_nrv_tag(p)
     if tag is not None:
         return tag.startswith("v1;") or tag.startswith("v2;") or tag in ("v1", "v2")
@@ -422,6 +422,15 @@ def frame_one(raw_png: Path, sys_name: str, mode: str, res: str, out_png: Path) 
         tmp_p.unlink(missing_ok=True)
 
 
+
+def _frame_variant(raw: Path, sys_name: str, mode: str, res: str, dest: Path) -> bool:
+    with tempfile.TemporaryDirectory(prefix="nrv-frame-") as temp:
+        generated = Path(temp) / "card.png"
+        if not frame_one(raw, sys_name, mode, res, generated):
+            return False
+        return nrv_state.install_generated_art(generated, dest, CAT_ROOT, BACKUP_ROOT.parent)
+
+
 def list_systems_to_frame() -> list[tuple[str, int]]:
     """Return sorted [(system_name, unframed_count), ...] for catalogue systems needing framing."""
     out: list[tuple[str, int]] = []
@@ -480,19 +489,25 @@ def frame_system(sys_name: str, res: str, is_light: bool, prefix: str = "") -> t
         bk = bk_dir / raw_p.name
         if bk.is_symlink() or raw_p.is_symlink():
             continue
+        if bk.is_file() and nrv_state.is_untagged_png(raw_p) and is_already_framed(raw_p):
+            continue
+        if (bk.is_file() and nrv_state.is_untagged_png(bk) and nrv_state.is_untagged_png(raw_p)
+                and nrv_state._art_hash(raw_p) != nrv_state._art_hash(bk)):
+            nrv_state.preserve_legacy_backup(BACKUP_ROOT.parent, bk)
         if not bk.exists():
             # Never seed the backup with an already-framed card (rc7 corruption guard).
             if not is_already_framed(raw_p):
-                shutil.copy2(raw_p, bk)
+                with os.fdopen(os.open(raw_p, os.O_RDONLY | os.O_NOFOLLOW), "rb") as src:
+                    nrv_state.atomic_write_bytes(bk, src.read(), verify=True)
         if not is_valid_png(bk) or is_already_framed(bk):
             # Backup missing or corrupted by rc7 (already framed): skip, never double-frame.
             print(f"Skip {raw_p.name}: backup missing or already framed", flush=True)
             continue
-        ok_d = frame_one(bk, sys_name, "dark", res, (sys_dir / "box_dark") / raw_p.name)
-        ok_l = frame_one(bk, sys_name, "light", res, (sys_dir / "box_light") / raw_p.name)
+        ok_d = _frame_variant(bk, sys_name, "dark", res, (sys_dir / "box_dark") / raw_p.name)
+        ok_l = _frame_variant(bk, sys_name, "light", res, (sys_dir / "box_light") / raw_p.name)
         active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / raw_p.name
-        if active_src.is_file() and not active_src.is_symlink():
-            shutil.copy2(active_src, raw_p)
+        if (ok_l if is_light else ok_d) and active_src.is_file() and not active_src.is_symlink():
+            nrv_state.install_generated_art(active_src, raw_p, CAT_ROOT, BACKUP_ROOT.parent)
         if ok_d or ok_l:
             done += 1
         if idx == 1 or idx % 5 == 0 or idx == len(raws):
@@ -552,12 +567,12 @@ def migrate_legacy_system(sys_name: str, res: str, is_light: bool, prefix: str =
     done = 0
     for idx, p in enumerate(targets, 1):
         bk = bk_dir / p.name
-        ok_d = frame_one(bk, sys_name, "dark", res, (sys_dir / "box_dark") / p.name)
-        ok_l = frame_one(bk, sys_name, "light", res, (sys_dir / "box_light") / p.name)
+        ok_d = _frame_variant(bk, sys_name, "dark", res, (sys_dir / "box_dark") / p.name)
+        ok_l = _frame_variant(bk, sys_name, "light", res, (sys_dir / "box_light") / p.name)
         active_ok = ok_l if is_light else ok_d
         active_src = (sys_dir / ("box_light" if is_light else "box_dark")) / p.name
         if active_ok and active_src.is_file() and not active_src.is_symlink():
-            shutil.copy2(active_src, p)
+            nrv_state.install_generated_art(active_src, p, CAT_ROOT, BACKUP_ROOT.parent)
         if ok_d or ok_l:
             done += 1
         if idx == 1 or idx % 5 == 0 or idx == len(targets):

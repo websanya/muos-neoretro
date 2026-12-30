@@ -81,10 +81,11 @@ def main() -> None:
     run([py, str(TOOLS_DIR / "build-collection-templates.py"), "--out-dir", str(tpl_dir), "--res", "all"])
     run([py, str(TOOLS_DIR / "compose-catalogue.py"), "--out-dir", str(fc_dir), "--res", "all"])
 
-    # 5. Build NeoRetro-Companion.muxzip
+    # 5. Package both startup layouts from the same assets.
     run([
         py, str(TOOLS_DIR / "build-companion.py"),
         "--out", str(dist_dir / "NeoRetro-Companion.muxzip"),
+        "--supernova-out", str(dist_dir / "NeoRetro-Companion-Supernova.muxzip"),
         "--templates", str(tpl_dir),
         "--folder-cards", str(fc_dir),
     ])

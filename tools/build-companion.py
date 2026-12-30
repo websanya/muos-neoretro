@@ -2,7 +2,7 @@
 """Build & package `NeoRetro-Companion.muxzip` (Archive Manager Ready, Zero-SSH).
 
 Packages safely staged Companion Pack components:
-  - task/NeoRetro Tasks/1. NeoRetro Setup & Menu.sh          (bilingual RU/EN hub, start here)
+  - task/NeoRetro Tasks/1. NeoRetro - Setup & Menu.sh          (bilingual RU/EN hub, start here)
   - task/NeoRetro Tasks/2. NeoRetro - Toggle Dark & Light.sh   (1-tap manual theme/catalogue swap)
   - task/NeoRetro Tasks/3. NeoRetro - Uninstall & Restore.sh   (full backup restoration & cleanup)
   - init/neoretro-daynight.sh                                  (disabled until enabled via Setup)
@@ -40,7 +40,7 @@ CONSOLES_SRC = REPO_ROOT / "assets/consoles"
 FONTS_SRC = REPO_ROOT / "fonts"
 
 TASK_SCRIPT_NAMES: tuple[str, ...] = (
-    "1. NeoRetro Setup & Menu.sh",
+    "1. NeoRetro - Setup & Menu.sh",
     "2. NeoRetro - Toggle Dark & Light.sh",
     "3. NeoRetro - Uninstall & Restore.sh",
 )
@@ -313,7 +313,8 @@ def write_retroarch_assets(stage_comp: Path) -> None:
             im.save(xmb_rdir / f"{pal['slug']}.png", optimize=True)
 
 
-def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_dir: Path) -> Path:
+def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_dir: Path,
+                            supernova_out: Path | None = None) -> Path:
     stage = REPO_ROOT / "build/companion-stage"
     if stage.exists():
         shutil.rmtree(stage)
@@ -343,6 +344,7 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         dst.chmod(0o755)
 
     # 3. Companion Python & helper scripts
+    shutil.copy2(COMP_SRC / "support-qr.png", comp_dir / "support-qr.png")
     shutil.copy2(TOOLS_DIR / "neoretro_coll_daemon.py", comp_dir / "neoretro_coll_daemon.py")
     for fname in COMPANION_PY_FILES:
         shutil.copy2(COMP_SRC / fname, comp_dir / fname)
@@ -382,30 +384,48 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         encoding="utf-8",
     )
 
-    # 9. Pack as Archive Manager .muxzip (no outer wrapping folder)
+    pack_companion(stage, out_muxzip, supernova=False)
+    if supernova_out is not None:
+        pack_companion(stage, supernova_out, supernova=True)
+    return out_muxzip
+
+
+def pack_companion(stage: Path, out_muxzip: Path, *, supernova: bool) -> None:
+    """Archive Manager unpacks either init or hook directly at the storage root."""
     out_muxzip.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out_muxzip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for p in sorted(stage.rglob("*")):
             if p.is_file() and not p.is_symlink():
                 rel = p.relative_to(stage).as_posix()
+                data = p.read_bytes()
+                if supernova:
+                    if rel.startswith("init/"):
+                        rel = "hook/startup/" + rel.removeprefix("init/")
+                    if p.suffix == ".sh":
+                        data = data.replace(b"/run/muos/storage/init/neoretro-companion-backup",
+                                            b"/run/muos/storage/hook/neoretro-companion-backup")
+                        data = data.replace(b"/run/muos/storage/init/", b"/run/muos/storage/hook/startup/")
+                        data = data.replace(b"/opt/muos/frontend/murgb", b"/opt/muos/frontend/tool/murgb")
                 zi = zipfile.ZipInfo(rel)
                 zi.compress_type = zipfile.ZIP_DEFLATED
                 mode = 0o755 if (p.suffix in (".sh", ".py")) else 0o644
                 zi.external_attr = (stat.S_IFREG | mode) << 16
-                zf.writestr(zi, p.read_bytes())
+                zf.writestr(zi, data)
 
     sz_mb = out_muxzip.stat().st_size / (1024 * 1024)
     print(f"Packaged {out_muxzip} ({sz_mb:.2f} MB)")
-    return out_muxzip
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build NeoRetro-Companion.muxzip")
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "dist/NeoRetro-Companion.muxzip")
+    ap.add_argument("--supernova-out", type=Path, help="Also write a native muOS 2612 hook archive")
     ap.add_argument("--templates", type=Path, default=REPO_ROOT / "build/collection-templates")
     ap.add_argument("--folder-cards", type=Path, default=REPO_ROOT / "build/folder-cards")
     args = ap.parse_args()
-    build_companion_muxzip(args.out, args.templates, args.folder_cards)
+    if args.supernova_out and args.supernova_out.resolve() == args.out.resolve():
+        ap.error("Choose different output paths for init and hook archives")
+    build_companion_muxzip(args.out, args.templates, args.folder_cards, args.supernova_out)
 
 
 if __name__ == "__main__":

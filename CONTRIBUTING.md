@@ -54,7 +54,7 @@ muos-neoretro/
 
 ## Local build & validation
 
-Requires Python 3.11+, Pillow (`pip install -r requirements-build.txt`), `rsvg-convert` (`librsvg2-bin` / `librsvg`), and `ffmpeg` (optional, for `.mp4` loops and `.ogg` BGM).
+Follow the [build instructions](README.md#building-from-source) to install the pinned Pillow source and its build dependencies.
 
 ```bash
 # Fast no-MP4 iteration build
