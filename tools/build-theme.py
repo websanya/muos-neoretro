@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoRetro v1.3.2 Multi-Resolution Theme Builder for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda.
+"""NeoRetro multi-resolution theme builder for Jacaranda, Andromeda and Supernova.
 
 Generates complete, device-agnostic NeoRetro Dark & NeoRetro Light themes across
 all 5 official muOS resolutions:
@@ -18,8 +18,7 @@ Key v1.0 design upgrades:
     trimmed footer button SVGs with clear 1:5 Gestalt spacing.
   - Built-in right vitrine frame on wall/muxplore.png so standard Scrappy/Skraper raw
     covers look framed out of the box while full NeoRetro cards overlap 1-to-1.
-  - Device-agnostic splashes and native previews; the 4:3 gallery uses
-    captures from an RG 40XX H.
+  - Native previews with RG 40XX H captures for the 640x480 list and settings.
 """
 
 from __future__ import annotations
@@ -55,7 +54,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2601.0_JACARANDA"
-RELEASE_SEMVER = "1.3.2"
+RELEASE_SEMVER = "1.4.0"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 
@@ -428,7 +427,7 @@ def save_png_opt(img: Image.Image, path: Path, quantize_opaque: bool = True) -> 
     """Save crisp PNG; use Floyd-Steinberg dithered 256-color quantization on opaque walls to prevent gradient banding."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if quantize_opaque and img.mode in ("RGB", "RGBA"):
-        has_alpha = img.mode == "RGBA" and img.getextrema()[3][0] < 255
+        has_alpha = img.mode == "RGBA" and img.getchannel("A").histogram()[255] != img.width * img.height
         if not has_alpha:
             rgb = img.convert("RGB")
             q = rgb.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
@@ -1197,7 +1196,7 @@ def render_screensaver_mp4(pal_name: str, spec: ResolutionSpec, out_mp4: Path) -
         hd.ellipse([halo_c - rad, halo_c - rad, halo_c + rad, halo_c + rad], fill=al)
     halo_mask_raw = halo_mask_raw.filter(ImageFilter.GaussianBlur(radius=max(6.0, halo_r / 14.0)))
     bayer_add, bayer_sub = _make_bayer_tiles((halo_sz, halo_sz), amp=10.0 if is_dark else 6.0)
-    halo_nonzero = halo_mask_raw.point(lambda v: 255 if v > 0 else 0)
+    halo_nonzero = halo_mask_raw.point([0] + [255] * 255)
     halo_dithered = ImageChops.subtract(ImageChops.add(halo_mask_raw, bayer_add), bayer_sub)
     halo_alpha_base = Image.composite(halo_dithered, halo_mask_raw, halo_nonzero)
     hx0, hy0 = cx - halo_c, cy_art - halo_c
@@ -2284,12 +2283,12 @@ FONT_LIST_PAD_LEFT = 10
 FONT_LIST_PAD_RIGHT = 6
 FONT_HEADER_ICON_PAD_TOP = 0
 FONT_HEADER_ICON_PAD_BOTTOM = 0
-FONT_HEADER_TEXT_PAD_TOP = 0
-FONT_HEADER_TEXT_PAD_BOTTOM = 0
+FONT_HEADER_PAD_TOP = 0
+FONT_HEADER_PAD_BOTTOM = 0
 FONT_FOOTER_ICON_PAD_TOP = 0
 FONT_FOOTER_ICON_PAD_BOTTOM = 0
-FONT_FOOTER_TEXT_PAD_TOP = 0
-FONT_FOOTER_TEXT_PAD_BOTTOM = 0
+FONT_FOOTER_PAD_TOP = 0
+FONT_FOOTER_PAD_BOTTOM = 0
 
 [header]
 HEADER_HEIGHT = {s.hdr_h}
@@ -2444,7 +2443,9 @@ DIALOGUE_DIM_ALPHA = 190
 DIALOGUE_SELECTION = {p['accent']}
 DIALOGUE_SELECTION_ALPHA = 255
 DIALOGUE_RADIUS_MAIN = 10
-DIALOGUE_RADIUS_BUTTON = 6
+DIALOGUE_RADIUS_SELECTED = 6
+DIALOGUE_SHADOW_ALPHA = 0
+DIALOGUE_SHADOW_ALPHA_FOCUS = 0
 
 [keyboard]
 OSK_BACKGROUND = {p['panel']}
@@ -2510,7 +2511,6 @@ MSG_TEXT_ALPHA = 255
 MSG_RADIUS = 8
 
 [counter]
-COUNTER_ENABLED = 0
 COUNTER_ALIGNMENT = 2
 COUNTER_PADDING_AROUND = 6
 COUNTER_PADDING_SIDE = 10
@@ -2663,6 +2663,8 @@ CURRENT_ITEM_LABEL_LABEL_LONG_MODE = 1"""
 CURRENT_ITEM_LABEL_TEXT_ALPHA = 0
 CURRENT_ITEM_LABEL_BORDER_ALPHA = 0"""
 
+    # Supernova auto-zooms grid icons into the label area. Keep the native PNG size on Home.
+    # Full-screen foreground art hides the localized CURRENT_ITEM_LABEL.
     (sch_dir / "muxlaunch.ini").write_text(
         f"""[background]
 BACKGROUND_ALPHA = 0
@@ -2671,8 +2673,12 @@ BACKGROUND_GRADIENT_DIRECTION = 1
 [font]
 FONT_LIST_SIZE = {spec.font_grid}
 
+[glyph]
+GRID = -1
+
 [misc]
-STATIC_ALIGNMENT = 2
+STATIC_ALIGNMENT = {3 if showcase_style == "weblate" else 2}
+MENU_STYLE = 0
 
 [grid]
 NAVIGATION_TYPE = 2
@@ -2760,12 +2766,16 @@ CELL_FOCUS_IMAGE_RECOLOUR_ALPHA = 0
     #     Keep [grid] NAVIGATION_TYPE = 0. muOS 2606.0 swaps the D-pad axes for grid types 1-5,
     #     and type 4 (two even rows) then wraps Left/Right inside the first 3 carousel items.
     cm = spec.carousel_metrics()
+    # Companion renders both carousel PNGs at cell size. Supernova scales automatic glyphs to 75%.
     plore_txt = f"""[misc]
 CONTENT_ITEM_COUNT = {spec.list_item_count}
 CONTENT_PADDING_LEFT = {spec.content_pad_left}
 CONTENT_PADDING_TOP = {spec.content_pad_top}
 CONTENT_WIDTH = {spec.dual_content_w}
 CONTENT_HEIGHT = {spec.content_h}
+
+[glyph]
+GRID = -1
 
 [image_list]
 IMAGE_LIST_ALPHA = 255
@@ -3346,6 +3356,8 @@ def build_resolution_tree(
         ov.save(static_dir / f"{it['id']}.png", optimize=True)
         if idx == 0:
             explore_overlay = ov
+    if explore_overlay is None:
+        raise ValueError("The launch menu requires a first item for its preview")
 
     # Lightweight native ambient muxlaunch.mp4 (6s 10fps MPEG-4 for low CPU decode on H700)
     if with_mp4 and shutil.which("ffmpeg"):
@@ -3390,28 +3402,29 @@ def build_resolution_tree(
     prev1 = render_full_preview(
         default_pal, "explore", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache, showcase_style=showcase_style
     )
+    prev2 = render_full_preview(
+        default_pal, "bar", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
+        showcase_style=showcase_style, full_wall=full_wall,
+    )
     size = (spec.preview_w, spec.preview_h)
     if spec.name == "640x480":
-        mode = default_pal.lower()
+        # Only the list and settings captures are independent of the launcher version.
         screens = REPO_ROOT / "site/assets/screens"
-        frames = []
-        for view in ("main", "list", "bar", "config"):
-            with Image.open(screens / f"{mode}_{view}.webp") as capture:
-                frames.append(capture.convert("RGB").resize(size, Image.Resampling.LANCZOS))
-        frames[0].save(
-            res_dir / "preview.gif", save_all=True, append_images=frames[1:],
-            duration=1300, loop=0, optimize=True,
-        )
+        with Image.open(screens / f"{default_pal.lower()}_list.webp") as capture:
+            prev1 = capture.convert("RGB")
+        with Image.open(screens / f"{default_pal.lower()}_config.webp") as capture:
+            prev3 = capture.convert("RGB")
     else:
-        prev2 = render_full_preview(
-            default_pal, "bar", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
-            showcase_style=showcase_style, full_wall=full_wall,
-        )
         prev3 = render_full_preview(
             default_pal, "config", spec, muxlaunch_wall, explore_overlay, dual_wall, icons_cache,
             showcase_style=showcase_style, full_wall=full_wall,
         )
-        frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1, prev2, prev3)]
+    frames = [img.resize(size, Image.Resampling.LANCZOS) for img in (prev0, prev1, prev2, prev3)]
+    if spec.name == "640x480":
+        frames[0].save(
+            res_dir / "preview.gif", save_all=True, append_images=frames[1:],
+            duration=1300, loop=0, optimize=True,
+        )
     save_png_opt(frames[0], res_dir / "preview.png")
     for idx, frame in enumerate(frames):
         save_png_opt(frame, res_dir / f"preview.{idx}.png")
@@ -3439,34 +3452,22 @@ def build_theme_dir(
     # Metadata & OFL attribution
     (target_dir / "name.txt").write_text(theme_name + "\n", encoding="utf-8")
     (target_dir / "version.txt").write_text(THEME_VERSION + "\n", encoding="utf-8")
+    # Supernova hides the gradient during video playback and restores it when disabled.
+    # Older firmware reads only muxlaunch.ini, where the video layer needs transparency.
+    launch = {"scheme": {"background": {"BACKGROUND_ALPHA": 255}}}
+    (target_dir / "theme.json").write_text(
+        json.dumps({"modules": {"muxlaunch": launch}}, indent=2) + "\n", encoding="utf-8"
+    )
     (target_dir / "credits.txt").write_text(
         f"by: {AUTHOR_HANDLE}\n"
         f"{theme_name} v{RELEASE_SEMVER} ({REPO_URL})\n"
         f"Optional Companion: 82 platforms, Explore carousel, RetroArch sync, and day/night switching.\n"
         f"Support: boosty.to/websanya\n"
-        f"Multi-resolution showcase theme for muOS 2601.0 Jacaranda+ & 2606.0 Andromeda+ (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
+        f"Multi-resolution showcase theme for muOS 2601.x Jacaranda, 2606 Andromeda and 2612 Supernova (640x480, 720x480, 720x720, 1024x768, 1280x720).\n"
         f"Fonts: IBM Plex Sans (IBM Corp.) & JetBrains Mono (JetBrains s.r.o.) under SIL OFL 1.1 (see OFL.txt).\n",
         encoding="utf-8",
     )
     shutil.copy2(FONTS_DIR / "OFL.txt", target_dir / "OFL.txt")
-    (target_dir / ".neoretro.json").write_text(
-        json.dumps(
-            {
-                "brand": "NeoRetro",
-                "name": theme_name,
-                "variant": "dark" if default_pal == "Dark" else "light",
-                "version": RELEASE_SEMVER,
-                "muos_target": THEME_VERSION,
-                "resolutions": list(resolutions),
-                "author": AUTHOR_HANDLE,
-                "repo": REPO_URL,
-            },
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-
     # Shared Fonts (root fallback — saves duplicating 400KB across 5 res!)
     font_root = target_dir / "font"
     font_root.mkdir(parents=True, exist_ok=True)
@@ -3488,6 +3489,7 @@ def build_theme_dir(
     )
     for pal_k in palette_family:
         write_alternate_ini(pal_k, alt_dir / f"{pal_k}.ini")
+        write_transition_jsons(pal_k, alt_dir)
         write_rgbconf(pal_k, alt_dir / "rgb" / pal_k / "rgbconf.sh")
     (target_dir / "active.txt").write_text(default_pal + "\n", encoding="utf-8")
     write_rgbconf(default_pal, target_dir / "rgb/rgbconf.sh")
@@ -3504,6 +3506,34 @@ def build_theme_dir(
             target_dir, default_pal, SPECS[rname], icons_cache, with_mp4=with_mp4, showcase_style=showcase_style
         )
 
+    import hashlib
+
+    (target_dir / ".neoretro.json").write_text(
+        json.dumps(
+            {
+                "brand": "NeoRetro",
+                "name": theme_name,
+                "variant": "dark" if default_pal == "Dark" else "light",
+                "version": RELEASE_SEMVER,
+                "muos_target": THEME_VERSION,
+                "resolutions": list(resolutions),
+                "explore_sha256": {
+                    res: hashlib.sha256((target_dir / res / "image/static/muxlaunch/explore.png").read_bytes()).hexdigest()
+                    for res in resolutions
+                },
+                "explore_grid_sha256": {
+                    res: hashlib.sha256((target_dir / res / "image/grid/muxlaunch/explore.png").read_bytes()).hexdigest()
+                    for res in resolutions
+                },
+                "author": AUTHOR_HANDLE,
+                "repo": REPO_URL,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
     # Jacaranda 2601.x loads ONLY 1:1 PNG glyphs; build the three PNG fallback trees now
     # that every <res>/ directory and the shared root glyph/ tree already exist.
     png_count = theme_glyphs.build_png_glyph_fallbacks(target_dir, resolutions=resolutions)
@@ -3516,7 +3546,6 @@ def build_theme_dir(
 
     # Built-in standalone Folder artwork (universal short ROM folder aliases, no default.png
     # so user `.jpg` Folder packs are never shadowed under muOS 2606.0 extension-outer lookup).
-    import hashlib
     import importlib.util
     import sys
     cc_path = TOOLS_DIR / "compose-catalogue.py"

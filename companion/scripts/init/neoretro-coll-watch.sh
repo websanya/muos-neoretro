@@ -6,16 +6,17 @@
 umask 022
 
 COMP_DIR="/run/muos/storage/init/neoretro-companion"
+[ ! -L "$COMP_DIR" ] && [ ! -L "${COMP_DIR%/*}" ] && [ ! -L "${COMP_DIR%/*/*}" ] || exit 1
 CFG="$COMP_DIR/config.env"
 RUN_DIR="/run/neoretro-companion"
 PID_FILE="$RUN_DIR/coll-watch.pid"
 LOG_FILE="$RUN_DIR/coll-watch.log"
 
-# Legacy task cleanup runs at every boot, even with the watcher disabled.
-if [ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ]; then
-    . "$COMP_DIR/nrv_task.sh"
-    nrv_cleanup_legacy_tasks
-fi
+[ -f "$COMP_DIR/nrv_task.sh" ] && [ ! -L "$COMP_DIR/nrv_task.sh" ] || exit 1
+. "$COMP_DIR/nrv_task.sh" || exit 1
+nrv_active_theme >/dev/null || exit 0
+nrv_prepare_config || exit 1
+nrv_cleanup_legacy_tasks
 
 ENABLE_COLL_DAEMON=0
 load_cfg() {

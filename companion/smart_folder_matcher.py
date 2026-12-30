@@ -5,7 +5,7 @@ Reads `/opt/muos/share/info/content/*/core.cfg` AND scans user ROM folders on SD
 so our 33+ timeless console Folder cards match ANY folder name the user chose
 (e.g. `FC`, `NES`, `01_Nintendo`, `Nintendo - NES`, `SFC`, `SNES`, `PORTS`, etc.).
 
-Always backs up pre-existing Folder/box/*.png files to `/run/muos/storage/backup/neoretro-companion/`
+Always backs up pre-existing Folder/box/*.png files under the Companion backup directory
 before copying so Uninstall restores the exact original state.
 """
 
@@ -255,8 +255,6 @@ def match_and_install() -> int:
         if (mode == "light" and is_light) or (mode == "dark" and not is_light):
             target_dirs.append(CAT_FOLDER / "box")
         for td in target_dirs:
-            td.mkdir(parents=True, exist_ok=True)
-            td_resolved = td.resolve()
             for fname, aid in matched.items():
                 if not is_safe_name(fname):
                     continue
@@ -264,11 +262,10 @@ def match_and_install() -> int:
                 if not src.is_file() or src.is_symlink():
                     continue
                 dst = td / f"{fname}.png"
-                if dst.is_symlink() or not dst.resolve().is_relative_to(td_resolved):
+                if dst.is_symlink():
                     continue
-                backup_once(dst, td.name)
-                shutil.copy2(src, dst)
-                count += 1
+                if nrv_state.install_generated_art(src, dst, CAT_FOLDER.parent, BACKUP_DIR.parent):
+                    count += 1
     if nrv_state.neoretro_theme_mode(nrv_state.read_active_theme_name()) is not None:
         retired = nrv_state.retire_theme_folder_aliases(STORAGE / "theme", BK_DIR)
         if retired:

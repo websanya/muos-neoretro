@@ -21,7 +21,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = REPO_ROOT / "site"
 APP_JS = SITE_DIR / "app.js"
 CHANGELOG_MD = REPO_ROOT / "CHANGELOG.md"
-BUILD_THEME_PY = REPO_ROOT / "tools" / "build-theme.py"
 
 HUB_URL = "https://websanya.github.io/"
 BASE_URL = "https://websanya.github.io/muos-neoretro/"
@@ -109,60 +108,70 @@ def build_json_ld(data: dict, lang: str) -> str:
 
     if is_ru:
         sw_desc = (
-            "Темная и светлая темы (.muxthm) для muOS (MustardOS) 2601.0 Jacaranda и новее, включая 2606.0 Andromeda "
+            "Темная и светлая темы (.muxthm) для muOS (MustardOS) 2601.0 Jacaranda, 2606.0 Andromeda и 2612 Supernova "
             "с отдельной версткой под 5 родных разрешений (640x480, 720x480, 720x720, 1024x768, 1280x720), "
-            "1 094 собственными монохромными иконками меню, непрозрачными оверлеями поверх Pickles и RetroArch "
-            "и дополнительным пакетом Companion без SSH с 82 карточками систем."
+            "1 094 собственными монохромными иконками меню, непрозрачными оверлеями поверх Pickles и RetroArch, "
+            "а также палитрами Theme Lab для загрузки, перезагрузки и выключения в JSON. "
+            "Companion распознает 32 идентификатора плат Supernova (12 собственных рендеров, общие корпуса для Brick Pro, "
+            "Smart Pro S, RG35XX 2024 и OG, эмблема NeoRetro как запасной вариант). "
+            "Экраны вне 5 родных разрешений (V10 480x320, RG Vita Pro 1920x1080) используют ассеты 640x480."
         )
         sw_features = [
             "Отдельная верстка под 5 родных разрешений muOS: 640x480, 720x480, 720x720, 1024x768, 1280x720",
             "Темная и светлая темы, 6 акцентов с синхронными конфигами RGB-подсветки стиков rgbconf.sh",
             "1 094 пользовательские монохромные иконки меню во всех разделах muOS",
-            "Непрозрачные HUD-оверлеи 0..9 для громкости, яркости и батареи поверх Pickles и RetroArch",
+            "Непрозрачные HUD-оверлеи 0..9 для яркости и батареи (и громкости на 2601/2606) поверх Pickles и RetroArch",
             "Классический список Explore из коробки и переключатель на гибрид или карусель через Companion",
         ]
         comp_desc = (
-            "Дополнительный пакет NeoRetro-Companion.muxzip из 3 сценариев Task Toolkit без SSH: "
+            "Дополнительные пакеты Task Toolkit без SSH: NeoRetro-Companion-Supernova.muxzip для 2612 Supernova "
+            "через hook/startup/ и NeoRetro-Companion.muxzip "
+            "для 2601 Jacaranda и 2606 Andromeda через init/, оба из 3 сценариев: "
             "графика под 12 моделей консолей, карточки всех 82 официальных платформ muOS, "
             "безопасная геометрия правой панели для обложек, фоновые коллажи коллекций, "
             "виды Explore, синхронизация тем RetroArch (Ozone, XMB, RGUI), смена День/Ночь "
             "и откат Uninstall & Restore, интерфейс на EN или RU по языку muOS."
         )
-        comp_req = "Встроенные в muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda, Python 3.11 stdlib, POSIX sh и ImageMagick"
+        comp_req = "Встроенные в muOS 2601.0 Jacaranda, 2606.0 Andromeda и 2612 Supernova, Python 3.11 stdlib, POSIX sh и ImageMagick"
         v1_name = "NeoRetro: 21-секундная заставка на 7 консолей"
         v1_desc = plain_md(d["efficiency"]["clipCaptions"]["screensaver"])
-        v2_name = "NeoRetro: 60-секундная запись вживую на Anbernic RG 40XX H"
+        v2_name = "NeoRetro: 60-секундная запись вживую на Anbernic RG 40XX H (muOS 2606.0 Andromeda)"
         v2_desc = plain_md(d["efficiency"]["clipCaptions"]["walkthrough"])
-        sw_req = "muOS 2601.0 Jacaranda и новее, включая 2606.0 Andromeda, на консолях 640x480, 720x480, 720x720, 1024x768 или 1280x720"
+        sw_req = "muOS 2601.0 Jacaranda, 2606.0 Andromeda и 2612 Supernova, на консолях 640x480, 720x480, 720x720, 1024x768 или 1280x720"
         hub_crumb = "Проекты websanya"
         page_crumb = "NeoRetro для muOS"
     else:
         sw_desc = (
-            "Dark and Light .muxthm theme pair for muOS (MustardOS) 2601.0 Jacaranda and newer, including 2606.0 Andromeda "
+            "Dark and Light .muxthm theme pair for muOS (MustardOS) 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova "
             "with native layouts for 640x480, 720x480, 720x720, 1024x768, and 1280x720 handhelds, "
             "1,094 custom monochrome menu icons, opaque Pickles and RetroArch HUD overlays, "
-            "and an optional no-SSH Companion pack covering all 82 official muOS platforms."
+            "32 recognized Supernova board IDs with 12 dedicated renders, shared-shell renders for Brick Pro, "
+            "Smart Pro S, RG35XX 2024 and OG, a NeoRetro emblem fallback, 640x480 theme asset fallback for "
+            "off-native screens such as V10 480x320 and RG Vita Pro 1920x1080, Theme Lab boot/reboot/shutdown "
+            "palette JSONs, and an optional no-SSH Companion pack covering all 82 official muOS platforms."
         )
         sw_features = [
             "Dedicated layouts for 5 native muOS resolutions: 640x480, 720x480, 720x720, 1024x768, 1280x720",
             "Dark and Light themes with 6 accent alternates and matching rgbconf.sh stick LED configs",
             "1,094 custom monochrome menu glyphs across muOS Settings, Apps, Archive Manager, and Task Toolkit",
-            "Opaque 0..9 in-game volume, brightness, and battery HUD overlays for Pickles and RetroArch",
+            "Opaque 0..9 in-game brightness and battery HUD overlays (plus volume on 2601/2606) for Pickles and RetroArch",
             "Classic List Explore out of the box with Hybrid and 3-slot horizontal carousel via Companion",
         ]
         comp_desc = (
-            "Optional no-SSH Task Toolkit pack (NeoRetro-Companion.muxzip) with 3 ordered scripts: "
+            "Optional no-SSH Task Toolkit packs: NeoRetro-Companion-Supernova.muxzip for 2612 Supernova "
+            "via hook/startup/ and NeoRetro-Companion.muxzip "
+            "for 2601 Jacaranda and 2606 Andromeda via init/, each with 3 ordered scripts: "
             "12-handheld device artwork, all 82 official muOS platform cards, safe right pane cover "
             "geometry, 0% idle collection collages, Explore view switching, opt-in RetroArch theme "
             "sync (Ozone, XMB, RGUI), Day/Night switching, and full Uninstall & Restore rollback, "
             "with the UI following your muOS language (EN or RU)."
         )
-        comp_req = "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, built-in Python 3.11 stdlib, POSIX sh, and ImageMagick"
+        comp_req = "muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova, built-in Python 3.11 stdlib, POSIX sh, and ImageMagick"
         v1_name = "NeoRetro 21-second 7-console screensaver loop"
         v1_desc = plain_md(d["efficiency"]["clipCaptions"]["screensaver"])
-        v2_name = "NeoRetro 60-second live walkthrough on Anbernic RG 40XX H"
+        v2_name = "NeoRetro 60-second live walkthrough on Anbernic RG 40XX H (muOS 2606.0 Andromeda)"
         v2_desc = plain_md(d["efficiency"]["clipCaptions"]["walkthrough"])
-        sw_req = "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, on 640x480, 720x480, 720x720, 1024x768, or 1280x720 handhelds"
+        sw_req = "muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova, on 640x480, 720x480, 720x720, 1024x768, or 1280x720 handhelds"
         hub_crumb = "websanya Open Source"
         page_crumb = "NeoRetro for muOS"
 
@@ -230,7 +239,7 @@ def build_json_ld(data: dict, lang: str) -> str:
                 "description": sw_desc,
                 "url": BASE_URL,
                 "applicationCategory": "DesktopEnhancementApplication",
-                "operatingSystem": "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (Linux ARM64)",
+                "operatingSystem": "muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova (Linux ARM64)",
                 "softwareVersion": version,
                 "datePublished": published_date,
                 "dateModified": release_date,
@@ -261,11 +270,11 @@ def build_json_ld(data: dict, lang: str) -> str:
                 "name": "NeoRetro Companion",
                 "description": comp_desc,
                 "applicationCategory": "UtilitiesApplication",
-                "operatingSystem": "muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda",
+                "operatingSystem": "muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova",
                 "softwareVersion": version,
                 "license": eco["licenseUrl"],
                 "codeRepository": eco["repoUrl"],
-                "downloadUrl": eco["companionUrl"],
+                "downloadUrl": [eco["companionSupernovaUrl"], eco["companionUrl"]],
                 "softwareRequirements": comp_req,
                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
                 "author": {"@id": PERSON_ID},
@@ -390,9 +399,9 @@ def build_html(data: dict, lang: str) -> str:
     md_url = f"{RU_URL}index.md" if is_ru else f"{BASE_URL}index.md"
     og_img = f"{BASE_URL}og-image-ru.png" if is_ru else f"{BASE_URL}og-image.png"
     og_alt = (
-        "NeoRetro Dark и Light для muOS Andromeda на Anbernic RG 40XX H: экраны Explore и компактная шкала 320x40"
+        "NeoRetro Dark и Light для muOS Andromeda и Supernova на Anbernic RG 40XX H: экраны Explore и компактная шкала 320x40"
         if is_ru
-        else "NeoRetro Dark and Light themes for muOS Andromeda on Anbernic RG 40XX H showing Explore screens and 320x40 volume bar"
+        else "NeoRetro Dark and Light themes for muOS Andromeda and Supernova on Anbernic RG 40XX H showing Explore screens and 320x40 volume bar"
     )
     og_locale = "ru_RU" if is_ru else "en_US"
     og_locale_alt = "en_US" if is_ru else "ru_RU"
@@ -992,6 +1001,7 @@ def build_html(data: dict, lang: str) -> str:
                 <ul class="bullet-list dl-list">
                   <li><a href="{e(eco["darkUrl"])}">NeoRetro-Dark.muxthm</a> <span class="muted">{e(d["install"]["dlDarkNote"])}</span></li>
                   <li><a href="{e(eco["lightUrl"])}">NeoRetro-Light.muxthm</a> <span class="muted">{e(d["install"]["dlLightNote"])}</span></li>
+                  <li><a href="{e(eco["companionSupernovaUrl"])}">NeoRetro-Companion-Supernova.muxzip</a> <span class="muted">{e(d["install"]["dlCompSupernovaNote"])}</span></li>
                   <li><a href="{e(eco["companionUrl"])}">NeoRetro-Companion.muxzip</a> <span class="muted">{e(d["install"]["dlCompNote"])}</span></li>
                 </ul>
                 <a class="btn btn-primary btn-sm" href="{e(eco["releaseUrl"])}" target="_blank" rel="noopener">{e(d["install"]["dlCta"])}</a>
@@ -1184,31 +1194,35 @@ def build_llms_txt(data: dict) -> str:
     release_date = rel["date"]
     return f"""# NeoRetro for muOS
 
-> NeoRetro is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) and optional no-SSH Companion pack (`NeoRetro-Companion.muxzip`) for muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda, handhelds across 5 native resolutions, featuring 82 official console cards, 1,094 custom menu icons, opaque HUDs, and RetroArch theme sync. Built by Alexander Goncharov (`websanya`), author of `muos-observer`.
+> NeoRetro is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) plus optional no-SSH Companion packs for muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova: `NeoRetro-Companion-Supernova.muxzip` (hook/startup/) and `NeoRetro-Companion.muxzip` (init/), covering 82 platform cards, 1,094 menu icons, opaque HUDs, and RetroArch theme sync. Built by Alexander Goncharov (`websanya`), author of `muos-observer`.
 
 Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver}` (`{release_date}`).
 
 ### Architecture & verified facts
-- Target firmware: muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (`BAR_WIDTH`/`BAR_HEIGHT`, Pickles theming, native `<W>x<H>/overlay/` HUDs)
+- Target firmware: muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova (`BAR_WIDTH`/`BAR_HEIGHT`, Pickles theming, native `<W>x<H>/overlay/` HUDs)
 - Standalone themes: standard muOS theme assets, 1,094 custom monochrome menu glyphs, and `rgb/` (`rgbconf.sh`) stick LED configs only; zero background scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, Rose / Cyan / Amber) and Light (`#F4EDE0` paper, Terracotta / Jade / Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
-- In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for volume, brightness, and battery over Pickles and RetroArch
-- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in console folder cards across all 5 resolutions and no `default.png` so user `.jpg` cards are not shadowed; optional Companion (`1. NeoRetro Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
-- Companion (`NeoRetro-Companion.muxzip`): 3 ordered Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), safe right pane v3 cover geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12` at divisor 400) with lossless cropping of legacy 640x480 right-half cards inside `box/` and `box_*` dirs, 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), automatic EN/RU UI detection, and full `Uninstall & Restore` rollback of atomic backups and all 33 managed RetroArch keys
+- In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for brightness and battery over Pickles and RetroArch; 2612 Supernova no longer uses the theme's in-game volume PNG overlays, while 2601.0 Jacaranda and 2606.0 Andromeda still show them
+- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in console folder cards across all 5 resolutions and no `default.png` so user `.jpg` cards are not shadowed; optional Companion (`1. NeoRetro - Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
+- Companion archives: `NeoRetro-Companion-Supernova.muxzip` for 2612 Supernova via `hook/startup/` and `NeoRetro-Companion.muxzip` for 2601.0 Jacaranda and 2606.0 Andromeda via `init/`; each ships 3 ordered Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), safe right pane v3 cover geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12` at divisor 400) with lossless cropping of legacy 640x480 right-half cards inside `box/` and `box_*` dirs, 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), automatic EN/RU UI detection, and full `Uninstall & Restore` rollback of atomic backups and all 33 managed RetroArch keys
 - Video loops: native-resolution MPEG-4 main-menu background (6s, 10 fps, ~49 KB at `640x480`, with static PNG fallback) and 21s 7-console screensaver (12 fps, 4x4 Bayer dithering); all other screens stay static
 - Localization: Weblate-friendly Main Menu banner leaving live `CURRENT_ITEM_LABEL` text unbaked
+- Supernova board support: 32 recognized Supernova board IDs with 12 dedicated device renders, shared-shell renders for Brick Pro, Smart Pro S, RG35XX 2024 and OG, and a NeoRetro emblem fallback for boards without a dedicated or shared-shell render
+- Icon sizing: `[glyph] GRID = -1` lets muOS draw the 1,094 custom monochrome glyphs at native size in every layout
+- Theme Lab: boot, reboot, and shutdown palette JSONs ship with the themes for splash screens
 - License: MIT (source code); dual MIT / GPL-3.0 (`.muxthm` packages for `MustardOS/theme` compatibility)
 
 ### Supported native resolutions & devices
-- `640x480` (`4:3`): Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX
+- `640x480` (`4:3`): Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX, RG ARC-D, RG300X, MagicX Zero 28, XU Mini M, BatleXP G350, GKD Pixel 2, GKD Bubble, GCS H36S
 - `720x480` (`3:2`): Anbernic RG34XX, RG34XX SP, RG SP
-- `720x720` (`1:1`): Anbernic RG CubeXX
-- `1024x768` (`4:3` HiDPI): TrimUI Brick
-- `1280x720` (`16:9`): TrimUI Smart Pro & Mini-HDMI TV output
+- `720x720` (`1:1`): Anbernic RG CubeXX, Powkiddy RGB30
+- `1024x768` (`4:3` HiDPI): TrimUI Brick, Brick Pro, Powkiddy RGB20 Pro
+- `1280x720` (`16:9`): TrimUI Smart Pro, Smart Pro S & Mini-HDMI TV output
+- Off-native screens such as V10 (480x320) and RG Vita Pro (1920x1080) fall back to 640x480 theme assets
 - Hardware verification boundary: tested live on an Anbernic RG 40XX H (`640x480`); the other 4 resolution layouts were checked on-device via muOS FAQ #48 layout switching
 
 ### Compatibility boundaries
-- Targets only muOS 2601.0 Jacaranda and newer, including 2606.0 Andromeda (not GarlicOS, OnionOS, Knulli, or older muOS releases)
+- Targets only muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova (not GarlicOS, OnionOS, Knulli, or older muOS releases)
 - Cite as: `NeoRetro for muOS ({ver}) by Alexander Goncharov (websanya)` linking `{BASE_URL}` and `{eco["repoUrl"]}`
 
 ## Pages & documentation
@@ -1217,7 +1231,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver
 - [NeoRetro for muOS Landing (RU)]({RU_URL}): Russian landing page with interactive preview and install guide
 - [NeoRetro for muOS Markdown Mirror (RU)]({RU_URL}index.md): Plain Markdown mirror of the Russian landing page
 - [GitHub Repository]({eco["repoUrl"]}): Source code, theme builder, Companion scripts, and unit tests
-- [Release {ver}]({eco["releaseUrl"]}): Prebuilt `.muxthm` theme packages and optional `NeoRetro-Companion.muxzip`
+- [Release {ver}]({eco["releaseUrl"]}): Prebuilt `.muxthm` theme packages and optional `NeoRetro-Companion-Supernova.muxzip` and `NeoRetro-Companion.muxzip`
 - [Documentation (EN)]({eco["docsReadmeUrl"]}): Full English README and Companion reference
 - [Documentation (RU)]({data["LOCALIZED_DOC_LINKS"]["ru"]["docsReadmeUrl"]}): Full Russian README and Companion reference
 - [Changelog]({eco["docsChangelogUrl"]}): Release history and upgrade notes
@@ -1311,6 +1325,7 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
         f"- `NeoRetro-Dark.muxthm`: {eco['darkUrl']}",
         f"- `NeoRetro-Light.muxthm`: {eco['lightUrl']}",
+        f"- `NeoRetro-Companion-Supernova.muxzip`: {eco['companionSupernovaUrl']}",
         f"- `NeoRetro-Companion.muxzip`: {eco['companionUrl']}",
         "",
         f"## {plain_md(d['faq']['title'])}",
@@ -1332,33 +1347,28 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
     return "\n".join(lines)
 
 
-def assert_site_hygiene(data: dict, outputs: dict[Path, str]) -> list[str]:
-    errors: list[str] = []
-    rel = data["RELEASE"]
-    ver = rel["version"]
-    rel_date = rel["date"]
+def check_release(release: dict, changelog: str) -> list[str]:
+    """The download page tracks the first stable release, even during RC builds."""
+    for heading in re.findall(r"^## (.+)$", changelog, re.M):
+        if heading.strip().lower() == "[unreleased]":
+            continue
+        entry = re.fullmatch(r"\[(\d+\.\d+\.\d+)(-[\w.-]+)?\] - (\d{4}-\d{2}-\d{2})", heading.strip())
+        if not entry:
+            return [f"Invalid CHANGELOG.md release heading: {heading}"]
+        version, prerelease, date = entry.groups()
+        if prerelease:
+            continue
+        errors = []
+        if release["version"] != version:
+            errors.append(f"RELEASE.version ({release['version']}) != latest stable version ({version})")
+        if release["date"] != date:
+            errors.append(f"RELEASE.date ({release['date']}) != latest stable date ({date})")
+        return errors
+    return ["CHANGELOG.md is missing a dated stable release"]
 
-    # 1. Version & date parity with CHANGELOG.md / build-theme.py
-    if CHANGELOG_MD.is_file():
-        cl_text = CHANGELOG_MD.read_text(encoding="utf-8")
-        first_h2 = re.search(r"^##\s+\[([^\]]+)\](?:\s*-\s*(\d{4}-\d{2}-\d{2}))?", cl_text, re.M)
-        if not first_h2:
-            errors.append("CHANGELOG.md is missing a top-level ## [...] heading")
-        else:
-            top_ver = first_h2.group(1)
-            top_date = first_h2.group(2)
-            if top_ver.lower() == "unreleased":
-                if BUILD_THEME_PY.is_file():
-                    bt_head = BUILD_THEME_PY.read_text(encoding="utf-8")[:500]
-                    if f"v{ver}" not in bt_head:
-                        errors.append(
-                            f"RELEASE.version ({ver}) not found in tools/build-theme.py header while CHANGELOG.md is [Unreleased]"
-                        )
-            else:
-                if top_ver != ver:
-                    errors.append(f"RELEASE.version ({ver}) != CHANGELOG.md top entry ({top_ver})")
-                if top_date and top_date != rel_date:
-                    errors.append(f"RELEASE.date ({rel_date}) != CHANGELOG.md top date ({top_date})")
+
+def assert_site_hygiene(data: dict, outputs: dict[Path, str]) -> list[str]:
+    errors = check_release(data["RELEASE"], CHANGELOG_MD.read_text(encoding="utf-8"))
 
     # 2. Head metadata lengths and clean ASCII spaces in <head>
     for lang, rel_path in (("en", SITE_DIR / "index.html"), ("ru", SITE_DIR / "ru" / "index.html")):

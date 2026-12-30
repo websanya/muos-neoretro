@@ -53,17 +53,7 @@ PADDING_OFF = 0
 SCALE_FIT = 100
 
 KEYS: tuple[str, ...] = ("boxart", "boxartalign", "boxartscale", "boxartpadding")
-ALL_VISUAL_KEYS: tuple[str, ...] = (
-    "boxart",
-    "boxartalign",
-    "boxartscale",
-    "boxartpadding",
-    "boxarthide",
-    "boxartplaceholder",
-    "gridmodecontent",
-    "boxarttransition",
-    "savescreenshot",
-)
+ALL_VISUAL_KEYS = nrv_state.ALL_VISUAL_KEYS
 UNKNOWN_STATES = ("symlink", "unreadable", "invalid")
 
 
@@ -78,6 +68,8 @@ def read_value_state(visual_dir: Path, key: str) -> tuple[str, int | None]:
         if not path.is_file():
             return ("unreadable", None)
         raw = path.read_text(encoding="utf-8").strip()
+    except UnicodeError:
+        return ("invalid", None)
     except OSError:
         return ("unreadable", None)
     if not raw:
@@ -339,7 +331,7 @@ def restore(
 
     restored: dict[str, int] = {}
     removed: list[str] = []
-    preserved: dict[str, int] = {}
+    preserved: dict[str, int | str] = {}
     errors: dict[str, str] = {}
 
     with nrv_state.companion_lock(bk_dir / nrv_state.LOCK_NAME):
@@ -384,6 +376,15 @@ def restore(
             if orig_val is None:
                 continue
 
+            if key in nrv_state.EXPLORE_FOLDER_OPTIONS:
+                if cur_state == "unreadable":
+                    errors[key] = "unreadable"
+                    continue
+                if cur_state in ("missing", "invalid") or applied_val is None:
+                    preserved[key] = cur_state
+                    nrv_state.clear_visual_override(bk_dir, key)
+                    continue
+
             # 3-way check: preserve user's manual edit if current != applied
             if not force and applied_val is not None and cur_state == "ok" and cur_val != applied_val:
                 assert cur_val is not None
@@ -400,7 +401,10 @@ def restore(
                     target.unlink(missing_ok=True)
                     removed.append(key)
                 else:
-                    nrv_state.atomic_write_text(target, str(int(orig_val)))
+                    if key in nrv_state.EXPLORE_FOLDER_OPTIONS:
+                        nrv_state.write_folder_option(visual_dir, key, int(orig_val))
+                    else:
+                        nrv_state.atomic_write_text(target, str(int(orig_val)))
                     restored[key] = int(orig_val)
             except (OSError, ValueError) as exc:
                 errors[key] = str(exc)

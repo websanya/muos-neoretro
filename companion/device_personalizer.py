@@ -14,6 +14,7 @@ Always backs up original generic theme files before modifying so Uninstall resto
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -24,7 +25,6 @@ import tempfile
 from pathlib import Path
 
 STORAGE = Path("/run/muos/storage")
-BACKUP_ROOT = STORAGE / "backup/neoretro-companion"
 DEV_CFG = Path("/opt/muos/device/config")
 MUOS_VER_FILE = Path("/opt/muos/config/system/version")
 THEME_ROOT = STORAGE / "theme"
@@ -35,6 +35,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 import nrv_state  # noqa: E402
 
+BACKUP_ROOT = nrv_state.BK_DIR
 DEVICES_DIR = SCRIPT_DIR / "devices"
 TPL_ROOT = SCRIPT_DIR / "templates"
 FONTS_DIR = SCRIPT_DIR / "fonts"
@@ -139,6 +140,166 @@ DEVICE_DB: dict[str, dict] = {
         "art": "tui-spoon.png",
         "features": "16:9 Wide • Dual RGB • Wi-Fi/BT",
     },
+    "tui-smpro-s": {
+        "display": "TRIMUI SMART PRO S",
+        "soc": "ALLWINNER A523",
+        "cpu": "Octa A55 2.0GHz • Mali-G57",
+        "screen": '4.96" 1280x720 16:9 IPS',
+        "art": "tui-spoon.png",
+        "features": "16:9 Wide • Dual RGB • Wi-Fi/BT",
+    },
+    "tui-brick-pro": {
+        "display": "TRIMUI BRICK PRO",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.95" 1024x768 4:3 HiDPI',
+        "art": "tui-brick.png",
+        "features": "HiDPI 4:3 • RGB LED • Wi-Fi/BT",
+    },
+    "rg35xx-2024": {
+        "display": "ANBERNIC RG35XX 2024",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-plus.png",
+        "features": "Classic Vertical • HDMI",
+    },
+    "rg35xx-pro": {
+        "display": "ANBERNIC RG35XX PRO",
+        "soc": "ALLWINNER H700",
+        "cpu": "Quad A53 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • HDMI • Wi-Fi/BT",
+    },
+    "rg35xx-og": {
+        "display": "ANBERNIC RG35XX",
+        "soc": "ACTIONS ATM7039S",
+        "cpu": "Quad A9 1.6GHz • SGX544MP",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "rg35xx-plus.png",
+        "features": "Classic Vertical • HDMI",
+    },
+    "rg-arc-d": {
+        "display": "ANBERNIC RG ARC-D",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '4.0" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "6-Button • HDMI • Wi-Fi/BT",
+    },
+    "rg-vita-pro": {
+        "display": "ANBERNIC RG VITA PRO",
+        "soc": "ROCKCHIP RK3576",
+        "cpu": "Octa A72/A53 • Mali-G52",
+        "screen": '5.5" 1920x1080 16:9 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "1080p Touch • Wi-Fi/BT",
+    },
+    "rg300x": {
+        "display": "ANBERNIC RG300X",
+        "soc": "INGENIC JZ4770",
+        "cpu": "Dual XBurst 1.0GHz • GC860",
+        "screen": '3.0" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Classic Pocket • HDMI",
+    },
+    "mgx-zero28": {
+        "display": "MAGICX ZERO 28",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '2.8" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Compact • Dual Sticks • Wi-Fi",
+    },
+    "rk-xu-mini-m": {
+        "display": "MAGICX XU MINI M",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '2.8" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Compact • Dual Sticks",
+    },
+    "pwk-rgb30": {
+        "display": "POWKIDDY RGB30",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '4.0" 720x720 1:1 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "1:1 Square • HDMI • Wi-Fi/BT",
+    },
+    "pwk-rgb20pro": {
+        "display": "POWKIDDY RGB20 PRO",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '3.2" 1024x768 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "HiDPI 4:3 • HDMI • Wi-Fi/BT",
+    },
+    "pwk-v10": {
+        "display": "POWKIDDY V10",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '3.5" 480x320 3:2 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "3:2 GBA • Compact Vertical",
+    },
+    "pwk-v20": {
+        "display": "POWKIDDY V20",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • Vertical 4:3",
+    },
+    "pwk-v90s": {
+        "display": "POWKIDDY V90S",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Clamshell • 4:3 IPS",
+    },
+    "rk-g350-v": {
+        "display": "BATLEXP G350",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • Vertical 4:3",
+    },
+    "rk-l35": {
+        "display": "GENERIC L35",
+        "soc": "ROCKCHIP RK3326",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Dual Sticks • Vertical 4:3",
+    },
+    "rk-pixel-2": {
+        "display": "GKD PIXEL 2",
+        "soc": "ROCKCHIP RK3326S",
+        "cpu": "Quad A35 1.5GHz • Mali-G31",
+        "screen": '2.4" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Metal Pocket • 4:3 IPS",
+    },
+    "rk-bubble": {
+        "display": "GKD BUBBLE",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Horizontal • HDMI • Wi-Fi",
+    },
+    "gcs-h36s": {
+        "display": "GCS H36S",
+        "soc": "ALLWINNER A133P",
+        "cpu": "Quad A53 1.8GHz • PowerVR",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "neoretro_emblem.png",
+        "features": "Horizontal • Dual Sticks",
+    },
 }
 
 
@@ -196,6 +357,12 @@ def detect_hardware() -> dict:
                 key = "rg-sp"
             elif "34xxsp" in norm:
                 key = "rg34xx-sp"
+            elif "35xx2024" in norm:
+                key = "rg35xx-2024"
+            elif "35xxpro" in norm:
+                key = "rg35xx-pro"
+            elif "35xxog" in norm:
+                key = "rg35xx-og"
             elif "35xxsp" in norm:
                 key = "rg35xx-sp"
             elif "cubexx" in norm:
@@ -212,10 +379,44 @@ def detect_hardware() -> dict:
                 key = "rg35xx-plus"
             elif "28xx" in norm:
                 key = "rg28xx"
+            elif "brickpro" in norm:
+                key = "tui-brick-pro"
             elif "brick" in norm:
                 key = "tui-brick"
+            elif "smpros" in norm or "smartpros" in norm:
+                key = "tui-smpro-s"
             elif "spoon" in norm or "smartpro" in norm:
                 key = "tui-spoon"
+            elif "rgb20pro" in norm:
+                key = "pwk-rgb20pro"
+            elif "rgb30" in norm:
+                key = "pwk-rgb30"
+            elif "zero28" in norm:
+                key = "mgx-zero28"
+            elif "xuminim" in norm:
+                key = "rk-xu-mini-m"
+            elif "arcd" in norm:
+                key = "rg-arc-d"
+            elif "vitapro" in norm:
+                key = "rg-vita-pro"
+            elif "rg300x" in norm:
+                key = "rg300x"
+            elif "g350" in norm and "rg350" not in norm:
+                key = "rk-g350-v"
+            elif norm in ("rkl35", "l35", "genericl35", "gameconsolel35"):
+                key = "rk-l35"
+            elif "pixel2" in norm:
+                key = "rk-pixel-2"
+            elif "bubble" in norm:
+                key = "rk-bubble"
+            elif "h36s" in norm:
+                key = "gcs-h36s"
+            elif norm in ("v90s", "pwkv90s", "powkiddyv90s"):
+                key = "pwk-v90s"
+            elif norm in ("v20", "pwkv20", "powkiddyv20"):
+                key = "pwk-v20"
+            elif norm in ("v10", "pwkv10", "powkiddyv10"):
+                key = "pwk-v10"
 
     entry = DEVICE_DB.get(key)
     info: dict[str, object]
@@ -268,6 +469,60 @@ def backup_once(src: Path, rel_bucket: str) -> None:
         return  # Never overwrite original clean backup!
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
+
+
+def backup_banner(theme: Path, res: str, src: Path, bucket: str, *, refresh_only: bool = False) -> bool:
+    """Keep the original for repeat renders, but start a new backup on theme upgrade."""
+    dst = BACKUP_ROOT / bucket / src.name
+    marker = theme / ".neoretro.json"
+    for path, root in ((src, theme), (marker, theme), (dst, BACKUP_ROOT)):
+        if root.is_symlink() or path.resolve() != root.resolve() / path.relative_to(root):
+            raise OSError(f"Unsafe banner path: {path}")
+    if not src.is_file():
+        return False
+    stamp = dst.parent / ".explore.sha256"
+    if stamp.is_symlink():
+        raise OSError("Unsafe banner stamp")
+    try:
+        meta = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {}
+    except (ValueError, OSError):
+        return False
+    key = "explore_grid_sha256" if bucket.endswith("/grid_muxlaunch") else "explore_sha256"
+    hashes = meta.get(key) if isinstance(meta, dict) else None
+    expected = hashes.get(res) if isinstance(hashes, dict) else None
+    clean = src.read_bytes()
+    live = hashlib.sha256(clean).hexdigest()
+    if refresh_only:
+        if live != expected or not dst.is_file() or not stamp.is_file():
+            return False
+        previous = stamp.read_text(encoding="utf-8", errors="replace").strip()
+        if previous == live or not re.fullmatch(r"[a-f0-9]{64}", previous):
+            return False
+        # Older installations used the original's digest to protect an unmarked edit.
+        if previous == hashlib.sha256(dst.read_bytes()).hexdigest():
+            return False
+    if not dst.exists():
+        if expected and live != expected:
+            return False
+        nrv_state.atomic_write_bytes(dst, clean, verify=True)
+        return True
+    old = dst.read_bytes()
+    if old == clean and (not expected or live == expected):
+        return True
+    if not expected or live != expected:
+        # An unmarked edit must also survive the shell uninstaller.
+        if not stamp.exists():
+            nrv_state.atomic_write_text(stamp, hashlib.sha256(old).hexdigest())
+        return live == stamp.read_text().strip() and (not expected or hashlib.sha256(old).hexdigest() == expected)
+    archive = BACKUP_ROOT / ".previous-banners" / (hashlib.sha256(old).hexdigest() + ".png")
+    if not nrv_state.is_safe_target(archive):
+        raise OSError(f"Unsafe banner archive: {archive}")
+    if not archive.exists():
+        nrv_state.atomic_write_bytes(archive, old, verify=True)
+    if archive.read_bytes() != old:
+        raise OSError("Previous banner backup differs")
+    nrv_state.atomic_write_bytes(dst, clean, verify=True)
+    return True
 
 
 def resolve_font(kind: str) -> str:
@@ -329,11 +584,11 @@ def find_neoretro_themes() -> list[tuple[Path, str]]:
     return out
 
 
-def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
+def personalize_theme(theme_dir: Path, variant: str, hw: dict, *, refresh_only: bool = False) -> bool:
     res = hw["res"]
     img_dir = theme_dir / res / "image"
     if not img_dir.is_dir():
-        return
+        return False
 
     w, h = hw["w"], hw["h"]
     sc = min(w / 640.0, h / 480.0)
@@ -352,6 +607,10 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
     sans_f = resolve_font("sans")
     mono_f = resolve_font("mono")
     bkt = f"themes/{theme_dir.name}/{res}"
+
+    sh_col = "rgba(0,0,0,0.44)" if is_dark else "rgba(92,76,56,0.18)"
+    if refresh_only:
+        return _render_home(theme_dir, res, art_p, is_dark, sc, acc_hex, sh_col, refresh_only=True)
 
     # 1. Bootlogo (.png + .bmp) — full crisp personalized boot screen with user's exact console!
     boot_png = img_dir / "bootlogo.png"
@@ -453,7 +712,6 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
         )
 
     # 4. Personalize image/charge.png & wall/muxcharge.png (unified 472x396 card, NO hard circle, soft Gaussian shadow!)
-    sh_col = "rgba(0,0,0,0.44)" if is_dark else "rgba(92,76,56,0.18)"
     card_w = min(w - round(84 * sc), round(472 * sc))
     pad_c = round(16 * sc)
     hdr_h_c = round(32 * sc)
@@ -516,7 +774,34 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
             mc,
         )
 
-    # 5. Personalize Main Menu Explore Content hero icon bay & grid tile #1 with user's exact console!
+    return _render_home(theme_dir, res, art_p, is_dark, sc, acc_hex, sh_col)
+
+
+def _render_home(theme_dir: Path, res: str, art_p: Path, is_dark: bool, sc: float,
+                 acc_hex: str, sh_col: str, *, refresh_only: bool = False) -> bool:
+    img_dir = theme_dir / res / "image"
+    bkt = f"themes/{theme_dir.name}/{res}"
+    changed = False
+
+    def render(cmd: list[str], live: Path, kind: str) -> bool:
+        stamp = BACKUP_ROOT / bkt / kind / ".explore.sha256"
+        if not refresh_only:
+            if not atomic_magick(cmd, live):
+                return False
+            nrv_state.atomic_write_text(stamp, hashlib.sha256(live.read_bytes()).hexdigest())
+            return True
+
+        # Publish the stamp first. If interrupted, the stock image still qualifies for a retry.
+        with tempfile.TemporaryDirectory(dir=live.parent, prefix=".nrv_home_") as tmp:
+            staged = Path(tmp) / live.name
+            if not atomic_magick(cmd, staged):
+                raise OSError("Could not render Home artwork")
+            if live.is_symlink() or live.read_bytes() != (stamp.parent / live.name).read_bytes():
+                return False
+            nrv_state.atomic_write_text(stamp, hashlib.sha256(staged.read_bytes()).hexdigest())
+            os.replace(staged, live)
+            return True
+
     metrics_p = TPL_ROOT / res / "metrics.json"
     if metrics_p.is_file():
         cm = json.loads(metrics_p.read_text(encoding="utf-8"))
@@ -525,8 +810,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
 
         # 5a. Upper showcase banner Icon Bay (`static/muxlaunch/explore.png`)
         exp_ov = img_dir / "static/muxlaunch/explore.png"
-        if bay and exp_ov.is_file():
-            backup_once(exp_ov, f"{bkt}/static_muxlaunch")
+        if bay and backup_banner(theme_dir, res, exp_ov, f"{bkt}/static_muxlaunch", refresh_only=refresh_only):
             src_clean = BACKUP_ROOT / f"{bkt}/static_muxlaunch" / exp_ov.name
             bx0, by0, bay_s, bay_r = [int(v) for v in bay]
             bay_bg = "#120E20" if is_dark else "#F2ECE0"
@@ -540,7 +824,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
                 off = ((dy // step) % 2) * (step // 2)
                 for dx in range(step // 2 + off, bay_s - 6, step):
                     dot_draws.append(f"rectangle {bx0 + dx},{by0 + dy} {bx0 + dx + 1},{by0 + dy + 1}")
-            atomic_magick(
+            if render(
                 [
                     MAGICK, str(src_clean if src_clean.is_file() else exp_ov),
                     # Refill recessed Icon Bay identically to Explore/Collection stage (#120E20 / #FAF4E8 + dot-grid)
@@ -563,21 +847,37 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict) -> None:
                     "-gravity", "Center", "-geometry", f"+0-{round(2 * sc)}", "-composite", ")",
                     "-gravity", "NorthWest", "-geometry", f"+{bx0}+{by0}", "-composite",
                 ],
-                exp_ov,
-            )
+                exp_ov, "static_muxlaunch",
+            ):
+                changed = True
 
         # 5b. Matching 4x2 grid icon #1 (`grid/muxlaunch/explore.png`)
         exp_grid = img_dir / "grid/muxlaunch/explore.png"
-        if exp_grid.is_file():
-            backup_once(exp_grid, f"{bkt}/grid_muxlaunch")
-            atomic_magick(
+        if backup_banner(theme_dir, res, exp_grid, f"{bkt}/grid_muxlaunch", refresh_only=refresh_only):
+            if render(
                 [
                     MAGICK, "-size", f"{g_px}x{g_px}", "xc:none",
                     "(", str(art_p), "-filter", "Triangle", "-resize", f"{g_px}x{g_px}", ")",
                     "-gravity", "Center", "-composite",
                 ],
-                exp_grid,
-            )
+                exp_grid, "grid_muxlaunch",
+            ):
+                changed = True
+    return changed
+
+
+def refresh_home(hw: dict) -> bool:
+    """Restore only previously personalized Home art replaced by a theme archive."""
+    if not nrv_state.is_neoretro_theme(nrv_state.read_active_theme_name()):
+        return False
+    if nrv_state.parse_env(nrv_state.CONFIG_FILE).get("ENABLE_PERSONALIZE") != "1":
+        return False
+    changed = False
+    for theme, variant in find_neoretro_themes():
+        if nrv_state.neoretro_theme_mode(theme.name) == variant:
+            if personalize_theme(theme, variant, hw, refresh_only=True):
+                changed = True
+    return changed
 
 
 def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None = None) -> None:
@@ -691,13 +991,11 @@ def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None
                 targets.append(CAT_ROOT / "Folder/box")
 
             for t_box in targets:
-                t_box.mkdir(parents=True, exist_ok=True)
                 for fname in ("PORTS.png", "PortMaster.png", "External - Ports.png", "Ports.png"):
                     dst = t_box / fname
                     if dst.is_symlink():
                         continue
-                    backup_once(dst, f"Folder/{t_box.name}")
-                    shutil.copy2(card_out_tmp, dst)
+                    nrv_state.install_generated_art(card_out_tmp, dst, CAT_ROOT, BACKUP_ROOT)
 
             # Shadowing guard (catalogue.c checks cat_theme before cat_info): keep any still-present
             # `catalogue/Folder/box/<res>/ports.png` inside installed NeoRetro themes in sync with the
@@ -715,11 +1013,23 @@ def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None
 def main() -> None:
     nrv_state.cleanup_legacy_tasks()
     ap = argparse.ArgumentParser(description="NeoRetro Hardware-Aware Device Personalizer")
+    ap.add_argument("--refresh-upgrade", action="store_true", help="Restore Home and Explore after an upgrade")
     ap.add_argument("--probe", action="store_true", help="Print detected hardware JSON and exit")
     ap.add_argument("--apply", action="store_true", help="Personalize installed NeoRetro themes + PortMaster card")
     args = ap.parse_args()
 
     hw = detect_hardware()
+    if args.refresh_upgrade:
+        from carousel_grid_builder import refresh_explore_layout
+
+        with nrv_state.companion_lock() as locked:
+            if not locked:
+                raise OSError("Could not lock the Companion profile")
+            layout = refresh_explore_layout(find_neoretro_themes(), hw["res"])
+            home = refresh_home(hw)
+        if layout or home:
+            print("refreshed")
+        return
     if args.probe:
         print(json.dumps(hw, indent=2))
         return

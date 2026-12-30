@@ -241,6 +241,7 @@ muxcustom/overlayimage.svg
 muxcustom/overlaytransparency.svg
 muxcustom/pageskip.svg
 muxcustom/panelsize.svg
+muxcustom/picklesachievement.svg
 muxcustom/picklesstartupmessages.svg
 muxcustom/randomtheme.svg
 muxcustom/rendershadows.svg
@@ -250,6 +251,7 @@ muxcustom/scaling.svg
 muxcustom/selectionanimation.svg
 muxcustom/selectionstyle.svg
 muxcustom/shuffle.svg
+muxcustom/singlefolder.svg
 muxcustom/sort.svg
 muxcustom/sortorder.svg
 muxcustom/sound.svg
@@ -298,6 +300,10 @@ muxdetail/build.svg
 muxdetail/capacity.svg
 muxdetail/channel.svg
 muxdetail/charger.svg
+muxdetail/connectivity.svg
+muxdetail/contentfeatures.svg
+muxdetail/cookbook.svg
+muxdetail/corecount.svg
 muxdetail/cores.svg
 muxdetail/cpu.svg
 muxdetail/designcap.svg
@@ -316,6 +322,7 @@ muxdetail/health.svg
 muxdetail/hostname.svg
 muxdetail/initialramdisk.svg
 muxdetail/integritysignature.svg
+muxdetail/interfacefeatures.svg
 muxdetail/ip.svg
 muxdetail/kernel.svg
 muxdetail/kernelintegrity.svg
@@ -327,6 +334,7 @@ muxdetail/offbatterychange.svg
 muxdetail/provenance.svg
 muxdetail/renderer.svg
 muxdetail/serial.svg
+muxdetail/servicefeatures.svg
 muxdetail/shutdowncapacity.svg
 muxdetail/signal.svg
 muxdetail/speed.svg
@@ -342,6 +350,7 @@ muxdetail/timepoweredoff.svg
 muxdetail/tptraffic.svg
 muxdetail/uptime.svg
 muxdetail/version.svg
+muxdetail/visualfeatures.svg
 muxdetail/voltage.svg
 muxdevice/bluetooth.svg
 muxdevice/debugfs.svg
@@ -562,6 +571,7 @@ muxnetadv/compat.svg
 muxnetadv/conretry.svg
 muxnetadv/modretry.svg
 muxnetadv/monitor.svg
+muxnetadv/pmf.svg
 muxnetadv/retry.svg
 muxnetadv/systemdns.svg
 muxnetadv/wait.svg
@@ -681,6 +691,7 @@ muxreader/order.svg
 muxreader/page.svg
 muxreader/playtime.svg
 muxreader/quit.svg
+muxreader/restart.svg
 muxreader/resume.svg
 muxreader/rotate.svg
 muxreader/saturation.svg
@@ -692,6 +703,7 @@ muxreader/status.svg
 muxreader/theme.svg
 muxreader/transition.svg
 muxreader/trim.svg
+muxreader/trophy.svg
 muxreader/zoom.svg
 muxremap/input.svg
 muxremap/layout.svg
@@ -1008,12 +1020,15 @@ muxtweakadv/debuglog.svg
 muxtweakadv/dispsuspend.svg
 muxtweakadv/doublebuffer.svg
 muxtweakadv/dpadswap.svg
+muxtweakadv/extension.svg
 muxtweakadv/extracores.svg
+muxtweakadv/hwscaler.svg
 muxtweakadv/incbright.svg
 muxtweakadv/incvolume.svg
 muxtweakadv/led.svg
 muxtweakadv/lidswitch.svg
 muxtweakadv/maxgpu.svg
+muxtweakadv/optimised.svg
 muxtweakadv/overdrive.svg
 muxtweakadv/passcode.svg
 muxtweakadv/perfcounters.svg
@@ -1050,6 +1065,7 @@ muxtweakgen/hkshot.svg
 muxtweakgen/inputremap.svg
 muxtweakgen/language.svg
 muxtweakgen/lock.svg
+muxtweakgen/resolution.svg
 muxtweakgen/rgb.svg
 muxtweakgen/soundfont.svg
 muxtweakgen/startup.svg

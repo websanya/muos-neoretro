@@ -11,7 +11,7 @@ Features:
   - Variant B layout: 270px collage stage aligned 1-to-1 with game cards + clean
     2-line footer + right-aligned game count pill badge
   - Respects optional `<Collection>.neoretro.json` customizations (`title`, `subtitle`,
-    `accent`, `layout`, `pinned_games[]`) created by `1. NeoRetro Setup & Menu`
+    `accent`, `layout`, `pinned_games[]`) created by `1. NeoRetro - Setup & Menu`
   - 2-stage smart cover detection (PNG tEXt `NRV_Card` chunk + structural alpha probe)
     so raw Scrappy / Artie / Boxart Buddy covers AND full NeoRetro cards both render crisply
   - Safe single-theme (Dark-only / Light-only) and dual-theme Day/Night awareness

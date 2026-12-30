@@ -84,6 +84,37 @@ class ReconcileEngineTest(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def test_observer_keeps_shared_autostart_on_preset_change(self) -> None:
+        rec.INIT_DIR.mkdir()
+        observer = rec.INIT_DIR / "muos-observer-push.sh"
+        self.assertIsNone(rec._sync_user_init(True))
+        observer.write_text("#!/bin/sh\nexit 1\n")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "1")
+        self.user_init.write_text("0")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+        self.user_init.write_text("1")
+        observer.unlink()
+        observer.symlink_to(self.user_init)
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+        observer.unlink()
+        observer.touch()
+        self.user_init.write_text("1")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+        observer.write_text("#!/bin/sh\nexit 1\n")
+        (self.bk / "user_init.orig").write_text("1")
+        self.user_init.write_text("0")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "1")
+        (self.bk / "user_init.orig").write_text("0")
+        observer.unlink()
+        self.user_init.write_text("1")
+        self.assertIsNone(rec._sync_user_init(False))
+        self.assertEqual(self.user_init.read_text(), "0")
+
     def test_merge_write_env_preserves_comments_and_unknown_keys(self) -> None:
         cfg = self.comp / "config.env"
         cfg.write_text('# user comment\nCUSTOM_FLAG="keep-me"\nEXPLORE_MODE="list"\n\nSTEALTH_BRI=22\n', encoding="utf-8")
@@ -117,6 +148,26 @@ class ReconcileEngineTest(unittest.TestCase):
         self.assertEqual((self.visual / "boxartscale").read_text(encoding="utf-8"), "0")
         self.assertEqual(self.user_init.read_text(encoding="utf-8"), "0")
         self.assertEqual(rec.parse_env(self.comp / "config.env")["EXPLORE_MODE"], "list")
+
+    def test_supernova_layout_preserves_config_and_skips_conflicting_preset_step(self) -> None:
+        self.version.write_text("2612_SUPERNOVA")
+        layout = self.root / "info/layout/global.json"
+        layout.parent.mkdir(parents=True)
+        layout.write_text('{"explore":{"style":3}}')
+        cfg = self.comp / "config.env"
+        cfg.write_text("EXPLORE_MODE=list\n")
+        (self.comp / "carousel_grid_builder.py").touch()
+        runner = mock.Mock()
+        with mock.patch.object(rec, "STORAGE", self.root):
+            result = rec.apply_plan(only="explore", overrides={"EXPLORE_MODE": "carousel"}, runner=runner)
+            self.assertEqual(result["error"], "explore_layout_override")
+            self.assertEqual(cfg.read_text(), "EXPLORE_MODE=list\n")
+            result = rec.apply_plan(preset="screenshots", runner=runner)
+            self.assertTrue(result["ok"])
+            self.assertIn("Theme Default", " ".join(result["warnings"]))
+            self.assertEqual(rec.parse_env(cfg)["EXPLORE_MODE"], "list")
+            runner.assert_not_called()
+            self.assertEqual(layout.read_text(), '{"explore":{"style":3}}')
 
     def test_only_scope_preserves_gentle_preset_and_skips_global_writes(self) -> None:
         rec.merge_write_env(self.comp / "config.env", {"PRESET": "gentle", "EXPLORE_MODE": "list", "ENABLE_RA_THEME": 0})
@@ -273,6 +324,92 @@ class ReconcileEngineTest(unittest.TestCase):
         self.assertEqual((self.visual / "boxartscale").read_text(encoding="utf-8"), "47")
         self.assertEqual((self.visual / "boxartpadding").read_text(encoding="utf-8"), "12")
         self.assertEqual(self.user_init.read_text(encoding="utf-8"), "1")
+
+    def test_supernova_folder_options_apply_once_and_restore(self) -> None:
+        self.version.write_text("2612_SUPERNOVA")
+        empty, count = self.visual / "folderempty", self.visual / "folderitemcount"
+        empty.write_text("1")
+        count.write_text("0")
+        self.assertTrue(rec.apply_plan(preset="screenshots")["ok"])
+        self.assertEqual((empty.read_text(), count.read_text()), ("0", "1"))
+        self.assertEqual(nrv_state.get_visual_override(self.bk, "folderempty"), {"orig": 1, "applied": 0})
+
+        count.write_text("0")
+        rec.apply_plan(preset="screenshots")
+        self.assertEqual(count.read_text(), "0")
+        result = rec.boxart_geometry.restore(self.visual, self.bk)
+        self.assertEqual(result["preserved"]["folderitemcount"], 0)
+        self.assertEqual((empty.read_text(), count.read_text()), ("1", "0"))
+
+    def test_supernova_folder_options_require_explicit_preset_and_supported_keys(self) -> None:
+        empty, count = self.visual / "folderempty", self.visual / "folderitemcount"
+        empty.write_text("1")
+        for firmware in ("2601", "2606", "unknown"):
+            self.version.write_text(firmware)
+            rec.apply_plan(preset="screenshots")
+            self.assertEqual(empty.read_text(), "1")
+        self.version.write_text("2612_SUPERNOVA")
+        rec.apply_plan(only="explore")
+        rec.apply_plan()
+        rec.apply_plan(preset="gentle")
+        self.assertEqual(empty.read_text(), "1")
+        self.assertIsNone(nrv_state.get_visual_override(self.bk, "folderempty"))
+        empty.unlink()
+        empty.symlink_to(self.user_init)
+        rec.apply_plan(preset="screenshots")
+        self.assertTrue(empty.is_symlink())
+        self.assertIsNone(nrv_state.get_visual_override(self.bk, "folderempty"))
+        self.assertFalse(count.exists())
+
+    def test_supernova_folder_options_require_a_backup_before_writing(self) -> None:
+        self.version.write_text("2612_SUPERNOVA")
+        empty = self.visual / "folderempty"
+        empty.write_text("1")
+        with mock.patch.object(nrv_state, "record_visual_override", side_effect=OSError("read-only")), \
+                mock.patch.object(nrv_state, "clear_visual_override") as cleanup:
+            self.assertTrue(rec._apply_explore_folder_options())
+            cleanup.assert_not_called()
+        self.assertEqual(empty.read_text(), "1")
+        (self.bk / "folderempty.orig").symlink_to(self.root / "missing")
+        rec._apply_explore_folder_options()
+        self.assertEqual(empty.read_text(), "1")
+
+    def test_supernova_folder_options_can_retry_after_write_failure(self) -> None:
+        self.version.write_text("2612_SUPERNOVA")
+        count = self.visual / "folderitemcount"
+        count.write_text("0")
+        with mock.patch.object(nrv_state, "write_folder_option", side_effect=OSError("read-only")):
+            self.assertTrue(rec._apply_explore_folder_options())
+        self.assertEqual(nrv_state.get_visual_override(self.bk, "folderitemcount"),
+                         {"orig": 0, "applied": 1, "pending": True})
+        self.assertEqual(count.read_text(), "0")
+        self.assertFalse(rec._apply_explore_folder_options())
+        self.assertEqual(count.read_text(), "1")
+        self.assertEqual(nrv_state.get_visual_override(self.bk, "folderitemcount"), {"orig": 0, "applied": 1})
+
+    def test_supernova_folder_options_finish_interrupted_write_without_reapplying(self) -> None:
+        self.version.write_text("2612_SUPERNOVA")
+        count = self.visual / "folderitemcount"
+        count.write_text("1")
+        nrv_state.record_visual_override(self.bk, "folderitemcount", 0, 1, pending=True)
+        with mock.patch.object(nrv_state, "write_folder_option") as write:
+            self.assertFalse(rec._apply_explore_folder_options())
+            write.assert_not_called()
+        self.assertEqual(nrv_state.get_visual_override(self.bk, "folderitemcount"), {"orig": 0, "applied": 1})
+
+    def test_supernova_folder_options_uninstall_preserves_missing_and_invalid_keys(self) -> None:
+        self.version.write_text("2612_SUPERNOVA")
+        empty, count = self.visual / "folderempty", self.visual / "folderitemcount"
+        empty.write_text("1")
+        count.write_text("0")
+        rec._apply_explore_folder_options()
+        empty.unlink()
+        count.write_text("custom")
+        result = rec.boxart_geometry.restore(self.visual, self.bk)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["preserved"], {"folderempty": "missing", "folderitemcount": "invalid"})
+        self.assertFalse(empty.exists())
+        self.assertEqual(count.read_text(), "custom")
 
     def test_jacaranda_2601_minimal_boxart_and_clean_uninstall_restore(self) -> None:
         bg = rec.boxart_geometry

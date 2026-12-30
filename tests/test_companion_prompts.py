@@ -88,7 +88,7 @@ class CompanionPromptStaticTest(unittest.TestCase):
                 self.assertEqual(res.returncode, 0, f"sh -n failed for {name}: {res.stderr}")
 
     def test_support_saves_only_on_request_and_never_overwrites(self) -> None:
-        task = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro Setup & Menu.sh").read_text(encoding="utf-8")
+        task = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro - Setup & Menu.sh").read_text(encoding="utf-8")
         support = task[task.index("menu_support() {"):task.index("menu_extras() {")]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -123,7 +123,7 @@ menu_support
             self.assertEqual(list(shots.iterdir()), [])
 
     def test_extras_pagination_cancel_and_pager_failure(self) -> None:
-        task = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro Setup & Menu.sh").read_text(encoding="utf-8")
+        task = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro - Setup & Menu.sh").read_text(encoding="utf-8")
         extras = task[task.index("menu_extras() {"):task.index('if [ ! -f "$NRV_CFG" ]; then')]
         with tempfile.TemporaryDirectory() as tmp:
             script = f'''
@@ -166,7 +166,7 @@ menu_extras
         self.assertEqual(
             tasks,
             [
-                "1. NeoRetro Setup & Menu.sh",
+                "1. NeoRetro - Setup & Menu.sh",
                 "2. NeoRetro - Toggle Dark & Light.sh",
                 "3. NeoRetro - Uninstall & Restore.sh",
             ],
@@ -270,7 +270,7 @@ menu_extras
 
 
 _HUB_TASK_FILENAMES = (
-    "1. NeoRetro Setup & Menu.sh",
+    "1. NeoRetro - Setup & Menu.sh",
     "2. NeoRetro - Toggle Dark & Light.sh",
     "3. NeoRetro - Uninstall & Restore.sh",
 )
@@ -322,6 +322,93 @@ class TaskCleanupRuntimeTest(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), "fixture\n", str(path))
         for path in links:
             self.assertTrue(path.is_symlink(), str(path))
+
+    def test_setup_rename_requires_valid_replacement_in_same_real_directory(self) -> None:
+        for method in ("shell", "python"):
+            for replacement in ("missing", "empty", "invalid", "unrelated", "oversized", "symlink", "directory", "valid"):
+                with self.subTest(method=method, replacement=replacement), tempfile.TemporaryDirectory() as td:
+                    root = Path(td)
+                    sub = root / "NeoRetro Tasks"
+                    sub.mkdir()
+                    old = sub / "1. NeoRetro Setup & Menu.sh"
+                    old.write_text("old setup")
+                    new = sub / "1. NeoRetro - Setup & Menu.sh"
+                    if replacement == "empty":
+                        new.touch()
+                    elif replacement == "invalid":
+                        new.write_bytes((SCRIPTS_ROOT / "tasks" / new.name).read_bytes() + b"\nif then\n")
+                    elif replacement == "unrelated":
+                        new.write_text("#!/bin/sh\nexit 0\n")
+                    elif replacement == "oversized":
+                        new.write_bytes((SCRIPTS_ROOT / "tasks" / new.name).read_bytes() + b"#" * 262145)
+                    elif replacement == "symlink":
+                        target = root / "target.sh"
+                        target.write_bytes((SCRIPTS_ROOT / "tasks" / new.name).read_bytes())
+                        new.symlink_to(target)
+                    elif replacement == "directory":
+                        new.mkdir()
+                    elif replacement == "valid":
+                        new.write_bytes((SCRIPTS_ROOT / "tasks" / new.name).read_bytes())
+                    decoy = root / old.name
+                    decoy.write_text("keep")
+                    if method == "shell":
+                        subprocess.run(["sh", "-c", '. "$1"; nrv_cleanup_legacy_tasks', "test", str(NRV_TASK_SH)],
+                                       env={**os.environ, "NRV_TASK_ROOTS": str(root)}, check=True)
+                    else:
+                        nrv_state.cleanup_legacy_tasks(task_roots=(root,))
+                    self.assertEqual(old.exists(), replacement != "valid")
+                    self.assertTrue(decoy.exists())
+
+    def test_old_setup_symlink_is_never_unlinked(self) -> None:
+        for method in ("shell", "python"):
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                sub = root / "NeoRetro Tasks"
+                sub.mkdir()
+                target = root / "user.sh"
+                target.write_text("user data")
+                old = sub / "1. NeoRetro Setup & Menu.sh"
+                old.symlink_to(target)
+                new = sub / "1. NeoRetro - Setup & Menu.sh"
+                new.write_bytes((SCRIPTS_ROOT / "tasks" / new.name).read_bytes())
+                if method == "shell":
+                    subprocess.run(["sh", "-c", '. "$1"; nrv_cleanup_legacy_tasks', "test", str(NRV_TASK_SH)],
+                                   env={**os.environ, "NRV_TASK_ROOTS": str(root)}, check=True)
+                else:
+                    nrv_state.cleanup_legacy_tasks(task_roots=(root,))
+                self.assertTrue(old.is_symlink())
+                self.assertEqual(target.read_text(), "user data")
+
+    def test_running_old_setup_does_not_prevent_migration(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            sub = root / "NeoRetro Tasks"
+            sub.mkdir()
+            old = sub / "1. NeoRetro Setup & Menu.sh"
+            new = sub / "1. NeoRetro - Setup & Menu.sh"
+            new.write_bytes((SCRIPTS_ROOT / "tasks" / new.name).read_bytes())
+            old.write_text('#!/bin/sh\n. "$NRV_HELPER"\nnrv_cleanup_legacy_tasks\necho continued\n')
+            result = subprocess.run(["sh", str(old)], env={**os.environ, "NRV_TASK_ROOTS": str(root),
+                                    "NRV_HELPER": str(NRV_TASK_SH)}, capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.strip(), "continued")
+            self.assertFalse(old.exists())
+            self.assertTrue(new.exists())
+
+    def test_uninstall_removes_both_setup_names(self) -> None:
+        for include_new in (False, True):
+            with self.subTest(include_new=include_new), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                sub = root / "NeoRetro Tasks"
+                sub.mkdir()
+                old = sub / "1. NeoRetro Setup & Menu.sh"
+                new = sub / "1. NeoRetro - Setup & Menu.sh"
+                old.touch()
+                if include_new:
+                    new.touch()
+                subprocess.run(["sh", "-c", '. "$1"; nrv_cleanup_hub_tasks', "test", str(NRV_TASK_SH)],
+                               env={**os.environ, "NRV_TASK_ROOTS": str(root)}, check=True)
+                self.assertFalse(old.exists())
+                self.assertFalse(new.exists())
 
     def test_shell_legacy_cleanup_uses_task_roots_and_counts_only_unlinked_files(self) -> None:
         for shell in SHELLS:
@@ -564,7 +651,7 @@ COMP_DIR="{td}/missing"
             self.assertNotIn("PROMPT_CALLED", res.stdout)
 
     def test_daynight_accent_back_does_not_apply_changes(self) -> None:
-        hub_src = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro Setup & Menu.sh").read_text(encoding="utf-8")
+        hub_src = (SCRIPTS_ROOT / "tasks" / "1. NeoRetro - Setup & Menu.sh").read_text(encoding="utf-8")
         self.assertIn(') || return 0', hub_src)
         self.assertNotIn('|| _apick="$_l_rose"', hub_src)
         self.assertIn('"$_l_back"|*) return 0 ;;', hub_src)
