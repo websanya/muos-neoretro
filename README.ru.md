@@ -8,7 +8,7 @@
 
 ![NeoRetro Dark & Light для muOS Andromeda](assets/previews/social-preview-1280x640-ru.png)
 
-В NeoRetro `v1.3.2` входят темная и светлая темы для muOS 2601 Jacaranda и 2606 Andromeda. Для 2612 Supernova готовится отдельная сборка. Обе темы уже доступны в официальном каталоге [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (встроенный `Theme Download` на консоли). Дополнительно можно поставить пакет Companion, чтобы включить карусель консолей, подобрать заставки под модель консоли и оформить RetroArch.
+В NeoRetro `v1.4.0` входят темная и светлая темы для muOS 2601 Jacaranda, 2606 Andromeda и 2612 Supernova, а также отдельные пакеты Companion под старый и новый формат автозапуска. Обе темы доступны в официальном каталоге [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (встроенный `Theme Download` на консоли).
 
 Для каждого из 5 родных разрешений muOS собрана своя верстка без растягивания из `4:3`. В архивах лежат шрифты *IBM Plex Sans* и *JetBrains Mono*, 6 палитр с синхронной RGB-подсветкой стиков, 1 094 свои монохромные иконки меню, компактная шкала громкости и яркости и непрозрачные 10-шаговые HUD-оверлеи поверх Pickles и RetroArch. Без Companion `Explore` открывается классическим списком, а горизонтальная карусель на 3 карточки включается через `1. NeoRetro - Setup & Menu`.
 
@@ -49,11 +49,11 @@
 
 | Разрешение | Соотношение | Поддерживаемые консоли на muOS | Геометрия раскладки |
 | :--- | :---: | :--- | :--- |
-| **`640×480`** | `4:3` | Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX | Поля `12px`, отступ `8px`, плитки `148×95`, шкала `320×40`, 8 строк |
+| **`640×480`** | `4:3` | Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX, RG ARC-D, RG300X, MagicX Zero 28, XU Mini M, BatleXP G350, GKD Pixel 2, GKD Bubble, GCS H36S | Поля `12px`, отступ `8px`, плитки `148×95`, шкала `320×40`, 8 строк |
 | **`720×480`** | `3:2` | Anbernic RG34XX, RG34XX SP (и RG SP) | Поля `12px`, отступ `8px`, плитки `168×95`, шкала `320×40`, колонки `344/344` |
-| **`720×720`** | `1:1` | Anbernic RG CubeXX | Поля `12px`, отступ `8px`, плитки `168×168`, шкала `360×44`, 11 строк |
-| **`1024×768`** | `4:3` | TrimUI Brick | Поля `14px`, отступ `12px`, плитки `240×154`, шкала `512×64`, HiDPI `1.6×` |
-| **`1280×720`** | `16:9` | TrimUI Smart Pro и вывод по Mini-HDMI на ТВ | Поля `14px`, отступ `12px`, плитки `304×150`, шкала `480×60`, колонки `620/620` |
+| **`720×720`** | `1:1` | Anbernic RG CubeXX, Powkiddy RGB30 | Поля `12px`, отступ `8px`, плитки `168×168`, шкала `360×44`, 11 строк |
+| **`1024×768`** | `4:3` | TrimUI Brick, Brick Pro, Powkiddy RGB20 Pro | Поля `14px`, отступ `12px`, плитки `240×154`, шкала `512×64`, HiDPI `1.6×` |
+| **`1280×720`** | `16:9` | TrimUI Smart Pro, Smart Pro S и вывод по Mini-HDMI на ТВ | Поля `14px`, отступ `12px`, плитки `304×150`, шкала `480×60`, колонки `620/620` |
 
 ---
 
@@ -61,7 +61,7 @@
 
 ### 1. Установка темы
 
-Для Supernova возьмите файлы из одной тестовой сборки. В [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) и Theme Download пока лежат более ранние версии.
+Файлы `v1.4.0` скачивайте в [GitHub Releases](https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0). В каталоге Theme Download может временно оставаться более ранняя версия.
 
 1. Выберите `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm` или оба файла.
 2. Скопируйте архивы без распаковки прямо в `SD1/ARCHIVE/` или `SD2/ARCHIVE/`. Если скопировать папку комплекта целиком, Archive Manager не увидит файлы внутри нее.
@@ -80,14 +80,14 @@ Companion работает через Task Toolkit и использует вс�
 
 | muOS | Архив Companion |
 | --- | --- |
-| 2601 Jacaranda или 2606 Andromeda | [`NeoRetro-Companion.muxzip`](https://github.com/websanya/muos-neoretro/releases) |
-| 2612 Supernova (тестовая сборка) | `dist/NeoRetro-Companion-Supernova.muxzip` |
+| 2601 Jacaranda или 2606 Andromeda | [`NeoRetro-Companion.muxzip`](https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0) |
+| 2612 Supernova | [`NeoRetro-Companion-Supernova.muxzip`](https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0) |
 
 Если переносите настройки с прежней прошивки на Supernova, до установки Companion откройте **Configuration → Storage**. Для **User Hook Scripts** выберите карту со старой папкой `MUOS/init/`.
 
 Включите NeoRetro Dark или Light в Theme Picker. Установите выбранный архив кнопкой **A** в **Applications → Archive Manager**. Затем откройте **Applications → Task Toolkit → NeoRetro Tasks → 1. NeoRetro - Setup & Menu** и выберите режим.
 
-В релизе v1.3.2 первый пункт называется **1. NeoRetro Setup & Menu**. В тестовой сборке после NeoRetro стоит дефис.
+В релизах до v1.4.0 первый пункт называется **1. NeoRetro Setup & Menu**. Начиная с v1.4.0 после NeoRetro стоит дефис.
 
 На Supernova галочка в Archive Manager остается даже после удаления. Откройте **Task Toolkit → NeoRetro Tasks**. Если после обновления видны два пункта Setup или старые задачи без номеров, запустите **1. NeoRetro - Setup & Menu** с дефисом. Выйдите из Setup и заново откройте Task Toolkit.
 

@@ -8,7 +8,7 @@
 
 ![NeoRetro Dark & Light for muOS Andromeda](assets/previews/social-preview-1280x640.png)
 
-NeoRetro (`v1.3.2`) is a Dark and Light theme pair for muOS 2601 Jacaranda and 2606 Andromeda, with an optional Companion pack. Support for 2612 Supernova is in testing.
+NeoRetro (`v1.4.0`) is a Dark and Light theme pair for muOS 2601 Jacaranda, 2606 Andromeda, and 2612 Supernova, with matching Companion packs for legacy and Supernova startup layouts.
 
 Both themes are available on [theme.muos.dev](https://theme.muos.dev/?search=NeoRetro) (on-device Theme Download) and ship dedicated layouts for all 5 native muOS resolutions (`640×480` to `1280×720`) with *IBM Plex Sans* and *JetBrains Mono* fonts. Together, both themes include 6 color alternates with matching stick RGB configs, 1,094 custom monochrome menu glyphs, compact volume and brightness bars, opaque `0..9` in-game HUDs over Pickles and RetroArch, built-in console folder cards (`catalogue/Folder/box/`) for standalone installs, and a soft borderless right-hand stage.
 
@@ -49,11 +49,11 @@ Support on [Boosty](https://boosty.to/websanya) helps me test both themes on han
 
 | Resolution | Aspect | Supported muOS handhelds | Layout geometry |
 | :--- | :---: | :--- | :--- |
-| **`640×480`** | `4:3` | Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX | `12px` margin, `8px` gutter, `148×95` tiles, `320×40` bar, 8-row lists |
+| **`640×480`** | `4:3` | Anbernic RG40XX H/V, RG35XX Plus/H/SP/2024/Pro, RG28XX, RG ARC-D, RG300X, MagicX Zero 28, XU Mini M, BatleXP G350, GKD Pixel 2, GKD Bubble, GCS H36S | `12px` margin, `8px` gutter, `148×95` tiles, `320×40` bar, 8-row lists |
 | **`720×480`** | `3:2` | Anbernic RG34XX, RG34XX SP (and RG SP) | `12px` margin, `8px` gutter, `168×95` tiles, `320×40` bar, `344/344` split |
-| **`720×720`** | `1:1` | Anbernic RG CubeXX | `12px` margin, `8px` gutter, `168×168` tiles, `360×44` bar, 11-row lists |
-| **`1024×768`** | `4:3` | TrimUI Brick | `14px` margin, `12px` gutter, `240×154` tiles, `512×64` bar, `1.6×` HiDPI fonts |
-| **`1280×720`** | `16:9` | TrimUI Smart Pro & Mini-HDMI TV output | `14px` margin, `12px` gutter, `304×150` tiles, `480×60` bar, `620/620` split |
+| **`720×720`** | `1:1` | Anbernic RG CubeXX, Powkiddy RGB30 | `12px` margin, `8px` gutter, `168×168` tiles, `360×44` bar, 11-row lists |
+| **`1024×768`** | `4:3` | TrimUI Brick, Brick Pro, Powkiddy RGB20 Pro | `14px` margin, `12px` gutter, `240×154` tiles, `512×64` bar, `1.6×` HiDPI fonts |
+| **`1280×720`** | `16:9` | TrimUI Smart Pro, Smart Pro S & Mini-HDMI TV output | `14px` margin, `12px` gutter, `304×150` tiles, `480×60` bar, `620/620` split |
 
 ---
 
@@ -61,7 +61,7 @@ Support on [Boosty](https://boosty.to/websanya) helps me test both themes on han
 
 ### 1. Install a theme
 
-For Supernova, use files from the same test build. [GitHub Releases](https://github.com/websanya/muos-neoretro/releases) and Theme Download still carry earlier builds.
+Download `v1.4.0` files from [GitHub Releases](https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0). Theme Download may serve an older release until the catalog updates.
 
 1. Choose `NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`, or both.
 2. Copy the unopened archives directly into `SD1/ARCHIVE/` or `SD2/ARCHIVE/`. Archive Manager skips files inside nested folders.
@@ -80,14 +80,14 @@ Choose one archive for your firmware and copy it to `ARCHIVE/`.
 
 | muOS | Companion archive |
 | --- | --- |
-| 2601 Jacaranda or 2606 Andromeda | [`NeoRetro-Companion.muxzip`](https://github.com/websanya/muos-neoretro/releases) |
-| 2612 Supernova (experimental build) | `dist/NeoRetro-Companion-Supernova.muxzip` |
+| 2601 Jacaranda or 2606 Andromeda | [`NeoRetro-Companion.muxzip`](https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0) |
+| 2612 Supernova | [`NeoRetro-Companion-Supernova.muxzip`](https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0) |
 
 If you are upgrading to Supernova, open **Configuration → Storage** before installing Companion. Set **User Hook Scripts** to the card with your old `MUOS/init/` folder.
 
 Select NeoRetro Dark or Light in Theme Picker. Press **A** on the matching archive in **Applications → Archive Manager**. Then open **Applications → Task Toolkit → NeoRetro Tasks → 1. NeoRetro - Setup & Menu** and choose a preset.
 
-The public v1.3.2 release calls the first entry **1. NeoRetro Setup & Menu**. The development build adds the hyphen.
+Releases before v1.4.0 call the first entry **1. NeoRetro Setup & Menu**. Starting in v1.4.0, the hyphen is included.
 
 On Supernova, Archive Manager keeps the check mark after you uninstall a package. Look for **Task Toolkit → NeoRetro Tasks**. After an upgrade you may see two Setup entries or older tasks without numbers. Open **1. NeoRetro - Setup & Menu** (the one with the hyphen). Exit Setup and reopen Task Toolkit to refresh the list.
 

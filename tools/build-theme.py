@@ -54,7 +54,7 @@ FONT_SANS_SEMI = FONTS_DIR / "IBMPlexSans-SemiBold.ttf"
 FONT_MONO_BOLD = FONTS_DIR / "JetBrainsMono-Bold.ttf"
 
 THEME_VERSION = "2601.0_JACARANDA"
-RELEASE_SEMVER = "1.4.0-rc.6"
+RELEASE_SEMVER = "1.4.0"
 AUTHOR_HANDLE = "Websanya"
 REPO_URL = "https://github.com/websanya/muos-neoretro"
 

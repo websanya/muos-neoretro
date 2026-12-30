@@ -6,22 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
 ### Added
 - Added optional author and support information to Companion, with an offline QR saved to Screenshots on request. Both themes include the support address in their credits.
 - Theme Lab now opens the boot, reboot and shutdown screens with the colors of the selected NeoRetro palette.
-- Added a Companion archive for muOS 2612 Supernova. It runs from `hook/startup/` and imports the schedule and cover backups from older installations. Jacaranda and Andromeda still use the original `init/` archive.
+- Added a Companion archive for muOS 2612 Supernova. It runs from `hook/startup/` and imports the schedule and cover backups from older installations. Jacaranda and Andromeda still use the original `init/` archive ([#21](https://github.com/websanya/muos-neoretro/pull/21)).
 - Added Restart, Trophy and Extension glyphs to both themes.
-- Device Personalizer now recognizes 32 board IDs from muOS 2612 Supernova, including TrimUI Smart Pro S and Brick Pro, MagicX Zero 28 and XU Mini M, Powkiddy RGB30 and RGB20 Pro, Anbernic RG ARC-D, RG Vita Pro, RG300X and RG35XX 2024/Pro, BatleXP G350, GKD Pixel 2 and Bubble, and GCS H36S. Boards without a dedicated or shared-shell render use `neoretro_emblem.png`, and screens outside the 5 native theme resolutions (`480×320` on V10 and `1920×1080` on RG Vita Pro) fall back to `640×480` theme assets.
+- Device Personalizer now recognizes 32 board IDs from muOS 2612 Supernova, including TrimUI Smart Pro S and Brick Pro, MagicX Zero 28 and XU Mini M, Powkiddy RGB30 and RGB20 Pro, Anbernic RG ARC-D, RG Vita Pro, RG300X and RG35XX 2024/Pro, BatleXP G350, GKD Pixel 2 and Bubble, and GCS H36S. Boards without a dedicated or shared-shell render use `neoretro_emblem.png`, and screens outside the 5 native theme resolutions (`480×320` on V10 and `1920×1080` on RG Vita Pro) fall back to `640×480` theme assets. Tested live on RG40XX H ([#12](https://github.com/websanya/muos-neoretro/issues/12)).
 
 ### Fixed
-- Theme Picker now shows the current Home and volume bar previews for both palettes at 640×480.
+- Theme Picker now shows the current Home and volume bar previews for both palettes at 640×480 ([#21](https://github.com/websanya/muos-neoretro/pull/21)).
 - Removing Companion or disabling its background tasks keeps startup enabled when muOS Observer still uses it.
 - When an update replaces your handheld on the Content card or grid, open Setup & Menu to restore it. Setup keeps custom images.
 - Setup now restores the Explore background and layout after a theme update resets Hybrid or Carousel to List. It keeps custom layouts.
 - Restored the larger center tile in the Explore carousel. On Supernova, choosing As in Screenshots for the first time hides empty folders and shows item counts. Later runs keep your changes.
 - Kept the Home icons inside their cards and aligned the names of all three Task Toolkit entries.
 - Updated the version on the personalized Content banner after theme upgrades. Setup and Uninstall now leave manually replaced Content artwork in place.
-- Applied the scheduled palette earlier during startup. Preserved manually edited artwork, folder layouts and disabled sleep timers during setup and removal.
+- Applied the scheduled palette earlier during startup. Preserved manually edited artwork, folder layouts and disabled sleep timers during setup and removal ([#12](https://github.com/websanya/muos-neoretro/issues/12)).
 
 ## [1.3.2] - 2026-12-26
 
