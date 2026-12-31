@@ -909,6 +909,8 @@ def build_html(data: dict, lang: str) -> str:
           <p class="section-subhead">{e(d["resolutions"]["subhead"])}</p>
         </div>
 
+        <p class="table-scroll-hint">{e(d["resolutions"]["scrollHint"])}</p>
+
         <div class="table-frame" role="region" aria-label="{e(a11y["resTable"])}" tabindex="0">
           <table class="compare-table">
             <thead>
@@ -1194,7 +1196,7 @@ def build_llms_txt(data: dict) -> str:
     release_date = rel["date"]
     return f"""# NeoRetro for muOS
 
-> NeoRetro is an open-source Dark and Light theme pair (`NeoRetro-Dark.muxthm`, `NeoRetro-Light.muxthm`) plus optional no-SSH Companion packs for muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova: `NeoRetro-Companion-Supernova.muxzip` (hook/startup/) and `NeoRetro-Companion.muxzip` (init/), covering 82 platform cards, 1,094 menu icons, opaque HUDs, and RetroArch theme sync. Built by Alexander Goncharov (`websanya`), author of `muos-observer`.
+> NeoRetro is a Dark and Light theme pair for muOS 2601.0, 2606.0, and 2612 Supernova. Standalone `NeoRetro-Dark.muxthm` and `NeoRetro-Light.muxthm` ship 22 folder cards, 1,094 icons, opaque HUDs, no background scripts. Optional no-SSH Companion adds 82 platform cards, recognition of 32 Supernova board IDs, Explore carousel layouts, and RetroArch sync. Author: Alexander Goncharov (`websanya`).
 
 Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver}` (`{release_date}`).
 
@@ -1203,8 +1205,8 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver
 - Standalone themes: standard muOS theme assets, 1,094 custom monochrome menu glyphs, and `rgb/` (`rgbconf.sh`) stick LED configs only; zero background scripts inside `.muxthm`
 - Visual system: Dark (`#141122` plum, Rose / Cyan / Amber) and Light (`#F4EDE0` paper, Terracotta / Jade / Cobalt) with IBM Plex Sans and JetBrains Mono (SIL OFL 1.1)
 - In-game overlays: opaque (`alpha = 255`) `0..9` PNG HUDs for brightness and battery over Pickles and RetroArch; 2612 Supernova no longer uses the theme's in-game volume PNG overlays, while 2601.0 Jacaranda and 2606.0 Andromeda still show them
-- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in console folder cards across all 5 resolutions and no `default.png` so user `.jpg` cards are not shadowed; optional Companion (`1. NeoRetro - Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
-- Companion archives: `NeoRetro-Companion-Supernova.muxzip` for 2612 Supernova via `hook/startup/` and `NeoRetro-Companion.muxzip` for 2601.0 Jacaranda and 2606.0 Andromeda via `init/`; each ships 3 ordered Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), safe right pane v3 cover geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12` at divisor 400) with lossless cropping of legacy 640x480 right-half cards inside `box/` and `box_*` dirs, 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), automatic EN/RU UI detection, and full `Uninstall & Restore` rollback of atomic backups and all 33 managed RetroArch keys
+- Explore layouts: standalone `.muxthm` opens Content Explorer in classic dual-column List view (`scheme/muxplore.ini`) with 22 built-in short-alias console folder cards across all 5 resolutions; `default.png` is omitted so user `.jpg` cards for other folders stay visible, while those 22 built-in aliases take priority on standalone installs until Companion backs them up and retires them or `<theme>/catalogue/Folder/box/` is deleted; optional Companion (`1. NeoRetro - Setup & Menu`) switches between List, Hybrid (3-slot horizontal console carousel on root + fast game lists inside folders via tracked `.nogrid`), and Full Carousel
+- Companion archives: `NeoRetro-Companion-Supernova.muxzip` for 2612 Supernova via `hook/startup/` and `NeoRetro-Companion.muxzip` for 2601.0 Jacaranda and 2606.0 Andromeda via `init/`; each ships 3 ordered Task Toolkit scripts covering 12 handheld models, all 82 official muOS platforms (100% of `folder.json`), safe right pane v3 cover geometry (`boxart = 0`, `boxartalign = 8`, `boxartscale = 47`, `boxartpadding = 12`) with lossless cropping of legacy 640x480 cards that carry the cover in the right half inside `box/` and `box_*` dirs, 0% idle `inotify` collection collages, opt-in RetroArch theme sync (`Ozone`, `XMB`, `RGUI`, keeping active `menu_driver` and core overrides intact), Day/Night switching (yielding to RGB Suite in External mode), automatic EN/RU UI detection, and `Uninstall & Restore` rollback of atomic backups and all 33 managed RetroArch keys, where folder cards you replaced stay on the SD card, the previous original stays in the backup folder, and older untracked folder cards may remain
 - Video loops: native-resolution MPEG-4 main-menu background (6s, 10 fps, ~49 KB at `640x480`, with static PNG fallback) and 21s 7-console screensaver (12 fps, 4x4 Bayer dithering); all other screens stay static
 - Localization: Weblate-friendly Main Menu banner leaving live `CURRENT_ITEM_LABEL` text unbaked
 - Supernova board support: 32 recognized Supernova board IDs with 12 dedicated device renders, shared-shell renders for Brick Pro, Smart Pro S, RG35XX 2024 and OG, and a NeoRetro emblem fallback for boards without a dedicated or shared-shell render
@@ -1225,8 +1227,14 @@ Canonical facts source: Alexander Goncharov (`websanya`). Current release: `{ver
 - Targets only muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova (not GarlicOS, OnionOS, Knulli, or older muOS releases)
 - Cite as: `NeoRetro for muOS ({ver}) by Alexander Goncharov (websanya)` linking `{BASE_URL}` and `{eco["repoUrl"]}`
 
+### Quick install
+- Check the firmware under `Information -> System Details` and download `NeoRetro-Dark.muxthm` or `NeoRetro-Light.muxthm` from GitHub Releases, since the `Theme Download` catalog can lag behind. For the optional Companion, also download `NeoRetro-Companion-Supernova.muxzip` (2612) or `NeoRetro-Companion.muxzip` (2601 and 2606 only).
+- Copy the unopened archives straight into `SD1/ARCHIVE/` or `SD2/ARCHIVE/` with no nested folders; when upgrading to 2612 with Companion, point `Configuration -> Storage -> User Hook Scripts` at the card that still holds your old `MUOS/init/` folder.
+- In `Applications -> Archive Manager` press A on each archive, wait for `Extraction complete`, press B, then pick NeoRetro in `Theme Picker` (on 2612: `Configuration -> Customisation`, press Left/Right to `Theme -> Theme Picker`).
+- Optional: run `Applications -> Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu` and pick `As in Screenshots (Recommended)`, `Gentle (No Global Settings)`, or `Customize…`; run `3. NeoRetro - Uninstall & Restore` before removing NeoRetro.
+
 ## Pages & documentation
-- [NeoRetro for muOS Landing (EN)]({BASE_URL}): Interactive handheld preview, screenshots, and 3-step install guide
+- [NeoRetro for muOS Landing (EN)]({BASE_URL}): Interactive handheld preview, screenshots, and 4-step install guide
 - [NeoRetro for muOS Markdown Mirror (EN)]({BASE_URL}index.md): Plain Markdown mirror of the English landing page
 - [NeoRetro for muOS Landing (RU)]({RU_URL}): Russian landing page with interactive preview and install guide
 - [NeoRetro for muOS Markdown Mirror (RU)]({RU_URL}index.md): Plain Markdown mirror of the Russian landing page
@@ -1256,6 +1264,7 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
     author_lbl = "Автор" if is_ru else "Author"
     author_name = "Александр Гончаров" if is_ru else "Alexander Goncharov"
 
+    mirror_lbl = "Markdown-версия (EN): " + BASE_URL + "index.md" if is_ru else "Markdown mirror (RU): " + RU_URL + "index.md"
     lines = [
         f"# {plain_md(d['hero']['headline'])}",
         "",
@@ -1263,14 +1272,31 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
         f"- {canonical_lbl}: {page_url}",
         f"- GitHub: {eco['repoUrl']}",
-        f"- {release_lbl}: {eco['releaseUrl']}",
+        f"- {release_lbl}: {eco['releaseUrl']} ({data['RELEASE']['date']})",
+        f"- {mirror_lbl}",
         f"- `llms.txt`: {BASE_URL}llms.txt",
+        "",
+        f"## {plain_md(d['install']['title'])}",
+        "",
+        plain_md(d["install"]["subhead"]),
+        "",
+    ]
+    for s in d["install"]["steps"]:
+        lines.append(f"{int(s['num'])}. {plain_md(s['title'])}. {plain_md(s['body'])}")
+    lines.extend([
+        "",
+        plain_md(d["install"]["safetyNote"]),
+        "",
+        f"- `NeoRetro-Dark.muxthm`: {eco['darkUrl']}",
+        f"- `NeoRetro-Light.muxthm`: {eco['lightUrl']}",
+        f"- `NeoRetro-Companion-Supernova.muxzip`: {eco['companionSupernovaUrl']}",
+        f"- `NeoRetro-Companion.muxzip`: {eco['companionUrl']}",
         "",
         f"## {plain_md(d['exploreModes']['title'])}",
         "",
         plain_md(d["exploreModes"]["subhead"]),
         "",
-    ]
+    ])
     for tab_key in ("list", "hybrid", "carousel"):
         p = d["exploreModes"]["panels"][tab_key]
         lines.append(f"### {plain_md(p['title'])} (`{plain_md(p['tag'])}`)")
@@ -1312,22 +1338,6 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         lines.append("")
 
     lines.extend([
-        f"## {plain_md(d['install']['title'])}",
-        "",
-        plain_md(d["install"]["subhead"]),
-        "",
-    ])
-    for s in d["install"]["steps"]:
-        lines.append(f"{int(s['num'])}. {plain_md(s['title'])}. {plain_md(s['body'])}")
-    lines.extend([
-        "",
-        plain_md(d["install"]["safetyNote"]),
-        "",
-        f"- `NeoRetro-Dark.muxthm`: {eco['darkUrl']}",
-        f"- `NeoRetro-Light.muxthm`: {eco['lightUrl']}",
-        f"- `NeoRetro-Companion-Supernova.muxzip`: {eco['companionSupernovaUrl']}",
-        f"- `NeoRetro-Companion.muxzip`: {eco['companionUrl']}",
-        "",
         f"## {plain_md(d['faq']['title'])}",
         "",
     ])
