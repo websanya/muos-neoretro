@@ -1,20 +1,37 @@
-# Темы NeoRetro Dark и Light для muOS Andromeda и Supernova.
+# Темы NeoRetro Dark и Light для muOS Andromeda и Supernova
 
-> Темная и светлая темы для всех 5 родных размеров экрана muOS, на 2601.0 Jacaranda, 2606.0 Andromeda и 2612 Supernova: 82 карточки консолей, 1 094 свои иконки меню и непрозрачные оверлеи поверх игр. Темы работают сами по себе, а пакеты Companion без SSH добавляют карусель Explore, рамки для обложек и оформление RetroArch.
+> Темная и светлая темы для всех 5 родных размеров экрана muOS на 2601.0 Jacaranda, 2606.0 Andromeda и 2612 Supernova, собраны под MustardOS (muOS). Самостоятельные архивы .muxthm дают 22 встроенные карточки папок, 1 094 свои иконки меню и непрозрачные оверлеи поверх игр без фоновых служб. Пакеты Companion без SSH по желанию добавляют 82 карточки систем, карусель Explore, рамки для обложек и оформление RetroArch.
 
 - Каноническая страница: https://websanya.github.io/muos-neoretro/ru/
 - GitHub: https://github.com/websanya/muos-neoretro
-- Релиз `v1.4.0`: https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0
+- Релиз `v1.4.0`: https://github.com/websanya/muos-neoretro/releases/tag/v1.4.0 (2026-12-30)
+- Markdown-версия (EN): https://websanya.github.io/muos-neoretro/index.md
 - `llms.txt`: https://websanya.github.io/muos-neoretro/llms.txt
+
+## Установка на muOS Andromeda или Supernova за 4 шага
+
+Обе темы .muxthm работают сами по себе и открывают Explore списком с 22 встроенными карточками папок и 1 094 иконками. NeoRetro-Companion-Supernova.muxzip рассчитан на 2612, а NeoRetro-Companion.muxzip только на 2601 и 2606; оба по желанию и добавляют 82 карточки систем, виды Explore, безопасную геометрию правой панели, темы RetroArch и смену День/Ночь.
+
+1. Проверьте версию muOS и скачайте архивы. Откройте Information -> System Details и убедитесь, что у вас 2601, 2606 или 2612. Архивы .muxthm берите из GitHub Releases, потому что каталог Theme Download иногда отстает. Для Companion выбирайте NeoRetro-Companion-Supernova.muxzip на 2612 Supernova либо NeoRetro-Companion.muxzip только на 2601 и 2606.
+2. Скопируйте архивы в ARCHIVE/. Скопируйте архивы без распаковки прямо в SD1/ARCHIVE/ или SD2/ARCHIVE/ без вложенных папок. При переходе на 2612 с Companion в Configuration -> Storage -> User Hook Scripts выберите карту, где лежит ваша старая папка MUOS/init/. Пресет «Как на скриншотах» сам включает User Hook Scripts для фоновых задач; при необходимости включите Configuration -> General Settings -> Advanced -> User Hook Scripts вручную.
+3. Установите через Archive Manager. Откройте Applications -> Archive Manager, нажмите A на каждом архиве, дождитесь Extraction complete и нажмите B. Затем выберите NeoRetro в Theme Picker: на 2612 откройте Configuration -> Customisation и кнопками Left/Right дойдите до Theme -> Theme Picker, а на 2601 и 2606 откройте Configuration -> Customisation -> Theme Picker.
+4. Запустите настройку Companion (по желанию). Откройте Applications -> Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu и выберите «Как на скриншотах (рекомендуется)», «Бережно (без системных настроек)» или «Выбрать вручную…». Перед удалением NeoRetro или окончательным переходом на другую тему запустите 3. NeoRetro - Uninstall & Restore.
+
+NeoRetro рассчитан только на muOS 2601, 2606 и 2612, а основные темы .muxthm вообще не трогают RetroArch, настройки обложек и Pickles. Синхронизация RetroArch в Companion включается по желанию и сохраняет ваш движок и настройки ядер. Безопасная геометрия правой панели удерживает обычные обложки внутри правого столбца без растяжки на весь экран, старые полноширинные карточки 640×480 с обложкой в правой половине режутся без потерь в папках box/ и box_* с атомарными резервными копиями, а Uninstall & Restore возвращает исходные файлы и все 33 ключа RetroArch.
+
+- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Dark.muxthm
+- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Light.muxthm
+- `NeoRetro-Companion-Supernova.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Companion-Supernova.muxzip
+- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Companion.muxzip
 
 ## Три режима списка игр прямо на консоли
 
-Самостоятельные темы .muxthm сразу открывают Content Explorer классическим списком и уже содержат 22 встроенные карточки систем. С пакетом Companion список, гибрид и полную карусель выбирают в сценарии Setup & Menu.
+Самостоятельные темы .muxthm сразу открывают Content Explorer классическим списком и уже содержат 22 встроенные карточки систем для всех 5 разрешений. С пакетом Companion список, гибрид и полную карусель выбирают в сценарии Setup & Menu.
 
 ### Двухколоночный список и ниша под обложки (`Только тема`)
 Режим по умолчанию для самостоятельных архивов .muxthm, работает без Companion. Обложки любого формата ложатся ровно в мягкую нишу без рамок в правой части экрана, без рамки внутри рамки.
 - Большие библиотеки ROM прокручиваются мгновенно: на экране помещается от 8 до 11 строк.
-- Внутри 22 встроенные карточки систем для всех 5 разрешений, а default.png намеренно отсутствует, так что ваши обложки .jpg не перекрываются.
+- Внутри 22 встроенные карточки систем для всех 5 разрешений, а default.png намеренно отсутствует, поэтому ваши обложки .jpg в других папках видны. Короткие алиасы встроенных PNG имеют приоритет в самостоятельной теме, пока Companion не сделает копию и не уберет их, либо пока вы не удалите <theme>/catalogue/Folder/box/.
 - В любой момент можно вернуться сюда через Setup & Menu или Uninstall & Restore.
 
 ### Карусель консолей и быстрый список игр внутри (`Карусель систем + список игр`)
@@ -54,7 +71,7 @@
 
 ## Настройка на консоли, 82 карточки систем и откат без SSH
 
-Внутри 3 упорядоченных сценария Task Toolkit на встроенном Python и ImageMagick. Интерфейс сам переключается на EN или RU по языку muOS. Выбирайте только графику без фоновых служб, полную настройку или выборочные модули.
+Внутри 3 упорядоченных сценария Task Toolkit на встроенном Python и ImageMagick. Интерфейс сам переключается на EN или RU по языку muOS. Пресеты: «Как на скриншотах (рекомендуется)», «Бережно (без системных настроек)» или «Выбрать вручную…».
 
 ### Понятная настройка на консоли (3 сценария Task Toolkit)
 Прямо в Task Toolkit доступны 1. NeoRetro - Setup & Menu с графикой и видами Explore, 2. NeoRetro - Toggle Dark & Light с пошаговым прогрессом и 3. NeoRetro - Uninstall & Restore.
@@ -62,32 +79,17 @@
 ### 100% официальных систем и арта (82 системы · 32 платы)
 Распознает 32 идентификатора плат Supernova (12 отдельных рендеров Anbernic и TrimUI, общие корпуса для Brick Pro, Smart Pro S, RG35XX 2024 и OG, эмблема NeoRetro как запасной вариант; V10 480×320 и RG Vita Pro 1920×1080 используют ассеты 640×480) и закрывает все 82 официальные платформы muOS.
 
-### Единые монохромные иконки меню (1 094 свои иконки)
-Все пункты Settings, Task Toolkit, Archive Manager и Apps получили отрисованные векторные иконки в стиле NeoRetro вместо пустых мест и разрозненной графики.
+### Обложки ровно по правому столбцу (Карточки в размер правой панели)
+Геометрия правой панели применяется при выборе «Как на скриншотах» или при включении модуля обложек в «Выбрать вручную…» («Бережно» не трогает visual/*). Карточки v3 рисуются 1-в-1 внутри правого столбца, а сырые обложки любого размера остаются в правом столбце без растяжки на весь экран. Старые полноширинные карточки 640×480 с обложкой в правой половине режутся без потерь в папках box/ и box_*, а оригиналы сначала уходят в резервную копию.
 
 ### Темы RetroArch по желанию (3 стиля RetroArch)
 Красит Ozone, XMB или RGUI в текущую палитру Dark или Light и акцент. По умолчанию сохраняет ваш движок меню и не трогает переопределения ядер и ремапы.
 
-### Коллажи и смена День/Ночь (0% CPU · RGB Suite safe)
+### Коллажи и смена День/Ночь (0% CPU · совместимо с RGB Suite)
 Пересобирает коллажи коллекций из 1–4 обложек только при изменениях и замирает во время игры. Смена День/Ночь переключает тему, обложки и RetroArch, уступая RGB Suite в режиме External.
 
 ### Чистый откат в один запуск (Сначала бэкап)
-Перед любой правкой создается резервная копия. Uninstall & Restore останавливает фоновые задачи, убирает метки карусели и возвращает исходные настройки обложек и все 33 ключа RetroArch.
-
-## Установка на muOS Andromeda или Supernova за 3 шага
-
-Обе темы .muxthm работают сами по себе и открывают Explore списком. Пакеты NeoRetro-Companion.muxzip (2601 и 2606) и NeoRetro-Companion-Supernova.muxzip (2612) ставьте по желанию, если нужна графика под вашу модель, все 82 карточки систем, виды Explore, безопасная геометрия правой панели, темы RetroArch или смена День/Ночь.
-
-1. Скопируйте архивы в ARCHIVE/. Скачайте NeoRetro-Dark.muxthm и/или NeoRetro-Light.muxthm (а при желании NeoRetro-Companion.muxzip для 2601/2606 или NeoRetro-Companion-Supernova.muxzip для 2612) в папку SD1/ARCHIVE/ или SD2/ARCHIVE/.
-2. Установите через Archive Manager. Откройте Applications -> Archive Manager на консоли, установите архивы и выберите тему в Configuration -> Customisation -> Theme Picker.
-3. Запустите мастер Companion (по желанию). Если ставили NeoRetro-Companion.muxzip или NeoRetro-Companion-Supernova.muxzip, откройте Applications -> Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu. Позже вид Explore и тему RetroArch можно менять в любой момент.
-
-Основные темы .muxthm вообще не трогают RetroArch, настройки обложек и Pickles. Синхронизация RetroArch в Companion включается по желанию и сохраняет ваш движок и настройки ядер, безопасная геометрия правой панели удерживает обычные обложки внутри панели без растяжки на весь экран, старые обложки 640x480 режутся без потерь в папках box/ и box_* с атомарными резервными копиями, а Uninstall & Restore возвращает исходные файлы и все 33 ключа RetroArch.
-
-- `NeoRetro-Dark.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Dark.muxthm
-- `NeoRetro-Light.muxthm`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Light.muxthm
-- `NeoRetro-Companion-Supernova.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Companion-Supernova.muxzip
-- `NeoRetro-Companion.muxzip`: https://github.com/websanya/muos-neoretro/releases/download/v1.4.0/NeoRetro-Companion.muxzip
+Перед любой правкой создается резервная копия. Uninstall & Restore останавливает фоновые задачи, убирает метки карусели и возвращает исходные настройки обложек и все 33 ключа RetroArch. Карточки папок, которые вы заменили, остаются на SD-карте, прежний оригинал лежит в папке резервных копий, а старые карточки без записи о создании могут остаться.
 
 ## Частые вопросы
 
@@ -101,10 +103,10 @@
 Да, через синхронизацию RetroArch по желанию в NeoRetro Companion (NeoRetro-Companion-Supernova.muxzip для 2612 или NeoRetro-Companion.muxzip для 2601/2606; Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu). По умолчанию сохраняется ваш текущий menu_driver, переопределения ядер и ремапы не трогаются, темы переключаются вместе с Днем/Ночью, а Uninstall & Restore возвращает исходные значения всех 33 ключей.
 
 ### Подходит ли NeoRetro для TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480) и TrimUI Smart Pro (1280×720)?
-Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и оверлеи 0..9 без растягивания макета 4:3. На живом железе тема проверена на Anbernic RG 40XX H (640×480), а все 5 разрешений проверены переключением экрана по инструкции muOS FAQ #48.
+Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и оверлеи 0..9 без растягивания макета 4:3. Вживую тема проверена на Anbernic RG 40XX H (640×480) под muOS 2606.0 Andromeda и 2612 Supernova, а остальные 4 разрешения проверены на консоли переключением экрана по muOS FAQ #48. Экраны вне 5 родных разрешений (V10 480×320, RG Vita Pro 1920×1080) используют оформление 640×480.
 
 ### Работает ли тема с Pickles в muOS 2606.0 Andromeda и 2612 Supernova?
-Да. Pickles автоматически подхватывает цвета, шрифты, иконки и списки активной темы. На 2601.0 Jacaranda и 2606.0 Andromeda непрозрачные оверлеи 0..9 NeoRetro рисуются поверх Pickles и RetroArch. В 2612 Supernova прошивка больше не использует PNG-оверлеи громкости из тем, при этом Theme Lab подхватывает JSON-палитры экранов загрузки, перезагрузки и выключения, а иконки рисуются в исходном размере.
+Да. Pickles автоматически подхватывает цвета, шрифты, иконки и списки активной темы. На 2601.0 Jacaranda и 2606.0 Andromeda непрозрачные оверлеи 0..9 NeoRetro рисуются поверх Pickles и RetroArch. В 2612 Supernova прошивка больше не читает PNG-оверлеи громкости из темы, поэтому шкала рисуется самой прошивкой, а Theme Lab по-прежнему подхватывает JSON-палитры экранов загрузки, перезагрузки и выключения, и иконки рисуются в исходном размере.
 
 ### Можно ли переключаться между горизонтальной каруселью Explore и обычными списками игр?
 Да. Самостоятельные темы по умолчанию открывают список. С установленным NeoRetro Companion вид выбирается в сценарии 1. NeoRetro - Setup & Menu: список, гибридный режим (карусель консолей в корне и быстрые списки игр внутри папок) или полная карусель. При обновлении с v1.2.0 Hybrid или Full Carousel обновите темы вместе с Companion и запустите Setup & Menu заново.
@@ -113,7 +115,7 @@
 Да. Верхний баннер главного меню оставляет место под штатные переводы интерфейса muOS из Weblate и не запекает английские заголовки в фоновую картинку.
 
 ### Не конфликтует ли Companion с RGB Suite, Scrappy, Artie и Boxart Buddy?
-Нет. Ночное затемнение подсветки уступает RGB Suite в режиме External. Setup задает безопасную геометрию правой панели (boxart = 0, boxartalign = 8, boxartscale = 47, boxartpadding = 12 при делителе 400), поэтому обычные обложки ложатся внутри правой панели без растяжки на весь экран, старые обложки 640x480 режутся без потерь в папках box/ и box_* с атомарными копиями, а Uninstall & Restore возвращает прежние значения.
+Нет. Ночное затемнение подсветки уступает RGB Suite в режиме External. Безопасная геометрия правой панели применяется при выборе «Как на скриншотах» или при включении модуля обложек в «Выбрать вручную…» («Бережно» не трогает visual/*): карточки v3 рисуются 1-в-1 внутри правого столбца, а сырые обложки любого размера остаются в правом столбце без растяжки на весь экран. Старые полноширинные карточки 640×480 с обложкой в правой половине режутся без потерь в папках box/ и box_* с атомарными копиями, а Uninstall & Restore возвращает прежние значения.
 
 ## muos-observer для muOS
 

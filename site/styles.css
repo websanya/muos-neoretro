@@ -194,6 +194,7 @@ body {
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 16px 16px;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img,
@@ -1043,6 +1044,7 @@ body.lightbox-lock {
 }
 
 .handheld-wrap {
+  width: min(100%, 1020px, max(760px, calc((100vh - 415px) * 1200 / 612)));
   width: min(100%, 1020px, max(760px, calc((100dvh - 415px) * 1200 / 612)));
   margin: 0 auto;
 }
@@ -1057,6 +1059,7 @@ body.lightbox-lock {
   inset: 0;
   z-index: 900;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
   max-width: none;
   border-radius: 0;
@@ -1091,12 +1094,14 @@ body.lightbox-lock {
 }
 
 .demo-card.is-fullscreen .handheld-wrap[data-view="chassis"] {
-  width: min(94vw, calc((100dvh - 172px) * 1200 / 612));
+  width: min(94vw, max(260px, calc((100vh - 172px) * 1200 / 612)));
+  width: min(94vw, max(260px, calc((100dvh - 172px) * 1200 / 612)));
   max-width: 1480px;
 }
 
 .demo-card.is-fullscreen .handheld-wrap[data-view="screen"] {
-  width: min(92vw, calc((100dvh - 235px) * 4 / 3));
+  width: min(92vw, max(260px, calc((100vh - 235px) * 4 / 3)));
+  width: min(92vw, max(260px, calc((100dvh - 235px) * 4 / 3)));
   max-width: 1120px;
 }
 
@@ -3363,6 +3368,13 @@ body.lightbox-lock {
   -webkit-overflow-scrolling: touch;
 }
 
+.table-scroll-hint {
+  display: none;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 .compare-table {
   width: 100%;
   min-width: 720px;
@@ -3818,6 +3830,7 @@ body.lightbox-lock {
   z-index: 950;
   padding: 20px;
   background: rgba(10, 8, 20, 0.84);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -3826,6 +3839,7 @@ body.lightbox-lock {
 
 .lightbox-dialog {
   width: min(94vw, 1180px);
+  max-height: 92vh;
   max-height: 92dvh;
   display: flex;
   flex-direction: column;
@@ -3849,6 +3863,7 @@ body.lightbox-lock {
 
 .lightbox-stage img {
   max-width: 100%;
+  max-height: calc(92vh - 135px);
   max-height: calc(92dvh - 135px);
   width: auto;
   height: auto;
@@ -3933,6 +3948,10 @@ body.lightbox-lock {
 }
 
 @media (max-width: 860px) {
+  section[id] {
+    scroll-margin-top: 124px;
+  }
+
   .header-inner {
     flex-wrap: wrap;
     row-gap: 6px;
@@ -3946,6 +3965,15 @@ body.lightbox-lock {
     padding: 4px 0 2px;
     border-top: 1px solid var(--border-soft);
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .main-nav a:focus-visible {
+    outline-offset: -2px;
   }
 
   .explore-panel-grid,
@@ -3956,6 +3984,12 @@ body.lightbox-lock {
 
   .demo-res-badge {
     display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .table-scroll-hint {
+    display: block;
   }
 }
 
@@ -4002,7 +4036,19 @@ body.lightbox-lock {
   }
 
   .seg-label,
-  .gh-label,
+  .gh-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
   .demo-fs-kbd,
   .demo-bar-theme {
     display: none;
@@ -4013,10 +4059,27 @@ body.lightbox-lock {
     font-size: 11px;
   }
 
+  .site-header .seg-btn,
+  .site-header .btn-icon {
+    min-height: 34px;
+    padding: 5px 8px;
+  }
+
   .demo-tool-screens {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
     width: 100%;
+  }
+
+  .demo-tool-screens .seg-btn {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
 
   .demo-tool-accents {
@@ -4057,10 +4120,13 @@ body.lightbox-lock {
 
   .demo-card.is-fullscreen .demo-hw-body {
     padding: 8px 10px 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .demo-card.is-fullscreen .handheld-wrap[data-view="screen"] {
-    width: min(96vw, calc((100dvh - 280px) * 4 / 3));
+    width: min(96vw, max(260px, calc((100vh - 280px) * 4 / 3)));
+    width: min(96vw, max(260px, calc((100dvh - 280px) * 4 / 3)));
   }
 
   .lightbox-backdrop {
@@ -4072,8 +4138,8 @@ body.lightbox-lock {
   }
 
   .lightbox-nav {
-    width: 30px;
-    height: 40px;
+    width: 38px;
+    height: 44px;
   }
 
   .btn-icon {
@@ -4110,8 +4176,9 @@ body.lightbox-lock {
   }
 
   .hh-vol-key {
-    padding: 2px 6px;
-    font-size: 9px;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 10px;
   }
 
   .compare-table th:first-child,
@@ -4120,6 +4187,10 @@ body.lightbox-lock {
     left: 0;
     background: var(--panel);
     border-right: 1px solid var(--border-soft);
+    min-width: 96px;
+    max-width: 124px;
+    box-shadow: 1px 0 0 var(--border-soft);
+    z-index: 1;
   }
 
   .compare-table thead th:first-child {
@@ -4162,14 +4233,15 @@ body.lightbox-lock {
   }
 
   .demo-card.is-fullscreen .handheld-wrap[data-view="auto"] {
-    width: min(96vw, calc((100dvh - 280px) * 4 / 3));
+    width: min(96vw, max(260px, calc((100vh - 280px) * 4 / 3)));
+    width: min(96vw, max(260px, calc((100dvh - 280px) * 4 / 3)));
   }
 }
 
-@media (max-width: 480px) {
-  .compare-table th:first-child,
-  .compare-table td:first-child {
-    position: static;
+@media (max-height: 540px) {
+  .demo-card.is-fullscreen .demo-hw-body {
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
 
