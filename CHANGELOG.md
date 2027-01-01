@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Expanded standalone `.muxthm` `catalogue/Folder/box/<res>/` artwork from 22 to 119 lowercase short ROM folder aliases covering all 82 official platforms (`j2me`/`java`, `3do`, `saturn`, `dos`, `doom`, `amiga`, `scummvm`, `openbor`, `tic80`, `ports`/`portmaster`, and others) across all 5 resolutions. `default.png` stays omitted, so custom `.jpg` cards for non-aliased folders remain visible. Built-in cards now take priority over `MUOS/info/catalogue/Folder/box/` for all 119 alias names (previously 22) until Companion retires them or you delete `<theme>/catalogue/Folder/box/`.
 
 ### Changed
+- Redrew `assets/devices/tui-spoon.png` (16:9 TrimUI Smart Pro / Smart Pro S), `assets/devices/tui-brick.png` (TrimUI Brick / Brick Pro), and `assets/devices/rg35xx-plus.png` (Anbernic RG35XX Plus / 2024 / OG) to match the unified 3/4 angle of the other handhelds. Rerun Companion Setup to update existing personalized artwork.
 - Updated `companion/device_personalizer.py` to keep `portmaster.png` alongside `ports.png` synced atomically with the device-personalized PortMaster card (and backed up once, skipping symlinks) when built-in theme aliases remain active.
 
 ### Fixed
