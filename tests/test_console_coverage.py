@@ -29,7 +29,67 @@ def _extract_compose_platform_aids() -> list[str]:
     raise AssertionError("PLATFORMS list not found in tools/compose-catalogue.py")
 
 
+def _extract_compose_standalone_folder_aliases() -> dict[str, str]:
+    """Parse STANDALONE_FOLDER_ALIASES from tools/compose-catalogue.py without importing Pillow."""
+    src = (REPO_ROOT / "tools/compose-catalogue.py").read_text(encoding="utf-8")
+    tree = ast.parse(src, filename="compose-catalogue.py")
+    for node in tree.body:
+        targets: list[ast.expr] = []
+        if isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        elif isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        value: ast.expr | None = None
+        for tgt in targets:
+            if isinstance(tgt, ast.Name) and tgt.id == "STANDALONE_FOLDER_ALIASES":
+                value = node.value
+        if value is None:
+            continue
+        if isinstance(value, ast.Dict):
+            keys = [key.value for key in value.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)]
+            if len(keys) != len(value.keys) or len(keys) != len(set(keys)):
+                raise AssertionError("Non-string or duplicate keys in STANDALONE_FOLDER_ALIASES")
+        return dict(ast.literal_eval(value))
+    raise AssertionError("STANDALONE_FOLDER_ALIASES not found in tools/compose-catalogue.py")
+
+
 class ConsoleCoverageTest(unittest.TestCase):
+    def test_standalone_folder_aliases_cover_all_82_platforms(self) -> None:
+        aids = set(_extract_compose_platform_aids())
+        aliases = _extract_compose_standalone_folder_aliases()
+
+        self.assertEqual(set(aliases.values()), aids)
+        self.assertEqual(len(aliases), 119)
+        for aid in aids:
+            self.assertEqual(aliases.get(aid), aid, f"Platform {aid!r} has no self-mapped alias")
+        self.assertNotIn("default", aliases)
+        for key in aliases:
+            self.assertEqual(key, key.lower(), f"Non-lowercase alias key: {key!r}")
+            self.assertFalse(any(ch in key for ch in "/\\ "), f"Illegal alias key: {key!r}")
+
+        for key, expected in (
+            ("j2me", "j2me"),
+            ("java", "j2me"),
+            ("3do", "3do"),
+            ("saturn", "saturn"),
+            ("dos", "dos"),
+            ("doom", "doom"),
+            ("nes", "fc"),
+            ("fc", "fc"),
+            ("snes", "sfc"),
+            ("sfc", "sfc"),
+            ("md", "md"),
+            ("genesis", "md"),
+            ("ps", "ps"),
+            ("psx", "ps"),
+            ("pce", "pce"),
+            ("tg16", "pce"),
+            ("ports", "ports"),
+            ("portmaster", "ports"),
+        ):
+            self.assertIn(key, aliases)
+            self.assertEqual(aliases[key], expected, f"Alias {key!r} must map to {expected!r}")
+
     def test_every_platform_has_sprite_tag_and_matching_aliases(self) -> None:
         aids = _extract_compose_platform_aids()
         self.assertGreaterEqual(len(aids), 82)

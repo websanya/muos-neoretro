@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import configparser
 import hashlib
 import io
@@ -58,6 +59,24 @@ def _png_size_and_text(data: bytes) -> tuple[tuple[int, int], dict[str, str]]:
     if size is None:
         raise AssertionError("PNG missing IHDR")
     return size, texts
+
+
+def _extract_compose_standalone_folder_aliases() -> list[str]:
+    """Parse the STANDALONE_FOLDER_ALIASES keys from tools/compose-catalogue.py without importing Pillow."""
+    src = (REPO_ROOT / "tools/compose-catalogue.py").read_text(encoding="utf-8")
+    tree = ast.parse(src, filename="compose-catalogue.py")
+    for node in tree.body:
+        targets: list[ast.expr] = []
+        if isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        elif isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        for tgt in targets:
+            if isinstance(tgt, ast.Name) and tgt.id == "STANDALONE_FOLDER_ALIASES" and node.value is not None:
+                value = ast.literal_eval(node.value)
+                if isinstance(value, dict):
+                    return list(value)
+    raise AssertionError("STANDALONE_FOLDER_ALIASES not found in tools/compose-catalogue.py")
 
 
 class ReleaseArtifactsTest(unittest.TestCase):
@@ -130,7 +149,10 @@ class ReleaseArtifactsTest(unittest.TestCase):
                     self.assertNotIn(f"catalogue/Folder/box/{res}/default.png", name_set)
                     prefix = f"catalogue/Folder/box/{res}/"
                     alias_entries = [n for n in name_set if n.startswith(prefix) and n.endswith(".png")]
-                    self.assertGreaterEqual(len(alias_entries), 10)
+                    expected_aliases = _extract_compose_standalone_folder_aliases()
+                    self.assertEqual({n[len(prefix):-4] for n in alias_entries}, set(expected_aliases))
+                    for required in ("j2me", "java", "portmaster"):
+                        self.assertIn(f"{prefix}{required}.png", name_set, f"{arch.name} missing {required}.png")
                     sp = SPECS[res]
                     for entry in alias_entries:
                         sz, texts = _png_size_and_text(zf.read(entry))

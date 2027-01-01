@@ -998,16 +998,24 @@ def personalize_portmaster_cards(hw: dict, themes: list[tuple[Path, str]] | None
                     nrv_state.install_generated_art(card_out_tmp, dst, CAT_ROOT, BACKUP_ROOT)
 
             # Shadowing guard (catalogue.c checks cat_theme before cat_info): keep any still-present
-            # `catalogue/Folder/box/<res>/ports.png` inside installed NeoRetro themes in sync with the
-            # device-personalized PortMaster card (when ENABLE_FOLDERS=0 leaves built-in aliases in place).
-            for tdir, var in themes or []:
-                t_mode = nrv_state.neoretro_theme_mode(tdir.name) or str(var).strip().lower()
+            # `catalogue/Folder/box/<res>/ports.png` *and* `portmaster.png` inside installed NeoRetro
+            # themes in sync with the device-personalized PortMaster card (when ENABLE_FOLDERS=0 leaves
+            # built-in aliases in place). Symlinked theme files stay untouched.
+            for theme_dir, var in themes or []:
+                t_mode = nrv_state.neoretro_theme_mode(theme_dir.name) or str(var).strip().lower()
                 if t_mode != mode:
                     continue
-                theme_ports = tdir / "catalogue" / "Folder" / "box" / res / "ports.png"
-                if theme_ports.is_file() and not theme_ports.is_symlink():
-                    backup_once(theme_ports, f"themes/{tdir.name}/catalogue/Folder/box/{res}")
-                    shutil.copy2(card_out_tmp, theme_ports)
+                for alias_file in ("ports.png", "portmaster.png"):
+                    theme_ports = theme_dir / "catalogue" / "Folder" / "box" / res / alias_file
+                    if theme_ports.is_file() and not theme_ports.is_symlink():
+                        backup_once(theme_ports, f"themes/{theme_dir.name}/catalogue/Folder/box/{res}")
+                        tmp_dst = theme_ports.with_name(f".{alias_file}.tmp")
+                        try:
+                            shutil.copy2(card_out_tmp, tmp_dst)
+                            os.replace(tmp_dst, theme_ports)
+                        except OSError:
+                            tmp_dst.unlink(missing_ok=True)
+                            raise
 
 
 def main() -> None:
