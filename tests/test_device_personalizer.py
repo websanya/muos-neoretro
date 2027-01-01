@@ -138,6 +138,47 @@ class DevicePersonalizerTests(unittest.TestCase):
     def test_fallback_artwork_exists(self) -> None:
         self.assertTrue((ASSETS / FALLBACK_ART).is_file())
 
+    def test_personalize_theme_uses_resolved_res_dimensions_for_fallback_panels(self) -> None:
+        for board, panel_w, panel_h in (("rg-vita-pro", 1920, 1080), ("pwk-v10", 480, 320)):
+            with self.subTest(board=board), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                theme_dir = root / "NeoRetro Dark"
+                img_dir = theme_dir / "640x480" / "image"
+                img_dir.mkdir(parents=True)
+                (img_dir / "bootlogo.png").write_bytes(b"boot")
+                devices = root / "devices"
+                devices.mkdir()
+                (devices / FALLBACK_ART).write_bytes(b"art")
+
+                hw: dict[str, object] = {
+                    "res": "640x480",
+                    "w": panel_w,
+                    "h": panel_h,
+                    "art": FALLBACK_ART,
+                    "display": board.upper(),
+                    "soc": "ARM64 LINUX",
+                    "cpu": "ARM64 Quad-Core Linux",
+                    "screen": "640x480 IPS",
+                    "muos_ver": "MUOS 2612",
+                    "storage_label": "SD1 Storage",
+                }
+                magick = mock.MagicMock(return_value=True)
+                with (
+                    mock.patch.object(dp, "DEVICES_DIR", devices),
+                    mock.patch.object(dp, "BACKUP_ROOT", root / "backup"),
+                    mock.patch.object(dp, "TPL_ROOT", root / "templates"),
+                    mock.patch.object(dp, "resolve_font", return_value="mono.ttf"),
+                    mock.patch.object(dp, "shadow_sublayer", return_value=([], 0, 0)),
+                    mock.patch.object(dp, "backup_once"),
+                    mock.patch.object(dp, "atomic_magick", magick),
+                ):
+                    dp.personalize_theme(theme_dir, "dark", hw)
+
+                first = magick.call_args_list[0]
+                joined = " ".join(str(part) for part in first.args[0])
+                self.assertIn("640x480", joined)
+                self.assertNotIn(f"{panel_w}x{panel_h}", joined)
+
     def test_ports_theme_shadow_guard_syncs_ports_and_portmaster_only_non_symlink(self) -> None:
         res = "640x480"
         hw: dict = {

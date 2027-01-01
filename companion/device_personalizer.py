@@ -169,7 +169,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ALLWINNER H700",
         "cpu": "Quad A53 1.5GHz • Mali-G31",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rg35xx-pro.png",
         "features": "Dual Sticks • HDMI • Wi-Fi/BT",
     },
     "rg35xx-og": {
@@ -185,7 +185,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3566",
         "cpu": "Quad A55 1.8GHz • Mali-G52",
         "screen": '4.0" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rg-arc-d.png",
         "features": "6-Button • HDMI • Wi-Fi/BT",
     },
     "rg-vita-pro": {
@@ -193,7 +193,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3576",
         "cpu": "Octa A72/A53 • Mali-G52",
         "screen": '5.5" 1920x1080 16:9 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rg-vita-pro.png",
         "features": "1080p Touch • Wi-Fi/BT",
     },
     "rg300x": {
@@ -201,7 +201,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "INGENIC JZ4770",
         "cpu": "Dual XBurst 1.0GHz • GC860",
         "screen": '3.0" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rg300x.png",
         "features": "Classic Pocket • HDMI",
     },
     "mgx-zero28": {
@@ -590,7 +590,7 @@ def personalize_theme(theme_dir: Path, variant: str, hw: dict, *, refresh_only: 
     if not img_dir.is_dir():
         return False
 
-    w, h = hw["w"], hw["h"]
+    w, h = (int(v) for v in res.split("x"))
     sc = min(w / 640.0, h / 480.0)
     is_dark = variant == "dark"
     bg_hex = "#141122" if is_dark else "#F8F4EC"

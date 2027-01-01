@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Added dedicated 3/4 handheld renders for Anbernic RG35XX Pro, RG ARC-D, RG Vita Pro, and RG300X. Update Companion, then rerun Setup to refresh personalized artwork.
 - Expanded standalone `.muxthm` `catalogue/Folder/box/<res>/` artwork from 22 to 119 lowercase short ROM folder aliases covering all 82 official platforms (`j2me`/`java`, `3do`, `saturn`, `dos`, `doom`, `amiga`, `scummvm`, `openbor`, `tic80`, `ports`/`portmaster`, and others) across all 5 resolutions. `default.png` stays omitted, so custom `.jpg` cards for non-aliased folders remain visible. Built-in cards now take priority over `MUOS/info/catalogue/Folder/box/` for all 119 alias names (previously 22) until Companion retires them or you delete `<theme>/catalogue/Folder/box/`.
 
 ### Changed
@@ -15,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Fixed a loop-variable shadowing bug in `companion/device_personalizer.py` (`tdir` overwritten inside `personalize_portmaster_cards()`) that skipped generating Light PortMaster cards when theme syncing ran.
+- Fixed `personalize_theme()` sizing its canvas from raw native panel dimensions (`1920×1080` on RG Vita Pro, `480×320` on Powkiddy V10) instead of the resolved fallback `res` (`640×480`), so bootlogo, charge, and splash footer draws stay on-canvas.
 
 ## [1.4.0] - 2026-12-30
 
