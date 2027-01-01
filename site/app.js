@@ -324,8 +324,8 @@
   const I18N = {
     en: {
       meta: {
-        title: "NeoRetro for muOS | Dark & Light Themes (22/82 Folder Cards)",
-        description: "Dark and Light themes for muOS 2601 to 2612: 22 built-in folder cards standalone, 82 with the optional Companion, 1,094 custom icons, opaque HUDs, and no SSH."
+        title: "NeoRetro for muOS | Dark & Light Themes (82 Platform Cards)",
+        description: "Dark and Light themes for muOS 2601 to 2612: cards for all 82 platforms on main (19 in v1.4.0, or 82 with Companion), 1,094 icons, and opaque HUDs."
       },
       a11y: {
         skip: "Skip to main content",
@@ -384,8 +384,8 @@
       hero: {
         kicker: "muOS 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova • 5 resolutions",
         headline: "NeoRetro Dark & Light themes for muOS Andromeda and Supernova",
-        subhead: "Dark and Light themes for all 5 native muOS screen sizes across 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova, built for MustardOS (muOS). The standalone .muxthm archives ship 22 built-in folder cards, 1,094 custom icons, and opaque in-game HUDs with no background scripts. The optional no-SSH Companion packs add 82 platform cards, the Explore carousel, box art framing, and RetroArch themes.",
-        facts: ["22 folder cards (82 w/ Companion)", "1,094 menu icons", "6 accents + stick RGB"],
+        subhead: "Dark and Light themes for all 5 native muOS screen sizes across 2601.0 Jacaranda, 2606.0 Andromeda, and 2612 Supernova, built for MustardOS (muOS). The standalone .muxthm archives ship all 82 platform folder cards as 119 short ROM folder aliases (v1.4.0: 22 aliases for 19 platforms; next release / main: all 82), 1,094 custom icons, and opaque in-game HUDs with no background scripts. The optional no-SSH Companion packs add matching for arbitrary and long ROM folder names via core.cfg, generic fallback cards, the Explore carousel and Hybrid view, 32-board device art, Day/Night switching, box art framing, and RetroArch themes.",
+        facts: ["82 platforms (next release / main)", "1,094 menu icons", "6 accents + stick RGB"],
         ctaPrimary: "Download " + RELEASE.tag,
         ctaSecondary: "Watch video",
         ctaRepo: "View on GitHub",
@@ -444,7 +444,7 @@
       exploreModes: {
         eyebrow: "Explore layouts",
         title: "Three Explore layouts you can switch on the handheld",
-        subhead: "Standalone .muxthm themes open Content Explorer in Classic List view right away with 22 built-in console folder cards across all 5 resolutions. Add the optional Companion pack and pick List, Hybrid, or Full Carousel inside the Setup & Menu script.",
+        subhead: "Standalone .muxthm themes open Content Explorer in Classic List view right away with all 82 official muOS platforms as 119 short ROM folder aliases (v1.4.0: 22 aliases for 19 platforms; next release / main: all 82) across all 5 resolutions. The optional Companion pack still adds matching for arbitrary and long folder names, generic fallback cards, and the Hybrid and Full Carousel views, plus 32-board device art, Day/Night switching, and RetroArch sync.",
         tabs: [
           { id: "list", audience: "Standalone default", label: "Classic List" },
           { id: "hybrid", audience: "Requires Companion", label: "Hybrid Mode" },
@@ -458,7 +458,7 @@
             summary: "Default layout for standalone .muxthm themes with no Companion scripts required. Raw covers of any aspect ratio sit cleanly on a soft borderless recessed stage baked into the wallpaper, no box inside a box.",
             bullets: [
               "Fast scrolling through large ROM folders with 8 to 11 visible rows depending on screen height.",
-              "Ships 22 built-in console folder cards across all 5 resolutions and omits default.png, so your own .jpg cards for other folders stay visible. The 22 built-in short-alias PNGs take priority on standalone installs until Companion backs them up and retires them, or you delete <theme>/catalogue/Folder/box/.",
+              "Ships all 82 official muOS platforms as 119 short ROM folder aliases across all 5 resolutions (v1.4.0: 22 aliases for 19 platforms; next release / main: all 82) and omits default.png, so your own .jpg cards for other folders stay visible. Built-in aliases take priority over MUOS/info/catalogue/Folder/box/ on standalone installs until Companion backs them up and retires them, or you delete <theme>/catalogue/Folder/box/.",
               "Switch back anytime from Setup & Menu or Uninstall & Restore."
             ],
             shotsDark: [
@@ -644,7 +644,7 @@
       },
       install: {
         title: "Install on muOS Andromeda or Supernova in 4 steps",
-        subhead: "Both .muxthm themes work standalone in Classic List view with 22 built-in folder cards and 1,094 custom icons. NeoRetro-Companion-Supernova.muxzip covers 2612 and NeoRetro-Companion.muxzip covers 2601 and 2606 only; both are optional and add 82 platform cards, Explore view modes, safe right pane cover geometry, RetroArch themes, and Day/Night switching.",
+        subhead: "Both .muxthm themes work standalone in Classic List view with all 82 platform folder cards as 119 short ROM folder aliases (v1.4.0: 22 aliases for 19 platforms; next release / main: all 82) and 1,094 custom icons. NeoRetro-Companion-Supernova.muxzip covers 2612 and NeoRetro-Companion.muxzip covers 2601 and 2606 only; both are optional and add matching for arbitrary and long folder names, generic fallback cards, Explore view modes, safe right pane cover geometry, RetroArch themes, and Day/Night switching.",
         steps: [
           { num: "01", title: "Check the muOS version and download", body: "Open Information -> System Details to confirm 2601, 2606, or 2612. Download the .muxthm archives from GitHub Releases, because the Theme Download catalog can lag behind. For Companion, pick NeoRetro-Companion-Supernova.muxzip on 2612 Supernova or NeoRetro-Companion.muxzip on 2601 and 2606 only." },
           { num: "02", title: "Copy archives to ARCHIVE/", body: "Copy the unopened archives straight into SD1/ARCHIVE/ or SD2/ARCHIVE/ with no nested folders. When upgrading to 2612 with Companion, point Configuration -> Storage -> User Hook Scripts at the card that still holds your old MUOS/init/ folder. The As in Screenshots preset enables User Hook Scripts automatically for background tasks; enable Configuration -> General Settings -> Advanced -> User Hook Scripts manually if needed." },
@@ -662,8 +662,8 @@
       faq: {
         title: "Common questions",
         items: [
-          { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme assets, 1,094 custom glyphs, and stick RGB configs. They open Content Explorer in Classic List view across all 5 resolutions with 6 accents, compact bars, opaque HUD overlays, and 22 built-in console folder cards." },
-          { q: "Does NeoRetro cover all systems in muOS, including Neo Geo CD and uncommon consoles?", a: "Yes. Starting in v1.2.1, NeoRetro Companion ships custom artwork and hardware spec cards for all 82 official muOS platforms (100% of folder.json), including Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8, and ScummVM." },
+          { q: "Do I need NeoRetro Companion to use the themes?", a: "No. NeoRetro-Dark.muxthm and NeoRetro-Light.muxthm are standalone muOS themes containing only standard theme assets, 1,094 custom glyphs, and stick RGB configs. They open Content Explorer in Classic List view across all 5 resolutions with 6 accents, compact bars, opaque HUD overlays, and all 82 official platforms as 119 short ROM folder aliases (v1.4.0: 22 aliases for 19 platforms; next release / main: all 82)." },
+          { q: "Does NeoRetro cover all systems in muOS, including Neo Geo CD and uncommon consoles?", a: "Yes. Standalone themes ship 119 short ROM folder aliases covering all 82 official muOS platforms (v1.4.0: 22 aliases for 19 platforms; next release / main: all 82), and NeoRetro Companion adds hardware spec cards, matching for arbitrary and long folder names via core.cfg, and a generic fallback card, covering 100% of folder.json including Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8, and ScummVM. Companion has covered all 82 since v1.2.1." },
           { q: "Does NeoRetro theme RetroArch (Ozone, XMB, and RGUI)?", a: "Yes, via the opt-in RetroArch sync in NeoRetro Companion (NeoRetro-Companion-Supernova.muxzip on 2612 or NeoRetro-Companion.muxzip on 2601/2606; Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu). It keeps your current menu_driver by default, leaves core overrides and remaps untouched, follows Day/Night switches, and restores the original values of all 33 managed keys on Uninstall & Restore." },
           { q: "Does NeoRetro work on TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480), and TrimUI Smart Pro (1280×720)?", a: "Yes. NeoRetro ships separate per-resolution layouts, margins, grid cells, font scales, and 0..9 HUD overlays for all 5 muOS resolutions instead of stretching 4:3 assets. Live hardware testing on an Anbernic RG 40XX H (640×480) covered both muOS 2606.0 Andromeda and 2612 Supernova, and the other 4 resolution layouts were checked on-device via muOS FAQ #48 resolution switching. Off-native screens such as V10 480×320 and RG Vita Pro 1920×1080 fall back to the 640×480 layout." },
           { q: "Does NeoRetro work with Pickles in muOS 2606.0 Andromeda and 2612 Supernova?", a: "Yes. Pickles inherits the active theme automatically for Pause menus, lists, and footers. On 2601.0 Jacaranda and 2606.0 Andromeda, NeoRetro's opaque 0..9 HUD overlays render over Pickles and RetroArch. On 2612 Supernova the firmware no longer reads the theme's in-game volume PNG overlays, so those bars come from the firmware, while Theme Lab still reads the boot, reboot, and shutdown palette JSONs and icons render at native size." },
@@ -697,8 +697,8 @@
     },
     ru: {
       meta: {
-        title: "NeoRetro для muOS, темная и светлая темы (22/82 карточки)",
-        description: "Темная и светлая темы для muOS 2601-2612: 22 встроенные карточки папок без Companion, 82 карточки систем с Companion, 1094 иконки и непрозрачные HUD."
+        title: "NeoRetro для muOS, темная и светлая темы (82 платформы)",
+        description: "Темная и светлая темы для muOS 2601-2612: все 82 платформы в main (в\u00a0v1.4.0: 19, либо 82 с\u00a0Companion), 1094 иконки и непрозрачные HUD."
       },
       a11y: {
         skip: "Перейти к основному содержимому",
@@ -757,8 +757,8 @@
       hero: {
         kicker: "muOS 2601.0 Jacaranda, 2606.0 Andromeda и\u00a02612 Supernova, 5 родных разрешений",
         headline: "Темы NeoRetro Dark и\u00a0Light для muOS Andromeda и\u00a0Supernova",
-        subhead: "Темная и\u00a0светлая темы для всех 5 родных размеров экрана muOS на 2601.0 Jacaranda, 2606.0 Andromeda и\u00a02612 Supernova, собраны под MustardOS (muOS). Самостоятельные архивы .muxthm дают 22 встроенные карточки папок, 1\u00a0094 свои иконки меню и\u00a0непрозрачные оверлеи поверх игр без фоновых служб. Пакеты Companion без SSH по желанию добавляют 82 карточки систем, карусель Explore, рамки для обложек и\u00a0оформление RetroArch.",
-        facts: ["22 карточки папок (82 с\u00a0Companion)", "1\u00a0094 иконки меню", "6 акцентов + RGB стиков"],
+        subhead: "Темная и\u00a0светлая темы для всех 5 родных размеров экрана muOS на 2601.0 Jacaranda, 2606.0 Andromeda и\u00a02612 Supernova, собраны под MustardOS (muOS). Самостоятельные архивы .muxthm дают карточки всех 82 платформ как 119 коротких алиасов ROM-папок (в\u00a0v1.4.0: 22 алиаса на\u00a019 платформ; следующий релиз / main: все 82), 1\u00a0094 свои иконки меню и\u00a0непрозрачные оверлеи поверх игр без фоновых служб. Пакеты Companion без SSH по желанию добавляют подбор любых и длинных имен папок через core.cfg, запасные карточки, карусель Explore, гибридный режим, арт для 32 плат, смену День/Ночь, рамки для обложек и\u00a0оформление RetroArch.",
+        facts: ["82\u00a0платформы (следующий релиз / main)", "1\u00a0094 иконки меню", "6 акцентов + RGB стиков"],
         ctaPrimary: "Скачать " + RELEASE.tag,
         ctaSecondary: "Смотреть видео",
         ctaRepo: "Открыть на GitHub",
@@ -817,7 +817,7 @@
       exploreModes: {
         eyebrow: "Режимы Explore",
         title: "Три режима списка игр прямо на консоли",
-        subhead: "Самостоятельные темы .muxthm сразу открывают Content Explorer классическим списком и\u00a0уже содержат 22 встроенные карточки систем для всех 5 разрешений. С\u00a0пакетом Companion список, гибрид и\u00a0полную карусель выбирают в\u00a0сценарии Setup & Menu.",
+        subhead: "Самостоятельные темы .muxthm сразу открывают Content Explorer классическим списком и\u00a0уже содержат карточки всех 82 платформ как 119 коротких алиасов ROM-папок (в\u00a0v1.4.0: 22 алиаса на\u00a019 платформ; следующий релиз / main: все 82) для всех 5 разрешений. С\u00a0пакетом Companion можно выбрать список, гибридный режим или полную карусель. Он также добавляет подбор длинных и\u00a0нестандартных имен папок, запасную карточку, арт для 32 плат, смену День/Ночь и\u00a0синхронизацию с\u00a0RetroArch.",
         tabs: [
           { id: "list", audience: "Без Companion", label: "Классический список" },
           { id: "hybrid", audience: "Нужен Companion", label: "Гибрид" },
@@ -831,7 +831,7 @@
             summary: "Режим по умолчанию для самостоятельных архивов .muxthm, работает без Companion. Обложки любого формата ложатся ровно в\u00a0мягкую нишу без рамок в\u00a0правой части экрана, без рамки внутри рамки.",
             bullets: [
               "Большие библиотеки ROM прокручиваются мгновенно: на экране помещается от 8 до 11 строк.",
-              "Внутри 22 встроенные карточки систем для всех 5 разрешений, а\u00a0default.png намеренно отсутствует, поэтому ваши обложки .jpg в\u00a0других папках видны. Короткие алиасы встроенных PNG имеют приоритет в\u00a0самостоятельной теме, пока Companion не сделает копию и\u00a0не уберет их, либо пока вы не удалите <theme>/catalogue/Folder/box/.",
+              "Внутри 119 коротких алиасов ROM-папок на\u00a0все 82 платформы во\u00a0всех 5 разрешениях (в\u00a0v1.4.0: 22 алиаса на\u00a019 платформ; следующий релиз / main: все 82), а\u00a0default.png намеренно отсутствует, поэтому ваши обложки .jpg в\u00a0других папках видны. Встроенные PNG имеют приоритет над MUOS/info/catalogue/Folder/box/ в\u00a0самостоятельной теме, пока Companion не сделает копию и\u00a0не уберет их, либо пока вы не удалите <theme>/catalogue/Folder/box/.",
               "В\u00a0любой момент можно вернуться сюда через Setup & Menu или Uninstall & Restore."
             ],
             shotsDark: [
@@ -1017,7 +1017,7 @@
       },
       install: {
         title: "Установка на muOS Andromeda или Supernova за 4 шага",
-        subhead: "Обе темы .muxthm работают сами по себе и\u00a0открывают Explore списком с\u00a022 встроенными карточками папок и\u00a01\u00a0094 иконками. NeoRetro-Companion-Supernova.muxzip рассчитан на 2612, а\u00a0NeoRetro-Companion.muxzip только на 2601 и 2606; оба по желанию и\u00a0добавляют 82 карточки систем, виды Explore, безопасную геометрию правой панели, темы RetroArch и\u00a0смену День/Ночь.",
+        subhead: "Обе темы .muxthm работают сами по себе и\u00a0открывают Explore списком с\u00a0карточками всех 82 платформ как 119 коротких алиасов ROM-папок (в\u00a0v1.4.0: 22 алиаса на\u00a019 платформ; следующий релиз / main: все 82) и\u00a01\u00a0094 иконками. NeoRetro-Companion-Supernova.muxzip рассчитан на 2612, а\u00a0NeoRetro-Companion.muxzip только на 2601 и 2606; оба по желанию и\u00a0добавляют подбор любых и длинных имен папок, запасные карточки, виды Explore, безопасную геометрию правой панели, темы RetroArch и\u00a0смену День/Ночь.",
         steps: [
           { num: "01", title: "Проверьте версию muOS и скачайте архивы", body: "Откройте Information -> System Details и\u00a0убедитесь, что у вас 2601, 2606 или 2612. Архивы .muxthm берите из GitHub Releases, потому что каталог Theme Download иногда отстает. Для Companion выбирайте NeoRetro-Companion-Supernova.muxzip на 2612 Supernova либо NeoRetro-Companion.muxzip только на 2601 и 2606." },
           { num: "02", title: "Скопируйте архивы в\u00a0ARCHIVE/", body: "Скопируйте архивы без распаковки прямо в\u00a0SD1/ARCHIVE/ или SD2/ARCHIVE/ без вложенных папок. При переходе на 2612 с\u00a0Companion в\u00a0Configuration -> Storage -> User Hook Scripts выберите карту, где лежит ваша старая папка MUOS/init/. Пресет «Как на скриншотах» сам включает User Hook Scripts для фоновых задач; при необходимости включите Configuration -> General Settings -> Advanced -> User Hook Scripts вручную." },
@@ -1035,8 +1035,8 @@
       faq: {
         title: "Частые вопросы",
         items: [
-          { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: внутри стандартные файлы тем, 1\u00a0094 иконки меню и\u00a0конфиги подсветки стиков. Они открывают Content Explorer классическим списком во\u00a0всех 5 разрешениях, с\u00a06 акцентами, компактной шкалой, непрозрачными оверлеями и\u00a022 встроенными карточками систем." },
-          { q: "Есть ли карточки для всех систем muOS, включая Neo Geo CD и\u00a0редкие консоли?", a: "Да. Начиная с\u00a0v1.2.1 в\u00a0NeoRetro Companion включены иллюстрации и\u00a0карточки характеристик для всех 82 официальных платформ muOS (100% каталога folder.json), включая Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8 и\u00a0ScummVM." },
+          { q: "Нужен ли NeoRetro Companion для работы самих тем?", a: "Нет. Архивы NeoRetro-Dark.muxthm и\u00a0NeoRetro-Light.muxthm работают полностью самостоятельно: внутри стандартные файлы тем, 1\u00a0094 иконки меню и\u00a0конфиги подсветки стиков. Они открывают Content Explorer классическим списком во\u00a0всех 5 разрешениях, с\u00a06 акцентами, компактной шкалой, непрозрачными оверлеями и\u00a0карточками всех 82 платформ как 119 коротких алиасов ROM-папок (в\u00a0v1.4.0: 22 алиаса на\u00a019 платформ; следующий релиз / main: все 82)." },
+          { q: "Есть ли карточки для всех систем muOS, включая Neo Geo CD и\u00a0редкие консоли?", a: "Да. Самостоятельные темы дают 119 коротких алиасов ROM-папок на\u00a0все 82 официальные платформы (в\u00a0v1.4.0: 22 алиаса на\u00a019 платформ; следующий релиз / main: все 82), а\u00a0NeoRetro Companion добавляет карточки характеристик, подбор любых и длинных имен папок через core.cfg и\u00a0запасную карточку, закрывая 100% каталога folder.json, включая Neo Geo CD, WonderSwan, Virtual Boy, PC-FX, Wii, PICO-8 и\u00a0ScummVM. Companion закрывает все 82 платформы начиная с\u00a0v1.2.1." },
           { q: "Поддерживает ли NeoRetro оформление самого RetroArch (Ozone, XMB и\u00a0RGUI)?", a: "Да, через синхронизацию RetroArch по желанию в\u00a0NeoRetro Companion (NeoRetro-Companion-Supernova.muxzip для 2612 или NeoRetro-Companion.muxzip для 2601/2606; Task Toolkit -> NeoRetro Tasks -> 1. NeoRetro - Setup & Menu). По умолчанию сохраняется ваш текущий menu_driver, переопределения ядер и\u00a0ремапы не трогаются, темы переключаются вместе с\u00a0Днем/Ночью, а\u00a0Uninstall & Restore возвращает исходные значения всех 33 ключей." },
           { q: "Подходит ли NeoRetro для TrimUI Brick (1024×768), RG CubeXX (720×720), RG34XX (720×480) и\u00a0TrimUI Smart Pro (1280×720)?", a: "Да. Для каждого из 5 родных разрешений muOS собраны свои поля, сетки, размеры шрифтов и\u00a0оверлеи 0..9 без растягивания макета 4:3. Вживую тема проверена на\u00a0Anbernic RG 40XX H (640×480) под muOS 2606.0 Andromeda и\u00a02612 Supernova, а\u00a0остальные 4 разрешения проверены на\u00a0консоли переключением экрана по muOS FAQ #48. Экраны вне 5 родных разрешений (V10 480×320, RG Vita Pro 1920×1080) используют оформление 640×480." },
           { q: "Работает ли тема с\u00a0Pickles в\u00a0muOS 2606.0 Andromeda и\u00a02612 Supernova?", a: "Да. Pickles автоматически подхватывает цвета, шрифты, иконки и\u00a0списки активной темы. На 2601.0 Jacaranda и\u00a02606.0 Andromeda непрозрачные оверлеи 0..9 NeoRetro рисуются поверх Pickles и\u00a0RetroArch. В\u00a02612 Supernova прошивка больше не читает PNG-оверлеи громкости из темы, поэтому шкала рисуется самой прошивкой, а\u00a0Theme Lab по-прежнему подхватывает JSON-палитры экранов загрузки, перезагрузки и\u00a0выключения, и\u00a0иконки рисуются в\u00a0исходном размере." },

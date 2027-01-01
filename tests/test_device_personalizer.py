@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -135,6 +137,134 @@ class DevicePersonalizerTests(unittest.TestCase):
 
     def test_fallback_artwork_exists(self) -> None:
         self.assertTrue((ASSETS / FALLBACK_ART).is_file())
+
+    def test_ports_theme_shadow_guard_syncs_ports_and_portmaster_only_non_symlink(self) -> None:
+        res = "640x480"
+        hw: dict = {
+            "res": res,
+            "art": FALLBACK_ART,
+            "display": "ANBERNIC RG 40XX H",
+            "cpu": "Quad A53 1.5GHz",
+            "screen": '4.0" 640x480 4:3 IPS',
+            "storage_label": "SD1 + SD2",
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tpl_root = root / "templates"
+
+            tpl = tpl_root / res
+            tpl.mkdir(parents=True)
+            metrics: Mapping[str, object] = {
+                "scale_min": 1.0,
+                "w": 300,
+                "h": 360,
+                "card": [6, 6, 294, 354],
+                "folder_hdr_bar": [12, 12, 288, 44],
+                "folder_hdr_r": 4,
+                "folder_stage": [12, 52, 288, 236],
+                "folder_stage_w": 276,
+                "folder_stage_h": 184,
+                "stage_r": 6,
+                "text_x": 12,
+                "font_hdr": 14,
+                "font_sub": 10,
+                "font_mono": 9,
+                "themes": {
+                    "dark": {"ink": "#F6F1E6", "muted": "#ACA3CE"},
+                    "light": {"ink": "#241D2E", "muted": "#6C6076"},
+                },
+            }
+            (tpl / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+            for mode in ("dark", "light"):
+                (tpl / f"shell_{mode}.png").write_bytes(b"shell")
+
+            devices = root / "devices"
+            devices.mkdir()
+            (devices / FALLBACK_ART).write_bytes(b"art")
+
+            cat_root = root / "catalogue"
+            backup_root = root / "backup"
+
+            synced = root / "themes" / "NeoRetro Dark Sync"
+            linked = root / "themes" / "NeoRetro Dark Link"
+            light = root / "themes" / "NeoRetro Light Sync"
+            box_synced = synced / "catalogue" / "Folder" / "box" / res
+            box_linked = linked / "catalogue" / "Folder" / "box" / res
+            box_light = light / "catalogue" / "Folder" / "box" / res
+            box_synced.mkdir(parents=True)
+            box_linked.mkdir(parents=True)
+            box_light.mkdir(parents=True)
+            sentinel = root / "sentinel-ports.png"
+            sentinel.write_bytes(b"sentinel")
+            for name in ("ports.png", "portmaster.png"):
+                (box_synced / name).write_bytes(b"synced-" + name.encode())
+                (box_light / name).write_bytes(b"light-" + name.encode())
+            (box_linked / "ports.png").symlink_to(sentinel)
+            (box_linked / "portmaster.png").write_bytes(b"linked-portmaster")
+
+            installed: list[Path] = []
+
+            def fake_install(src: Path, dst: Path, _cat: Path, _bk: Path) -> None:
+                installed.append(dst)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+
+            def fake_magick(_cmd: list[str], out_path: Path, _out_prefix: str = "") -> bool:
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                mode = "light" if "light" in out_path.name else "dark"
+                out_path.write_bytes(b"card-" + mode.encode())
+                return True
+
+            def fake_theme_mode(name: str) -> str:
+                return "light" if "Light" in name else "dark"
+
+            state = mock.MagicMock()
+            state.neoretro_theme_mode.side_effect = fake_theme_mode
+            state.read_png_dimensions.return_value = None
+            state.install_generated_art.side_effect = fake_install
+
+            with (
+                mock.patch.object(dp, "TPL_ROOT", tpl_root),
+                mock.patch.object(dp, "DEVICES_DIR", devices),
+                mock.patch.object(dp, "CAT_ROOT", cat_root),
+                mock.patch.object(dp, "BACKUP_ROOT", backup_root),
+                mock.patch.object(dp, "atomic_magick", side_effect=fake_magick),
+                mock.patch.object(dp, "nrv_state", state),
+                mock.patch.object(dp, "_read_txt", return_value="NeoRetro Dark"),
+            ):
+                themes = [(synced, "dark"), (linked, "dark"), (light, "light")]
+                dp.personalize_portmaster_cards(hw, themes=themes)
+                # A second pass must not overwrite the already-saved clean backups.
+                dp.personalize_portmaster_cards(hw, themes=themes)
+
+            for box in (box_synced, box_linked):
+                self.assertEqual((box / "portmaster.png").read_bytes(), b"card-dark")
+            self.assertEqual((box_synced / "ports.png").read_bytes(), b"card-dark")
+            self.assertTrue((box_linked / "ports.png").is_symlink())
+            self.assertEqual(sentinel.read_bytes(), b"sentinel")
+            self.assertEqual((box_light / "ports.png").read_bytes(), b"card-light")
+            self.assertEqual((box_light / "portmaster.png").read_bytes(), b"card-light")
+
+            synced_bkt = backup_root / f"themes/{synced.name}/catalogue/Folder/box/{res}"
+            linked_bkt = backup_root / f"themes/{linked.name}/catalogue/Folder/box/{res}"
+            light_bkt = backup_root / f"themes/{light.name}/catalogue/Folder/box/{res}"
+            self.assertEqual(sorted(p.name for p in synced_bkt.iterdir()), ["portmaster.png", "ports.png"])
+            self.assertEqual((synced_bkt / "ports.png").read_bytes(), b"synced-ports.png")
+            self.assertEqual((synced_bkt / "portmaster.png").read_bytes(), b"synced-portmaster.png")
+            self.assertEqual(sorted(p.name for p in light_bkt.iterdir()), ["portmaster.png", "ports.png"])
+            self.assertEqual((light_bkt / "ports.png").read_bytes(), b"light-ports.png")
+            self.assertEqual((light_bkt / "portmaster.png").read_bytes(), b"light-portmaster.png")
+            self.assertEqual((linked_bkt / "portmaster.png").read_bytes(), b"linked-portmaster")
+            self.assertFalse((linked_bkt / "ports.png").exists())
+
+            self.assertEqual(len(installed), 24)
+            self.assertTrue(all(p.is_file() for p in installed))
+            self.assertTrue(all(p.is_relative_to(cat_root) for p in installed))
+            self.assertEqual(
+                {p.name for p in installed},
+                {"PORTS.png", "PortMaster.png", "External - Ports.png", "Ports.png"},
+            )
 
 
 if __name__ == "__main__":
