@@ -7,10 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Added dedicated 3/4 renders for Miyoo A30, Miyoo Flip, MagicX Zero 28, MagicX XU Mini M, and GKD Pixel 2, plus `DEVICE_DB` support for `miyoo-a30` and `miyoo-flip`. Update Companion, then rerun Setup to refresh personalized artwork.
 - Added dedicated 3/4 handheld renders for Anbernic RG35XX Pro, RG ARC-D, RG Vita Pro, and RG300X. Update Companion, then rerun Setup to refresh personalized artwork.
 - Expanded standalone `.muxthm` `catalogue/Folder/box/<res>/` artwork from 22 to 119 lowercase short ROM folder aliases covering all 82 official platforms (`j2me`/`java`, `3do`, `saturn`, `dos`, `doom`, `amiga`, `scummvm`, `openbor`, `tic80`, `ports`/`portmaster`, and others) across all 5 resolutions. `default.png` stays omitted, so custom `.jpg` cards for non-aliased folders remain visible. Built-in cards now take priority over `MUOS/info/catalogue/Folder/box/` for all 119 alias names (previously 22) until Companion retires them or you delete `<theme>/catalogue/Folder/box/`.
 
 ### Changed
+- `tools/build-companion.py` now quantizes packaged `devices/*.png` renders to 256-color indexed PNG with alpha (`LIBIMAGEQUANT` with `FASTOCTREE` fallback), cutting packaged device artwork by 69% with `LIBIMAGEQUANT` (about 44 KB per handheld).
 - Redrew `assets/devices/tui-spoon.png` (16:9 TrimUI Smart Pro / Smart Pro S), `assets/devices/tui-brick.png` (TrimUI Brick / Brick Pro), and `assets/devices/rg35xx-plus.png` (Anbernic RG35XX Plus / 2024 / OG) to match the unified 3/4 angle of the other handhelds. Rerun Companion Setup to update existing personalized artwork.
 - Updated `companion/device_personalizer.py` to keep `portmaster.png` alongside `ports.png` synced atomically with the device-personalized PortMaster card (and backed up once, skipping symlinks) when built-in theme aliases remain active.
 
