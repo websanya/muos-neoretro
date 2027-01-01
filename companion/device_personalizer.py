@@ -225,7 +225,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3566",
         "cpu": "Quad A55 1.8GHz • Mali-G52",
         "screen": '4.0" 720x720 1:1 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "pwk-rgb30.png",
         "features": "1:1 Square • HDMI • Wi-Fi/BT",
     },
     "pwk-rgb20pro": {
@@ -233,7 +233,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3566",
         "cpu": "Quad A55 1.8GHz • Mali-G52",
         "screen": '3.2" 1024x768 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "pwk-rgb20pro.png",
         "features": "HiDPI 4:3 • HDMI • Wi-Fi/BT",
     },
     "pwk-v10": {
@@ -241,7 +241,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3326",
         "cpu": "Quad A35 1.5GHz • Mali-G31",
         "screen": '3.5" 480x320 3:2 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "pwk-v10.png",
         "features": "3:2 GBA • Compact Vertical",
     },
     "pwk-v20": {

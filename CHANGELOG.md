@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Added dedicated 3/4 handheld renders for Powkiddy RGB30, Powkiddy RGB20 Pro, and Powkiddy V10, replacing `neoretro_emblem.png` in `DEVICE_DB` for `pwk-rgb30`, `pwk-rgb20pro`, and `pwk-v10`. Update Companion, then rerun Setup to refresh personalized artwork.
 - Added dedicated 3/4 renders for Miyoo A30, Miyoo Flip, MagicX Zero 28, MagicX XU Mini M, and GKD Pixel 2, plus `DEVICE_DB` support for `miyoo-a30` and `miyoo-flip`. Update Companion, then rerun Setup to refresh personalized artwork.
 - Added dedicated 3/4 handheld renders for Anbernic RG35XX Pro, RG ARC-D, RG Vita Pro, and RG300X. Update Companion, then rerun Setup to refresh personalized artwork.
 - Expanded standalone `.muxthm` `catalogue/Folder/box/<res>/` artwork from 22 to 119 lowercase short ROM folder aliases covering all 82 official platforms (`j2me`/`java`, `3do`, `saturn`, `dos`, `doom`, `amiga`, `scummvm`, `openbor`, `tic80`, `ports`/`portmaster`, and others) across all 5 resolutions. `default.png` stays omitted, so custom `.jpg` cards for non-aliased folders remain visible. Built-in cards now take priority over `MUOS/info/catalogue/Folder/box/` for all 119 alias names (previously 22) until Companion retires them or you delete `<theme>/catalogue/Folder/box/`.

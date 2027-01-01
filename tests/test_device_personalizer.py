@@ -20,6 +20,11 @@ import device_personalizer as dp  # noqa: E402
 ASSETS: Final[Path] = ROOT / "assets" / "devices"
 FALLBACK_SOC: Final[str] = "ARM64 LINUX"
 FALLBACK_ART: Final[str] = "neoretro_emblem.png"
+DEDICATED_ART: Final[dict[str, str]] = {
+    "pwk-rgb30": "pwk-rgb30.png",
+    "pwk-rgb20pro": "pwk-rgb20pro.png",
+    "pwk-v10": "pwk-v10.png",
+}
 
 CANONICAL_BOARDS: Final[dict[str, tuple[str, int, int]]] = {
     "rg40xx-h": ("ANBERNIC RG 40XX H", 640, 480),
@@ -119,6 +124,14 @@ class DevicePersonalizerTests(unittest.TestCase):
         for board, expected_display in FUZZY_ALIASES.items():
             with self.subTest(board=board):
                 self.assert_database_device(detect(board), expected_display)
+
+    def test_dedicated_powkiddy_art_beats_fallback(self) -> None:
+        for board, expected_art in DEDICATED_ART.items():
+            with self.subTest(board=board):
+                self.assertEqual(device_db()[board]["art"], expected_art)
+                result = detect(board)
+                self.assertEqual(result["art"], expected_art)
+                self.assertNotEqual(result["art"], FALLBACK_ART)
 
     def test_unrelated_boards_use_generic_fallback(self) -> None:
         for board in UNRELATED_BOARDS:
