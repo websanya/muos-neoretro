@@ -209,7 +209,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ALLWINNER A133P",
         "cpu": "Quad A53 1.8GHz • PowerVR",
         "screen": '2.8" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "mgx-zero28.png",
         "features": "Compact • Dual Sticks • Wi-Fi",
     },
     "rk-xu-mini-m": {
@@ -217,7 +217,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3326",
         "cpu": "Quad A35 1.5GHz • Mali-G31",
         "screen": '2.8" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rk-xu-mini-m.png",
         "features": "Compact • Dual Sticks",
     },
     "pwk-rgb30": {
@@ -281,7 +281,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3326S",
         "cpu": "Quad A35 1.5GHz • Mali-G31",
         "screen": '2.4" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rk-pixel-2.png",
         "features": "Metal Pocket • 4:3 IPS",
     },
     "rk-bubble": {
@@ -299,6 +299,22 @@ DEVICE_DB: dict[str, dict] = {
         "screen": '3.5" 640x480 4:3 IPS',
         "art": "neoretro_emblem.png",
         "features": "Horizontal • Dual Sticks",
+    },
+    "miyoo-a30": {
+        "display": "MIYOO A30",
+        "soc": "ALLWINNER A33",
+        "cpu": "Quad A7 1.2GHz • Mali-400",
+        "screen": '2.8" 640x480 4:3 IPS',
+        "art": "miyoo-a30.png",
+        "features": "Single Stick • Wi-Fi • Pocket",
+    },
+    "miyoo-flip": {
+        "display": "MIYOO FLIP",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '3.5" 640x480 4:3 IPS',
+        "art": "miyoo-flip.png",
+        "features": "Hall Lid • Dual Sticks • Wi-Fi/BT",
     },
 }
 
@@ -395,6 +411,10 @@ def detect_hardware() -> dict:
                 key = "mgx-zero28"
             elif "xuminim" in norm:
                 key = "rk-xu-mini-m"
+            elif "miyooa30" in norm:
+                key = "miyoo-a30"
+            elif "miyooflip" in norm:
+                key = "miyoo-flip"
             elif "arcd" in norm:
                 key = "rg-arc-d"
             elif "vitapro" in norm:

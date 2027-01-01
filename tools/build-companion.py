@@ -355,10 +355,20 @@ def build_companion_muxzip(out_muxzip: Path, templates_dir: Path, folder_cards_d
         pyf.chmod(0o755)
 
     # 4. Studio handheld renders (quantized cleanly to ~35-55 KB each)
+    dev_count = 0
+    quant_used = ""
     for png in sorted(DEVICES_SRC.glob("*.png")):
         im = Image.open(png).convert("RGBA")
         im.thumbnail((384, 384), Image.Resampling.LANCZOS)
-        im.save(comp_dir / "devices" / png.name, optimize=True)
+        try:
+            q = im.quantize(colors=256, method=Image.Quantize.LIBIMAGEQUANT)
+            quant_used = "LIBIMAGEQUANT"
+        except ValueError:
+            q = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE)
+            quant_used = "FASTOCTREE"
+        q.save(comp_dir / "devices" / png.name, optimize=True)
+        dev_count += 1
+    print(f"  Quantized {dev_count} device renders via {quant_used}")
 
     # 5. Fonts + OFL.txt
     for fn in ("IBMPlexSans-Bold.ttf", "IBMPlexSans-SemiBold.ttf", "JetBrainsMono-Bold.ttf", "OFL.txt"):

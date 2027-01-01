@@ -54,6 +54,8 @@ CANONICAL_BOARDS: Final[dict[str, tuple[str, int, int]]] = {
     "rk-pixel-2": ("GKD PIXEL 2", 640, 480),
     "rk-bubble": ("GKD BUBBLE", 640, 480),
     "gcs-h36s": ("GCS H36S", 640, 480),
+    "miyoo-a30": ("MIYOO A30", 640, 480),
+    "miyoo-flip": ("MIYOO FLIP", 640, 480),
 }
 
 FUZZY_ALIASES: Final[dict[str, str]] = {
@@ -67,9 +69,11 @@ FUZZY_ALIASES: Final[dict[str, str]] = {
     "powkiddy-v20": "POWKIDDY V20",
     "powkiddy-v90s": "POWKIDDY V90S",
     "gameconsole-l35": "GENERIC L35",
+    "miyoo-a30-v2": "MIYOO A30",
+    "miyoo-flip-v2": "MIYOO FLIP",
 }
 
-UNRELATED_BOARDS: Final[tuple[str, ...]] = ("foo-l35-bar", "custom-v10", "qemu-x86_64", "rg350m", "anbernic-rg350p")
+UNRELATED_BOARDS: Final[tuple[str, ...]] = ("foo-l35-bar", "custom-v10", "qemu-x86_64", "rg350m", "anbernic-rg350p", "miyoo-mini-flip")
 
 
 def device_db() -> Mapping[str, Mapping[str, object]]:
@@ -106,7 +110,7 @@ class DevicePersonalizerTests(unittest.TestCase):
         )
 
     def test_all_canonical_boards(self) -> None:
-        self.assertEqual(len(CANONICAL_BOARDS), 32)
+        self.assertEqual(len(CANONICAL_BOARDS), 34)
         for board, (expected_display, width, height) in CANONICAL_BOARDS.items():
             with self.subTest(board=board):
                 self.assert_database_device(detect(board, width, height), expected_display)
