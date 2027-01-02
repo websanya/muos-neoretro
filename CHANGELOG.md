@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Added dedicated 3/4 handheld renders for Powkiddy V20, Powkiddy V90S, Powkiddy X55, GKD Bubble, BatleXP G350, Generic L35, and GCS H36S, replacing `neoretro_emblem.png` in `DEVICE_DB` for `pwk-v20`, `pwk-v90s`, `rk-bubble`, `rk-g350-v`, `rk-l35`, and `gcs-h36s`, plus `DEVICE_DB` support and detection aliases for the new `pwk-x55` board. This removes the emblem fallback across all 35 physical muOS 2612 Supernova boards (31 unique handheld renders plus 3 shared-shell families). Update Companion, then rerun Setup to refresh personalized artwork.
 - Added dedicated 3/4 handheld renders for Powkiddy RGB30, Powkiddy RGB20 Pro, and Powkiddy V10, replacing `neoretro_emblem.png` in `DEVICE_DB` for `pwk-rgb30`, `pwk-rgb20pro`, and `pwk-v10`. Update Companion, then rerun Setup to refresh personalized artwork.
 - Added dedicated 3/4 renders for Miyoo A30, Miyoo Flip, MagicX Zero 28, MagicX XU Mini M, and GKD Pixel 2, plus `DEVICE_DB` support for `miyoo-a30` and `miyoo-flip`. Update Companion, then rerun Setup to refresh personalized artwork.
 - Added dedicated 3/4 handheld renders for Anbernic RG35XX Pro, RG ARC-D, RG Vita Pro, and RG300X. Update Companion, then rerun Setup to refresh personalized artwork.
