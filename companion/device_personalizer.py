@@ -249,7 +249,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ALLWINNER A133P",
         "cpu": "Quad A53 1.8GHz • PowerVR",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "pwk-v20.png",
         "features": "Dual Sticks • Vertical 4:3",
     },
     "pwk-v90s": {
@@ -257,15 +257,23 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ALLWINNER A133P",
         "cpu": "Quad A53 1.8GHz • PowerVR",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "pwk-v90s.png",
         "features": "Clamshell • 4:3 IPS",
+    },
+    "pwk-x55": {
+        "display": "POWKIDDY X55",
+        "soc": "ROCKCHIP RK3566",
+        "cpu": "Quad A55 1.8GHz • Mali-G52",
+        "screen": '5.5" 1280x720 16:9 IPS',
+        "art": "pwk-x55.png",
+        "features": "16:9 Wide • HDMI • Wi-Fi/BT",
     },
     "rk-g350-v": {
         "display": "BATLEXP G350",
         "soc": "ROCKCHIP RK3326",
         "cpu": "Quad A35 1.5GHz • Mali-G31",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rk-g350-v.png",
         "features": "Dual Sticks • Vertical 4:3",
     },
     "rk-l35": {
@@ -273,7 +281,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3326",
         "cpu": "Quad A35 1.5GHz • Mali-G31",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rk-l35.png",
         "features": "Dual Sticks • Vertical 4:3",
     },
     "rk-pixel-2": {
@@ -289,7 +297,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ROCKCHIP RK3566",
         "cpu": "Quad A55 1.8GHz • Mali-G52",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "rk-bubble.png",
         "features": "Horizontal • HDMI • Wi-Fi",
     },
     "gcs-h36s": {
@@ -297,7 +305,7 @@ DEVICE_DB: dict[str, dict] = {
         "soc": "ALLWINNER A133P",
         "cpu": "Quad A53 1.8GHz • PowerVR",
         "screen": '3.5" 640x480 4:3 IPS',
-        "art": "neoretro_emblem.png",
+        "art": "gcs-h36s.png",
         "features": "Horizontal • Dual Sticks",
     },
     "miyoo-a30": {
@@ -431,6 +439,8 @@ def detect_hardware() -> dict:
                 key = "rk-bubble"
             elif "h36s" in norm:
                 key = "gcs-h36s"
+            elif norm in ("x55", "pwkx55", "powkiddyx55"):
+                key = "pwk-x55"
             elif norm in ("v90s", "pwkv90s", "powkiddyv90s"):
                 key = "pwk-v90s"
             elif norm in ("v20", "pwkv20", "powkiddyv20"):

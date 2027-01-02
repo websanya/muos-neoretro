@@ -20,11 +20,6 @@ import device_personalizer as dp  # noqa: E402
 ASSETS: Final[Path] = ROOT / "assets" / "devices"
 FALLBACK_SOC: Final[str] = "ARM64 LINUX"
 FALLBACK_ART: Final[str] = "neoretro_emblem.png"
-DEDICATED_ART: Final[dict[str, str]] = {
-    "pwk-rgb30": "pwk-rgb30.png",
-    "pwk-rgb20pro": "pwk-rgb20pro.png",
-    "pwk-v10": "pwk-v10.png",
-}
 
 CANONICAL_BOARDS: Final[dict[str, tuple[str, int, int]]] = {
     "rg40xx-h": ("ANBERNIC RG 40XX H", 640, 480),
@@ -54,6 +49,7 @@ CANONICAL_BOARDS: Final[dict[str, tuple[str, int, int]]] = {
     "pwk-v10": ("POWKIDDY V10", 640, 480),
     "pwk-v20": ("POWKIDDY V20", 640, 480),
     "pwk-v90s": ("POWKIDDY V90S", 640, 480),
+    "pwk-x55": ("POWKIDDY X55", 1280, 720),
     "rk-g350-v": ("BATLEXP G350", 640, 480),
     "rk-l35": ("GENERIC L35", 640, 480),
     "rk-pixel-2": ("GKD PIXEL 2", 640, 480),
@@ -73,12 +69,14 @@ FUZZY_ALIASES: Final[dict[str, str]] = {
     "powkiddy-v10": "POWKIDDY V10",
     "powkiddy-v20": "POWKIDDY V20",
     "powkiddy-v90s": "POWKIDDY V90S",
+    "powkiddy-x55": "POWKIDDY X55",
+    "x55": "POWKIDDY X55",
     "gameconsole-l35": "GENERIC L35",
     "miyoo-a30-v2": "MIYOO A30",
     "miyoo-flip-v2": "MIYOO FLIP",
 }
 
-UNRELATED_BOARDS: Final[tuple[str, ...]] = ("foo-l35-bar", "custom-v10", "qemu-x86_64", "rg350m", "anbernic-rg350p", "miyoo-mini-flip")
+UNRELATED_BOARDS: Final[tuple[str, ...]] = ("foo-l35-bar", "custom-v10", "custom-x55", "qemu-x86_64", "rg350m", "anbernic-rg350p", "miyoo-mini-flip")
 
 
 def device_db() -> Mapping[str, Mapping[str, object]]:
@@ -115,7 +113,7 @@ class DevicePersonalizerTests(unittest.TestCase):
         )
 
     def test_all_canonical_boards(self) -> None:
-        self.assertEqual(len(CANONICAL_BOARDS), 34)
+        self.assertEqual(len(CANONICAL_BOARDS), 35)
         for board, (expected_display, width, height) in CANONICAL_BOARDS.items():
             with self.subTest(board=board):
                 self.assert_database_device(detect(board, width, height), expected_display)
@@ -125,13 +123,24 @@ class DevicePersonalizerTests(unittest.TestCase):
             with self.subTest(board=board):
                 self.assert_database_device(detect(board), expected_display)
 
-    def test_dedicated_powkiddy_art_beats_fallback(self) -> None:
-        for board, expected_art in DEDICATED_ART.items():
+    def test_every_db_entry_uses_dedicated_handheld_render(self) -> None:
+        shared_allowlist: dict[str, set[str]] = {
+            "rg35xx-plus.png": {"rg35xx-plus", "rg35xx-2024", "rg35xx-og"},
+            "tui-brick.png": {"tui-brick", "tui-brick-pro"},
+            "tui-spoon.png": {"tui-spoon", "tui-smpro-s"},
+        }
+        self.assertEqual(len(device_db()), len(CANONICAL_BOARDS))
+        by_art: dict[str, set[str]] = {}
+        for board, entry in device_db().items():
+            art = str(entry["art"])
+            by_art.setdefault(art, set()).add(board)
             with self.subTest(board=board):
-                self.assertEqual(device_db()[board]["art"], expected_art)
+                self.assertNotEqual(art, FALLBACK_ART)
+                self.assertTrue((ASSETS / art).is_file(), f"Missing asset: {art}")
                 result = detect(board)
-                self.assertEqual(result["art"], expected_art)
-                self.assertNotEqual(result["art"], FALLBACK_ART)
+                self.assertEqual(result["art"], art)
+        actual_shared = {art: boards for art, boards in by_art.items() if len(boards) > 1}
+        self.assertEqual(actual_shared, shared_allowlist)
 
     def test_unrelated_boards_use_generic_fallback(self) -> None:
         for board in UNRELATED_BOARDS:
